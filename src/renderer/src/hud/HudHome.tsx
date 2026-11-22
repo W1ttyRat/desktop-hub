@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { AuthState, PingResult } from '@shared/ipc'
 import { ProjectGrid } from './ProjectGrid'
+import { MascotDebugPanel } from '../mascot/MascotDebugPanel'
 
 interface Props {
   auth: AuthState
@@ -39,6 +40,7 @@ export function HudHome({ auth, onResetAuth, onOpenSession }: Props): React.JSX.
           <p className={ping.ok ? 'ok' : 'error'}>{ping.ok ? `Claude says: ${ping.text}` : `Failed: ${ping.error}`}</p>
         )}
       </section>
+      <MascotDebugPanel />
       <ProjectGrid onOpenSession={onOpenSession} />
     </div>
   )

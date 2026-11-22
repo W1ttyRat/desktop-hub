@@ -1,0 +1,87 @@
+/** Mascot inputs (Rive-compatible names) and the pure reducer that drives them. */
+
+export const MASCOT_STATES = ['idle', 'thinking', 'talking', 'worried', 'happy', 'sad', 'sleeping'] as const
+export type MascotState = (typeof MASCOT_STATES)[number]
+
+export const MASCOT_EMOTIONS = ['neutral', 'happy', 'curious', 'worried', 'sad'] as const
+export type MascotEmotion = (typeof MASCOT_EMOTIONS)[number]
+
+export const VISEME_COUNT = 8
+
+export interface MascotInputs {
+  state: MascotState
+  emotion: MascotEmotion
+  isTalking: boolean
+  /** Gaze, each in [-1, 1]. */
+  lookX: number
+  lookY: number
+  /** Trigger counters: the renderer fires an animation whenever the count changes. */
+  blink: number
+  poke: number
+  /** Mouth shape 0..VISEME_COUNT-1; 0 = closed. */
+  visemeIndex: number
+}
+
+export type MascotAction =
+  | { type: 'setState'; state: MascotState }
+  | { type: 'setEmotion'; emotion: MascotEmotion }
+  | { type: 'setTalking'; value: boolean }
+  | { type: 'look'; x: number; y: number }
+  | { type: 'blink' }
+  | { type: 'poke' }
+  | { type: 'viseme'; index: number }
+
+export const initialMascot: MascotInputs = {
+  state: 'idle',
+  emotion: 'neutral',
+  isTalking: false,
+  lookX: 0,
+  lookY: 0,
+  blink: 0,
+  poke: 0,
+  visemeIndex: 0
+}
+
+/** The emotion a state implies when it is set directly. */
+const STATE_EMOTION: Partial<Record<MascotState, MascotEmotion>> = {
+  idle: 'neutral',
+  thinking: 'curious',
+  talking: 'neutral',
+  worried: 'worried',
+  happy: 'happy',
+  sad: 'sad'
+}
+
+const clamp = (n: number, lo: number, hi: number): number => (Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : 0)
+
+export function reduceMascot(s: MascotInputs, a: MascotAction): MascotInputs {
+  switch (a.type) {
+    case 'setState': {
+      const talking = a.state === 'talking'
+      return {
+        ...s,
+        state: a.state,
+        emotion: STATE_EMOTION[a.state] ?? s.emotion,
+        isTalking: talking,
+        visemeIndex: talking ? s.visemeIndex : 0
+      }
+    }
+    case 'setEmotion':
+      return { ...s, emotion: a.emotion }
+    case 'setTalking':
+      return {
+        ...s,
+        isTalking: a.value,
+        state: a.value ? 'talking' : s.state === 'talking' ? 'idle' : s.state,
+        visemeIndex: a.value ? s.visemeIndex : 0
+      }
+    case 'look':
+      return { ...s, lookX: clamp(a.x, -1, 1), lookY: clamp(a.y, -1, 1) }
+    case 'blink':
+      return { ...s, blink: s.blink + 1 }
+    case 'poke':
+      return { ...s, poke: s.poke + 1 }
+    case 'viseme':
+      return { ...s, visemeIndex: Math.round(clamp(a.index, 0, VISEME_COUNT - 1)) }
+  }
+}

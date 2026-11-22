@@ -669,3 +669,22 @@ input.search:focus {
   gap: 8px;
   margin-top: 8px;
 }
+
+.mascot-row {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.mascot-canvas {
+  display: block;
+  cursor: pointer;
+  flex: none;
+}
+.mascot-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-width: 220px;
+}

@@ -71,3 +71,8 @@ Short entries, newest at the bottom. Format: date — decision — why.
   need your CLAUDE.md/skills; mode (b) is yours anyway). In the public build (`ALLOW_LOCAL_LOGIN` off) mode (a) sets
   `CLAUDE_CONFIG_DIR` to `<userData>/claude-config`, so an invalid key can't fall back to a stored claude.ai login
   (cost: public users' user-level settings aren't read). Unit-tested; not run in a packaged public build yet.
+
+## Phase 5 — Mascot core
+- Mascot "Wisp" is code-drawn (droplet body, visor eyes, orbiting orbs); inputs/reducer live in `src/shared/mascot.ts` so pet window and a later Rive renderer share them.
+- `blink`/`poke` are counters (Rive-trigger style); `setState(talking)` implies `isTalking`, and `useFakeVisemes` wobbles the mouth until phase 10 supplies real visemes.
+- Debug panel sits on the HUD home screen; one shared `mascotController` instance for the HUD.

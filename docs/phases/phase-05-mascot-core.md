@@ -12,4 +12,4 @@
 `src/renderer/src/mascot/*` (+ README), `src/shared/mascot.ts`
 
 ## Done check
-- [ ] Debug panel buttons drive every state
+- [x] Debug panel buttons drive every state (verified in a browser harness; not yet seen in the packaged Electron window)
