@@ -11,7 +11,7 @@
 `src/main/windows/pet.ts`, `src/main/index.ts`, `src/renderer/pet.html` + entry, `src/main/store/*`
 
 ## Done check
-- [ ] Minimize/restore loop
+- [ ] Minimize/restore loop (by hand; code done)
 - [ ] Multiple monitors with different DPI scaling, including hit-testing near edges
 - [ ] Unplugging a monitor brings the pet back
 - [ ] Tray "Show" always restores the HUD

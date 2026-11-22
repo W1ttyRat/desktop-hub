@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { IPC, type HubApi, type Project, type SessionEvent } from '@shared/ipc'
+import type { MascotInputs } from '@shared/mascot'
 
 const api: HubApi = {
   window: {
@@ -28,6 +29,24 @@ const api: HubApi = {
       ipcRenderer.on(IPC.projectsChanged, listener)
       return () => ipcRenderer.removeListener(IPC.projectsChanged, listener)
     }
+  },
+  pet: {
+    pushInputs: (inputs) => ipcRenderer.send(IPC.petPushInputs, inputs),
+    onInputs: (cb) => {
+      const listener = (_e: Electron.IpcRendererEvent, i: MascotInputs): void => cb(i)
+      ipcRenderer.on(IPC.petInputs, listener)
+      return () => ipcRenderer.removeListener(IPC.petInputs, listener)
+    },
+    onShown: (cb) => {
+      const listener = (): void => cb()
+      ipcRenderer.on(IPC.petShown, listener)
+      return () => ipcRenderer.removeListener(IPC.petShown, listener)
+    },
+    setInteractive: (on) => ipcRenderer.send(IPC.petInteractive, on),
+    dragStart: () => ipcRenderer.send(IPC.petDragStart),
+    dragMove: () => ipcRenderer.send(IPC.petDragMove),
+    dragEnd: () => ipcRenderer.send(IPC.petDragEnd),
+    click: () => ipcRenderer.send(IPC.petClick)
   },
   persona: {
     freshLine: (event) => ipcRenderer.invoke(IPC.personaFreshLine, event)

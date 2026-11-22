@@ -7,6 +7,8 @@ import { usePointerInteractions } from './usePointerInteractions'
 interface Props {
   controller?: MascotController
   size?: number
+  /** Desktop pet window: the window owns pointer handling, so the HUD's poke/drag handlers are off. */
+  pet?: boolean
 }
 
 function readColors(): HoloColors {
@@ -160,7 +162,7 @@ export function drawWisp(
   ctx.restore()
 }
 
-export function CanvasMascot({ controller = mascotController, size = 260 }: Props): React.JSX.Element {
+export function CanvasMascot({ controller = mascotController, size = 260, pet = false }: Props): React.JSX.Element {
   const ref = useRef<HTMLCanvasElement>(null)
   useFakeVisemes(controller)
   const pointer = usePointerInteractions(ref)
@@ -221,7 +223,7 @@ export function CanvasMascot({ controller = mascotController, size = 260 }: Prop
       ref={ref}
       className="mascot-canvas"
       style={{ width: size, height: size }}
-      {...pointer}
+      {...(pet ? {} : pointer)}
     />
   )
 }

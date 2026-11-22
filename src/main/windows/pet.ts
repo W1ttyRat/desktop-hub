@@ -1,0 +1,143 @@
+import { join } from 'node:path'
+import { BrowserWindow, ipcMain, screen } from 'electron'
+import { IPC } from '@shared/ipc'
+import type { MascotInputs } from '@shared/mascot'
+import { settings } from '../store/settings'
+import { clampPetPosition, defaultPetPosition } from './petPosition'
+
+/** Pet window edge in DIPs (square, transparent). */
+export const PET_SIZE = 200
+
+export interface PetHandle {
+  show(): void
+  hide(): void
+  destroy(): void
+}
+
+const primaryArea = (): Electron.Rectangle => screen.getPrimaryDisplay().workArea
+
+/** Where the pet should sit now: saved spot (kept on-screen) or the default corner. */
+function currentPosition(): { x: number; y: number } {
+  const areas = screen.getAllDisplays().map((d) => d.workArea)
+  const saved = settings().get('petPosition')
+  return saved
+    ? clampPetPosition(saved, PET_SIZE, areas, primaryArea())
+    : defaultPetPosition(primaryArea(), PET_SIZE)
+}
+
+/**
+ * The desktop pet: a transparent, always-on-top, click-through window that mirrors the HUD's mascot.
+ * Created lazily and kept hidden until `show()`; `onRestore` is called when the pet is clicked.
+ */
+export function createPet(getHud: () => BrowserWindow | null, onRestore: () => void): PetHandle {
+  let win: BrowserWindow | null = null
+  let lastInputs: MascotInputs | null = null
+  let drag: { cursor: Electron.Point; origin: { x: number; y: number } } | null = null
+
+  const own = (e: Electron.IpcMainEvent): boolean => win !== null && e.sender === win.webContents
+  const place = (pos: { x: number; y: number }): void => {
+    // setBounds with an explicit size: setPosition alone can resize the window when crossing DPI boundaries.
+    win?.setBounds({ x: Math.round(pos.x), y: Math.round(pos.y), width: PET_SIZE, height: PET_SIZE })
+  }
+  const recheck = (): void => {
+    if (win && win.isVisible()) place(currentPosition())
+  }
+
+  ipcMain.on(IPC.petPushInputs, (e, inputs: MascotInputs) => {
+    if (e.sender !== getHud()?.webContents) return
+    lastInputs = inputs
+    if (win && !win.isDestroyed()) win.webContents.send(IPC.petInputs, inputs)
+  })
+  ipcMain.on(IPC.petInteractive, (e, on: unknown) => {
+    if (own(e)) win?.setIgnoreMouseEvents(on !== true, { forward: true })
+  })
+  ipcMain.on(IPC.petDragStart, (e) => {
+    if (!own(e) || !win) return
+    const [x, y] = win.getPosition()
+    drag = { cursor: screen.getCursorScreenPoint(), origin: { x, y } }
+  })
+  ipcMain.on(IPC.petDragMove, (e) => {
+    if (!own(e) || !drag) return
+    const c = screen.getCursorScreenPoint()
+    place({ x: drag.origin.x + c.x - drag.cursor.x, y: drag.origin.y + c.y - drag.cursor.y })
+  })
+  ipcMain.on(IPC.petDragEnd, (e) => {
+    if (!own(e) || !win || !drag) return
+    drag = null
+    const [x, y] = win.getPosition()
+    const fixed = clampPetPosition({ x, y }, PET_SIZE, screen.getAllDisplays().map((d) => d.workArea), primaryArea())
+    place(fixed)
+    settings().set('petPosition', fixed)
+  })
+  ipcMain.on(IPC.petClick, (e) => {
+    if (own(e)) onRestore()
+  })
+
+  screen.on('display-removed', recheck)
+  screen.on('display-metrics-changed', recheck)
+
+  function ensure(): BrowserWindow {
+    if (win && !win.isDestroyed()) return win
+    const w = new BrowserWindow({
+      ...currentPosition(),
+      width: PET_SIZE,
+      height: PET_SIZE,
+      show: false,
+      frame: false,
+      transparent: true,
+      resizable: false,
+      maximizable: false,
+      minimizable: false,
+      fullscreenable: false,
+      hasShadow: false,
+      skipTaskbar: true,
+      alwaysOnTop: true,
+      focusable: false,
+      title: 'Desktop Hub pet',
+      webPreferences: {
+        preload: join(import.meta.dirname, '../preload/index.cjs'),
+        contextIsolation: true,
+        sandbox: true,
+        nodeIntegration: false,
+        webSecurity: true,
+        spellcheck: false
+      }
+    })
+    w.setAlwaysOnTop(true, 'floating')
+    // Click-through until the pet renderer reports the pointer over the mascot.
+    w.setIgnoreMouseEvents(true, { forward: true })
+    w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+    w.webContents.on('will-navigate', (e) => e.preventDefault())
+    w.webContents.on('did-finish-load', () => {
+      if (lastInputs) w.webContents.send(IPC.petInputs, lastInputs)
+    })
+    w.on('closed', () => {
+      if (win === w) win = null
+    })
+    if (process.env.ELECTRON_RENDERER_URL) {
+      void w.loadURL(`${process.env.ELECTRON_RENDERER_URL}/pet.html`)
+    } else {
+      void w.loadFile(join(import.meta.dirname, '../renderer/pet.html'))
+    }
+    win = w
+    return w
+  }
+
+  return {
+    show() {
+      const w = ensure()
+      place(currentPosition())
+      w.setIgnoreMouseEvents(true, { forward: true })
+      w.showInactive()
+      w.webContents.send(IPC.petShown)
+    },
+    hide() {
+      drag = null
+      if (win && !win.isDestroyed()) win.hide()
+    },
+    destroy() {
+      if (win && !win.isDestroyed()) win.destroy()
+      win = null
+    }
+  }
+}

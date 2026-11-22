@@ -1,4 +1,5 @@
 // IPC contracts shared by main, preload and renderer. Keep every channel typed here.
+import type { MascotInputs } from './mascot'
 import type { PersonaEvent } from './persona'
 
 export const THEMES = ['violet-mint', 'amber-ice', 'crimson-white'] as const
@@ -135,6 +136,21 @@ export interface HubApi {
     /** Fires when the folder watcher sees a change. Returns an unsubscribe function. */
     onChanged(cb: (projects: Project[]) => void): () => void
   }
+  pet: {
+    /** HUD → pet: mirror the mascot inputs (main relays them to the pet window). */
+    pushInputs(inputs: MascotInputs): void
+    /** Pet side: receive mirrored inputs. */
+    onInputs(cb: (inputs: MascotInputs) => void): () => void
+    /** Pet side: fires each time the pet is shown (re-read the theme). */
+    onShown(cb: () => void): () => void
+    /** Pet side: true while the pointer is over the mascot (window takes mouse), false = click-through. */
+    setInteractive(on: boolean): void
+    dragStart(): void
+    dragMove(): void
+    dragEnd(): void
+    /** A click without drag: restore the HUD. */
+    click(): void
+  }
   persona: {
     /** One fresh line from Claude for `event`, or null (failure/timeout/not signed in): use the bank then. */
     freshLine(event: PersonaEvent): Promise<string | null>
@@ -170,6 +186,14 @@ export const IPC = {
   projectsSetHidden: 'projects:set-hidden',
   projectsChanged: 'projects:changed',
   personaFreshLine: 'persona:fresh-line',
+  petPushInputs: 'pet:push-inputs',
+  petInputs: 'pet:inputs',
+  petShown: 'pet:shown',
+  petInteractive: 'pet:interactive',
+  petDragStart: 'pet:drag-start',
+  petDragMove: 'pet:drag-move',
+  petDragEnd: 'pet:drag-end',
+  petClick: 'pet:click',
   sessionOpen: 'session:open',
   sessionSend: 'session:send',
   sessionInterrupt: 'session:interrupt',

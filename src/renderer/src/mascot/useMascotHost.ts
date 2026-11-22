@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { defaultToggles, type MascotToggles } from '@shared/mascot'
 import { mascotDirector } from './director'
+import { mascotController } from './MascotController'
 import { defaultPersonaSettings, PersonaSpeaker, type PersonaSettings } from './speaker'
 
 const KEY = 'mascot.toggles'
@@ -69,7 +70,12 @@ export function useMascotHost(): void {
     window.addEventListener('online', on)
     window.addEventListener('offline', off)
     const unsub = window.hub.sessions.onEvent((e) => mascotDirector.onSession(e))
+    // Phase 8: mirror the inputs to the desktop pet (main relays; it only shows while the HUD is away).
+    const push = (): void => window.hub.pet.pushInputs(mascotController.getInputs())
+    push()
+    const unsubPet = mascotController.subscribe(push)
     return () => {
+      unsubPet()
       window.clearInterval(id)
       window.removeEventListener('online', on)
       window.removeEventListener('offline', off)

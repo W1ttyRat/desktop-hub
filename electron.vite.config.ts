@@ -29,7 +29,10 @@ export default defineConfig(({ command, mode }) => {
     renderer: {
       define,
       resolve: { alias: { ...alias, '@renderer': resolve(root, 'src/renderer/src') } },
-      plugins: [react()]
+      plugins: [react()],
+      build: {
+        rollupOptions: { input: { index: resolve(root, 'src/renderer/index.html'), pet: resolve(root, 'src/renderer/pet.html') } }
+      }
     }
   }
 })

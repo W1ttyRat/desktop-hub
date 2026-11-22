@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, nativeImage, type Tray } from 'electron'
 import { createHudWindow } from './windows/hud'
+import { createPet, type PetHandle } from './windows/pet'
 import { createTray } from './tray'
 import { registerIpc } from './ipc'
 import { stopProjectWatcher } from './projects/service'
@@ -10,6 +11,7 @@ const spikeArg = process.argv.find((a) => a === '--spike' || a.startsWith('--spi
 
 let hud: BrowserWindow | null = null
 let tray: Tray | null = null
+let pet: PetHandle | null = null
 let quitting = false
 
 function iconPath(): string {
@@ -39,10 +41,29 @@ async function main(): Promise<void> {
     }
   })
   tray = createTray(icon, () => hud, quit)
+
+  // Pet mode: the mascot sits on the desktop while the HUD is minimized or hidden to the tray.
+  pet = createPet(() => hud, showHud)
+  hud.on('minimize', () => pet?.show())
+  hud.on('hide', () => {
+    if (!quitting) pet?.show()
+  })
+  hud.on('restore', () => pet?.hide())
+  hud.on('show', () => pet?.hide())
+}
+
+/** Bring the HUD back from minimized/hidden; the pet hides itself via the HUD's restore/show events. */
+function showHud(): void {
+  if (!hud) return
+  if (hud.isMinimized()) hud.restore()
+  hud.show()
+  hud.focus()
+  pet?.hide()
 }
 
 function quit(): void {
   quitting = true
+  pet?.destroy()
   tray?.destroy()
   app.quit()
 }
@@ -51,11 +72,7 @@ if (!spikeArg && !app.requestSingleInstanceLock()) {
   app.quit()
 } else {
   app.on('second-instance', () => {
-    if (hud) {
-      if (hud.isMinimized()) hud.restore()
-      hud.show()
-      hud.focus()
-    }
+    showHud()
   })
   app.on('before-quit', () => {
     closeAllSessions()

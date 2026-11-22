@@ -1,0 +1,48 @@
+export interface Rect {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+/** Fraction of the pet window that must lie inside some display for it to count as visible. */
+const MIN_VISIBLE = 0.5
+
+function overlap(a: Rect, b: Rect): number {
+  const w = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)
+  const h = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y)
+  return w > 0 && h > 0 ? w * h : 0
+}
+
+/** Default spot: bottom-right of the primary work area. */
+export function defaultPetPosition(primary: Rect, size: number): { x: number; y: number } {
+  return { x: primary.x + primary.width - size - 24, y: primary.y + primary.height - size - 24 }
+}
+
+/**
+ * Keeps a saved position visible: unchanged if enough of the window is on any display, otherwise moved
+ * fully inside the nearest work area (e.g. after a monitor was unplugged or the resolution changed).
+ */
+export function clampPetPosition(
+  pos: { x: number; y: number },
+  size: number,
+  workAreas: Rect[],
+  primary: Rect
+): { x: number; y: number } {
+  if (workAreas.length === 0) return defaultPetPosition(primary, size)
+  const win: Rect = { x: pos.x, y: pos.y, width: size, height: size }
+  const visible = workAreas.reduce((sum, d) => sum + overlap(win, d), 0)
+  if (visible >= size * size * MIN_VISIBLE) return pos
+  const cx = pos.x + size / 2
+  const cy = pos.y + size / 2
+  const dist = (d: Rect): number => {
+    const dx = Math.max(d.x - cx, 0, cx - (d.x + d.width))
+    const dy = Math.max(d.y - cy, 0, cy - (d.y + d.height))
+    return dx * dx + dy * dy
+  }
+  const near = workAreas.reduce((best, d) => (dist(d) < dist(best) ? d : best))
+  return {
+    x: Math.round(Math.min(Math.max(pos.x, near.x), near.x + Math.max(0, near.width - size))),
+    y: Math.round(Math.min(Math.max(pos.y, near.y), near.y + Math.max(0, near.height - size)))
+  }
+}

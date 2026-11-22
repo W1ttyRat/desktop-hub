@@ -93,3 +93,9 @@ Short entries, newest at the bottom. Format: date — decision — why.
 - "Never covers the chat": the bubble is in normal flow inside the mascot row on the Home view (`SpeechBubble`, `.speech-slot`), not an overlay. While a chat tab is open the bubble is not shown; the pet window (phase 8) will reuse `personaSpeaker`.
 - **Prefetch stock instead of waiting (found by live test):** a mode (b) one-shot takes ~5.4 s every time (SDK process start), so waiting 2.5 s for a fresh line meant it would never show. Now the bubble always shows instantly (bank line, or a stocked fresh line); with fresh on, each shown line also triggers a background fetch for that event, used the next time it fires. First occurrence of an event is always a bank line.
 - Live-tested 2026-11-22 in the real Electron dev app (own temp user-data dir, mode b): bubbles appear in ~200 ms, hide after 6 s, rate limit holds, fresh line arrives on the second poke. Mode (a) (direct Haiku fetch, id `claude-haiku-5-5` from the brief) is unit-tested only: no API key available.
+
+## Phase 8 — Desktop pet
+- Pet = second BrowserWindow (200×200 DIP, transparent, alwaysOnTop 'floating', focusable false) loading `pet.html`; second renderer entry in `electron.vite.config.ts`.
+- Mascot mirroring: HUD controller → `pet:push-inputs` → main relays to pet → pet's own `MascotController.set`. Pet is hidden while HUD is visible; shown on HUD minimize or hide-to-tray.
+- Click-through: window starts `setIgnoreMouseEvents(true, {forward:true})`; pet renderer hit-tests an ellipse (`petHit.ts`) on forwarded mousemoves and toggles interactivity.
+- Drag is driven by main from `screen.getCursorScreenPoint()` deltas (DPI-safe, window uses `setBounds` with fixed size to avoid mixed-DPI resize bugs). Position saved in settings `petPosition`; re-clamped to a work area on show, drag end, `display-removed`, `display-metrics-changed` (`petPosition.ts`).

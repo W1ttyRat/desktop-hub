@@ -13,6 +13,12 @@ export class MascotController {
     return () => this.listeners.delete(fn)
   }
 
+  /** Replace all inputs at once (the pet window mirrors the HUD's controller this way). */
+  set = (inputs: MascotInputs): void => {
+    this.inputs = inputs
+    this.listeners.forEach((l) => l())
+  }
+
   dispatch = (a: MascotAction): void => {
     const next = reduceMascot(this.inputs, a)
     if (next === this.inputs) return

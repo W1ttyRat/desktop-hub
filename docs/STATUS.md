@@ -1,6 +1,6 @@
 # Status
 
-**Next up:** Phase 8 — Desktop pet mode (`docs/phases/phase-08-*.md`), in a new session.
+**Next up:** Phase 9 — Rive swap (`docs/phases/phase-09-*.md`), in a new session.
 Open from phase 2 (1): click "+ Add folder" through the native picker by hand once (persistence was verified via the store).
 Open from phase 1 (3): test API-key mode (a) end-to-end once a key is available; build the NSIS installer once; check tray → Quit by hand.
 Decided (phase 4): mode (a) isolates `CLAUDE_CONFIG_DIR` in the public build only (see DECISIONS). Not yet tried in a packaged public build.
@@ -44,7 +44,7 @@ Decided (phase 4): mode (a) isolates `CLAUDE_CONFIG_DIR` in the public build onl
 - [x] line bank, optional fresh lines (a: direct Haiku, b: one-shot SDK), rate limit, SpeechBubble in the mascot row (Vitest, typecheck, build). Run live in Electron for mode (b) (bank + fresh). Mode (a) untested live (needs an API key): tick "fresh lines from Claude" and poke twice
 
 ## Phase 8 — Desktop pet mode
-- [ ] pet window, drag, restore, click-through, position memory, multi-monitor/DPI
+- [x] pet window, drag, restore, click-through, position memory, multi-monitor clamp (code + Vitest for clamp/hit-test, typecheck, vite build). NOT run live yet: do the phase-8 done check by hand (minimize/restore, 2 monitors with different DPI, unplug, tray Show). `electron-builder` packaging step failed in this session (not investigated; vite build is fine)
 
 ## Phase 9 — Rive swap (later)
 - [ ] RiveMascot on the same inputs
