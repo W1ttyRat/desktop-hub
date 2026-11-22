@@ -9,6 +9,7 @@ and has an original holographic 2D mascot that also lives on the desktop as an a
 1. Read `docs/STATUS.md` first.
 2. Open only the **current phase file** in `docs/phases/`, then only the files it lists.
 3. When a task is done, tick it in `docs/STATUS.md` (and the phase file's done check). Log real decisions in `docs/DECISIONS.md`.
+4. One phase per session: after a phase's done check, start the next phase in a **new session**, not this one.
 `PLAN.md` is the original approved plan; phase files are the working copy.
 
 ## Stack
