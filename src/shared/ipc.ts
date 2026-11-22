@@ -1,4 +1,5 @@
 // IPC contracts shared by main, preload and renderer. Keep every channel typed here.
+import type { PersonaEvent } from './persona'
 
 export const THEMES = ['violet-mint', 'amber-ice', 'crimson-white'] as const
 export type ThemeId = (typeof THEMES)[number]
@@ -134,6 +135,10 @@ export interface HubApi {
     /** Fires when the folder watcher sees a change. Returns an unsubscribe function. */
     onChanged(cb: (projects: Project[]) => void): () => void
   }
+  persona: {
+    /** One fresh line from Claude for `event`, or null (failure/timeout/not signed in): use the bank then. */
+    freshLine(event: PersonaEvent): Promise<string | null>
+  }
   sessions: {
     open(req: OpenSessionRequest): Promise<OpenSessionResult>
     send(tabId: string, text: string): Promise<void>
@@ -164,6 +169,7 @@ export const IPC = {
   projectsSetPinned: 'projects:set-pinned',
   projectsSetHidden: 'projects:set-hidden',
   projectsChanged: 'projects:changed',
+  personaFreshLine: 'persona:fresh-line',
   sessionOpen: 'session:open',
   sessionSend: 'session:send',
   sessionInterrupt: 'session:interrupt',

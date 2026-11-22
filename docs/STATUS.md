@@ -1,6 +1,6 @@
 # Status
 
-**Next up:** Phase 7 — Persona bubble (`docs/phases/phase-07-*.md`), in a new session.
+**Next up:** Phase 8 — Desktop pet mode (`docs/phases/phase-08-*.md`), in a new session.
 Open from phase 2 (1): click "+ Add folder" through the native picker by hand once (persistence was verified via the store).
 Open from phase 1 (3): test API-key mode (a) end-to-end once a key is available; build the NSIS installer once; check tray → Quit by hand.
 Decided (phase 4): mode (a) isolates `CLAUDE_CONFIG_DIR` in the public build only (see DECISIONS). Not yet tried in a packaged public build.
@@ -41,7 +41,7 @@ Decided (phase 4): mode (a) isolates `CLAUDE_CONFIG_DIR` in the public build onl
 - [x] 6a–6d via `MascotDirector` + per-group toggles (Vitest, typecheck, build). Not yet run in the real Electron window or against a live session; do that by hand: open a tab, send a prompt, watch the Home panel afterwards
 
 ## Phase 7 — Persona bubble
-- [ ] line bank, optional fresh lines, rate limit
+- [x] line bank, optional fresh lines (a: direct Haiku, b: one-shot SDK), rate limit, SpeechBubble in the mascot row (Vitest, typecheck, build). Not run live: no key / Electron window here; check both auth modes by hand with "fresh lines from Claude" ticked
 
 ## Phase 8 — Desktop pet mode
 - [ ] pet window, drag, restore, click-through, position memory, multi-monitor/DPI

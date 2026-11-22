@@ -1,0 +1,61 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { LINE_BANK, PersonaRateLimiter, type PersonaEvent } from '@shared/persona'
+import { BUBBLE_SHOW_MS, FRESH_WAIT_MS, PersonaSpeaker } from './speaker'
+
+beforeEach(() => vi.useFakeTimers())
+afterEach(() => vi.useRealTimers())
+
+const make = (fetchFresh: (e: PersonaEvent) => Promise<string | null> = async () => null, fresh = false) => {
+  const s = new PersonaSpeaker(fetchFresh, new PersonaRateLimiter(undefined, () => Date.now()), () => 0)
+  s.configure({ enabled: true, fresh })
+  return s
+}
+
+describe('PersonaSpeaker', () => {
+  it('shows a bank line immediately and hides it later', () => {
+    const s = make()
+    s.say('poke')
+    expect(s.getLine()).toEqual({ text: LINE_BANK.poke[0], source: 'bank' })
+    vi.advanceTimersByTime(BUBBLE_SHOW_MS + 1)
+    expect(s.getLine()).toBeNull()
+  })
+
+  it('does nothing when disabled and clears on disable', () => {
+    const s = make()
+    s.say('poke')
+    s.configure({ enabled: false, fresh: false })
+    expect(s.getLine()).toBeNull()
+    vi.advanceTimersByTime(10_000)
+    s.say('done')
+    expect(s.getLine()).toBeNull()
+  })
+
+  it('rate limits chatter', () => {
+    const s = make()
+    s.say('poke')
+    const first = s.getLine()
+    vi.advanceTimersByTime(1000)
+    s.say('petted')
+    expect(s.getLine()).toBe(first)
+  })
+
+  it('uses a fresh line when it arrives in time', async () => {
+    const s = make(async () => 'Fresh!', true)
+    s.say('done')
+    await vi.advanceTimersByTimeAsync(10)
+    expect(s.getLine()).toEqual({ text: 'Fresh!', source: 'fresh' })
+  })
+
+  it('falls back to the bank when the fresh call is slow or fails', async () => {
+    const slow = make(() => new Promise(() => {}), true)
+    slow.say('done')
+    expect(slow.getLine()).toBeNull()
+    await vi.advanceTimersByTimeAsync(FRESH_WAIT_MS + 1)
+    expect(slow.getLine()?.source).toBe('bank')
+
+    const failing = make(async () => null, true)
+    failing.say('done')
+    await vi.advanceTimersByTimeAsync(10)
+    expect(failing.getLine()?.source).toBe('bank')
+  })
+})

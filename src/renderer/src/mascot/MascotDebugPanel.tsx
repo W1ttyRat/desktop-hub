@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { MASCOT_EMOTIONS, MASCOT_STATES, type MascotToggles } from '@shared/mascot'
 import { mascotDirector } from './director'
-import { saveToggle } from './useMascotHost'
+import { loadPersonaSettings, personaSpeaker, savePersonaSettings, saveToggle } from './useMascotHost'
+import { SpeechBubble } from './SpeechBubble'
 
 const TOGGLES: [keyof MascotToggles, string][] = [
   ['activity', '6a Claude activity'],
@@ -16,12 +17,14 @@ import { CanvasMascot } from './CanvasMascot'
 export function MascotDebugPanel(): React.JSX.Element {
   const m = useMascotInputs()
   const d = mascotController.dispatch
+  const [persona, setPersona] = useState(() => ({ ...personaSpeaker.settings, ...loadPersonaSettings() }))
   const [toggles, setToggles] = useState(() => ({ ...mascotDirector.toggles }))
   return (
     <section className="panel mascot-panel">
       <h1 className="panel-title">Mascot</h1>
       <div className="mascot-row">
         <CanvasMascot />
+        <SpeechBubble />
         <div className="mascot-controls">
           <div className="row" data-testid="mascot-states">
             {MASCOT_STATES.map((state) => (
@@ -73,6 +76,33 @@ export function MascotDebugPanel(): React.JSX.Element {
             <button className="btn" onClick={() => mascotDirector.onSystem({ type: 'notification' })}>
               fake notification
             </button>
+          </div>
+          <div className="row" data-testid="persona-settings">
+            <label className="dim">
+              <input
+                type="checkbox"
+                checked={persona.enabled}
+                onChange={(e) => {
+                  const next = { ...persona, enabled: e.target.checked }
+                  savePersonaSettings(next)
+                  setPersona(next)
+                }}
+              />{' '}
+              speech bubbles
+            </label>
+            <label className="dim" title="Asks Claude (Haiku) for a new line now and then; falls back to built-in lines.">
+              <input
+                type="checkbox"
+                checked={persona.fresh}
+                disabled={!persona.enabled}
+                onChange={(e) => {
+                  const next = { ...persona, fresh: e.target.checked }
+                  savePersonaSettings(next)
+                  setPersona(next)
+                }}
+              />{' '}
+              fresh lines from Claude
+            </label>
           </div>
           <p className="dim">
             state={m.state} emotion={m.emotion} look=({m.lookX.toFixed(2)}, {m.lookY.toFixed(2)}) viseme={m.visemeIndex}

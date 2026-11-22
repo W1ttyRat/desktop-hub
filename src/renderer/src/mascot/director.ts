@@ -1,5 +1,6 @@
 import type { SessionEvent } from '@shared/ipc'
 import { defaultToggles, type MascotState, type MascotSystemEvent, type MascotToggles } from '@shared/mascot'
+import type { PersonaEvent } from '@shared/persona'
 import { MascotController, mascotController } from './MascotController'
 
 /** Timings in ms. */
@@ -41,6 +42,9 @@ export const isNight = (hour: number): boolean => hour >= 23 || hour < 6
  */
 export class MascotDirector {
   toggles: MascotToggles = { ...defaultToggles }
+  /** Phase 7: set by the persona bubble. Called only for events the enabled layers produced. */
+  speak: ((e: PersonaEvent) => void) | null = null
+  private sleepyFired = false
   private tabs = new Map<string, TabActivity>()
   private resultHold: Hold | null = null
   private interactHold: Hold | null = null
@@ -91,7 +95,10 @@ export class MascotDirector {
     switch (e.kind) {
       case 'status':
         tab.running = e.status === 'running'
-        if (e.status === 'error') this.resultHold = { state: 'sad', until: t + T.sadHold }
+        if (e.status === 'error') {
+          this.resultHold = { state: 'sad', until: t + T.sadHold }
+          this.speak?.('error')
+        }
         if (e.status === 'closed') this.tabs.delete(e.tabId)
         break
       case 'user':
@@ -106,6 +113,7 @@ export class MascotDirector {
         break
       case 'permission_request':
         tab.pending.add(e.requestId)
+        this.speak?.('permission')
         break
       case 'permission_resolved':
         tab.pending.delete(e.requestId)
@@ -115,6 +123,7 @@ export class MascotDirector {
         this.resultHold = e.isError
           ? { state: 'sad', until: t + T.sadHold }
           : { state: 'happy', until: t + T.happyHold }
+        this.speak?.(e.isError ? 'error' : 'done')
         break
     }
     this.apply()
@@ -143,6 +152,7 @@ export class MascotDirector {
     this.touch()
     this.c.dispatch({ type: 'poke' })
     this.interactHold = { state: 'thinking', until: this.now() + T.pokeHold }
+    this.speak?.('poke')
     this.apply()
   }
 
@@ -176,6 +186,7 @@ export class MascotDirector {
     if (this.turns.length >= T.pettingTurns) {
       this.turns = []
       this.interactHold = { state: 'happy', until: t + T.pettingHold }
+      this.speak?.('petted')
     }
   }
 
@@ -187,10 +198,13 @@ export class MascotDirector {
     if (e.type === 'notification') {
       this.c.dispatch({ type: 'poke' })
       this.systemHold = { state: 'thinking', until: t + T.notifyHold }
+      this.speak?.('notification')
     } else if (e.value) {
       this.systemHold = { state: 'happy', until: t + T.greetHold }
+      this.speak?.('online')
     } else {
       this.systemHold = { state: 'sad', until: Infinity }
+      this.speak?.('offline')
     }
     this.apply()
   }
@@ -205,6 +219,7 @@ export class MascotDirector {
     const h = this.hour()
     if (this.toggles.system && this.lastHour !== -1 && h !== this.lastHour && h >= 6 && h < 10 && this.lastHour < 6) {
       this.systemHold = { state: 'happy', until: t + T.greetHold } // good morning
+      this.speak?.('morning')
     }
     this.lastHour = h
 
@@ -213,7 +228,13 @@ export class MascotDirector {
   }
 
   private idleLife(t: number): void {
-    if (this.sleeping(t)) return
+    if (this.sleeping(t)) {
+      if (!this.sleepyFired) {
+        this.sleepyFired = true
+        this.speak?.('sleepy')
+      }
+      return
+    }
     if (t >= this.nextBlinkAt) {
       this.c.dispatch({ type: 'blink' })
       this.nextBlinkAt = t + this.blinkGap()
@@ -237,6 +258,7 @@ export class MascotDirector {
 
   private touch(): void {
     this.lastActivityAt = this.now()
+    this.sleepyFired = false
   }
 
   private tabsBusy(): boolean {

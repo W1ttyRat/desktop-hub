@@ -12,3 +12,6 @@ Original holographic mascot "Wisp" (droplet spirit, visor eyes, two orbs). Code-
 
 Triggers (`blink`, `poke`) are counters: a renderer plays the animation whenever the number changes.
 While `isTalking`, `useFakeVisemes` randomises the mouth until real audio drives `visemeIndex` (phase 10).
+
+Persona bubble (phase 7): `director.speak` → `PersonaSpeaker` (`speaker.ts`: rate limit, bank line, optional fresh line via
+`window.hub.persona.freshLine`) → `SpeechBubble.tsx`. Lines/limiter live in `src/shared/persona.ts`; fresh-line calls in `src/main/claude/persona.ts`.

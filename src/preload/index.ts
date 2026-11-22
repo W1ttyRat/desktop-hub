@@ -29,6 +29,9 @@ const api: HubApi = {
       return () => ipcRenderer.removeListener(IPC.projectsChanged, listener)
     }
   },
+  persona: {
+    freshLine: (event) => ipcRenderer.invoke(IPC.personaFreshLine, event)
+  },
   sessions: {
     open: (req) => ipcRenderer.invoke(IPC.sessionOpen, req),
     send: (tabId, text) => ipcRenderer.invoke(IPC.sessionSend, tabId, text),

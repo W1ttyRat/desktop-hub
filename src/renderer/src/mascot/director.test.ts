@@ -169,3 +169,34 @@ describe('6d system events', () => {
     expect(c.getInputs().poke).toBe(0)
   })
 })
+
+describe('phase 7 speech hooks', () => {
+  it('emits speech events from the enabled layers only', () => {
+    const said: string[] = []
+    d.speak = (e) => said.push(e)
+    d.onSession(ev({ kind: 'permission_request', requestId: 'r', toolName: 'Bash', input: '', canAlwaysAllow: false }))
+    d.onSession(ev({ kind: 'result', costUsd: 0, isError: false }))
+    d.onSession(ev({ kind: 'result', costUsd: 0, isError: true }))
+    d.poke()
+    d.onSystem({ type: 'online', value: false })
+    expect(said).toEqual(['permission', 'done', 'error', 'poke', 'offline'])
+    d.setToggle('activity', false)
+    d.setToggle('interactions', false)
+    d.setToggle('system', false)
+    d.onSession(ev({ kind: 'result', costUsd: 0, isError: false }))
+    d.poke()
+    d.onSystem({ type: 'notification' })
+    expect(said).toHaveLength(5)
+  })
+
+  it('says sleepy once when falling asleep, again only after activity', () => {
+    const said: string[] = []
+    d.speak = (e) => said.push(e)
+    advance(T.sleepAfter + 10)
+    advance(1000)
+    expect(said).toEqual(['sleepy'])
+    d.poke()
+    advance(T.sleepAfter + T.pokeHold + 10)
+    expect(said.filter((s) => s === 'sleepy')).toHaveLength(2)
+  })
+})

@@ -49,6 +49,11 @@ function storedApiKey(): string | null {
   return enc ? safeStorage.decryptString(Buffer.from(enc, 'base64')) : null
 }
 
+/** The stored key for main-process direct API calls (persona). Never sent to the renderer. */
+export function apiKeyForDirectCall(): string | null {
+  return getAuthState().mode === 'api-key' ? storedApiKey() : null
+}
+
 /** Env for a Claude child process under the current auth mode. Throws if auth isn't set up. */
 export function childEnvForCurrentAuth(): { mode: AuthMode; env: Record<string, string | undefined> } {
   const mode = getAuthState().mode

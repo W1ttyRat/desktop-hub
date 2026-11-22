@@ -85,3 +85,10 @@ Short entries, newest at the bottom. Format: date — decision — why.
 - 6c: blink every 2.5-6 s, wander gaze after 20 s idle, sleep after 60 s (30 s at night, 23:00-06:00); any activity wakes it.
 - 6d: night sleeps sooner, happy greeting when the clock crosses into 06:00-10:00, `online`/`offline` window events (sad while offline), `notification` (poke + curious; debug button only until git/build sources exist).
 - The director runs in `App`, but the canvas only exists on the Home view; the pet window (phase 8) will show it while a chat tab is open.
+
+## Phase 7 — Persona bubble
+- 2026-11-22 — **Speech comes from the director, not a second watcher:** `MascotDirector.speak` (a callback, `null` by default) is called at the same points that set holds (done/error/permission/poke/petted/notification/online/offline/morning/sleepy), so each event is already gated by its phase-6 toggle. `PersonaSpeaker` (`mascot/speaker.ts`) owns the bubble line.
+- Bank first: `src/shared/persona.ts` holds the always-working line bank, `sanitizeLine`, and `PersonaRateLimiter` (6 s between bubbles, 1.5 s floor for permission/error; fresh lines: 45 s apart, 20/hour). All pure and tested.
+- Fresh lines are opt-in (checkbox, default off, localStorage `persona.settings`) because they cost tokens. The renderer asks main over IPC (`persona.freshLine`), so keys never leave main. Mode (a): direct `fetch` to the Messages API with `claude-haiku-5-5` (CSP only restricts the renderer). Mode (b): `oneShot` with `settingSources: []`, `tools: []`, `mcpServers: {}`, `maxTurns: 1`, same model. Timeout 8 s in main; the renderer waits only 2.5 s for a fresh line, then shows the bank line (a late reply is discarded).
+- "Never covers the chat": the bubble is in normal flow inside the mascot row on the Home view (`SpeechBubble`, `.speech-slot`), not an overlay. While a chat tab is open the bubble is not shown; the pet window (phase 8) will reuse `personaSpeaker`.
+- Not verified live: both fresh-line paths were tested with injected fetch/`oneShot` only (no API key or live Electron window in this session). The `claude-haiku-5-5` id is taken from the project brief.

@@ -1,7 +1,9 @@
 import { BrowserWindow, ipcMain, type IpcMainInvokeEvent } from 'electron'
 import { IPC, THEMES, type AuthChoice, type PingResult, type ThemeId } from '@shared/ipc'
 import { settings } from './store/settings'
-import { chooseAuth, childEnvForCurrentAuth, getAuthState, resetAuth } from './claude/auth'
+import { PERSONA_EVENTS, type PersonaEvent } from '@shared/persona'
+import { apiKeyForDirectCall, chooseAuth, childEnvForCurrentAuth, getAuthState, resetAuth } from './claude/auth'
+import { freshPersonaLine } from './claude/persona'
 import { oneShot } from './claude/ping'
 import { registerProjectIpc } from './projects/service'
 import { registerSessionIpc } from './claude/sessionIpc'
@@ -34,6 +36,21 @@ export function registerIpc(): void {
       return { ok: r.ok, text: r.text, error: r.error }
     } catch (e) {
       return { ok: false, text: '', error: e instanceof Error ? e.message : String(e) }
+    }
+  })
+
+  ipcMain.handle(IPC.personaFreshLine, async (_e, event: unknown): Promise<string | null> => {
+    if (!PERSONA_EVENTS.includes(event as PersonaEvent)) return null
+    try {
+      const { mode, env } = childEnvForCurrentAuth()
+      return await freshPersonaLine(event as PersonaEvent, {
+        mode,
+        apiKey: mode === 'api-key' ? apiKeyForDirectCall() : null,
+        env,
+        oneShot: (prompt, e2, extra, ms) => oneShot(prompt, e2, extra, ms)
+      })
+    } catch {
+      return null
     }
   })
 

@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { defaultToggles, type MascotToggles } from '@shared/mascot'
 import { mascotDirector } from './director'
+import { defaultPersonaSettings, PersonaSpeaker, type PersonaSettings } from './speaker'
 
 const KEY = 'mascot.toggles'
 
@@ -27,11 +28,39 @@ export function saveToggle(k: keyof MascotToggles, v: boolean): void {
   }
 }
 
+const PERSONA_KEY = 'persona.settings'
+
+/** The one bubble owner; fresh lines go through the main process (never the renderer) so keys stay there. */
+export const personaSpeaker = new PersonaSpeaker((e) => window.hub.persona.freshLine(e))
+mascotDirector.speak = personaSpeaker.say
+
+export function loadPersonaSettings(): PersonaSettings {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PERSONA_KEY) ?? '{}') as Partial<PersonaSettings>
+    return {
+      enabled: raw.enabled ?? defaultPersonaSettings.enabled,
+      fresh: raw.fresh ?? defaultPersonaSettings.fresh
+    }
+  } catch {
+    return { ...defaultPersonaSettings }
+  }
+}
+
+export function savePersonaSettings(s: PersonaSettings): void {
+  personaSpeaker.configure(s)
+  try {
+    localStorage.setItem(PERSONA_KEY, JSON.stringify(s))
+  } catch {
+    /* storage unavailable: applies for this run only */
+  }
+}
+
 /** Mounted once in App: restores toggles, runs the director clock, forwards system events and session events. */
 export function useMascotHost(): void {
   useEffect(() => {
     const saved = loadToggles()
     for (const k of Object.keys(saved) as (keyof MascotToggles)[]) mascotDirector.setToggle(k, saved[k])
+    personaSpeaker.configure(loadPersonaSettings())
     if (!navigator.onLine) mascotDirector.onSystem({ type: 'online', value: false })
 
     const id = window.setInterval(() => mascotDirector.tick(), 250)

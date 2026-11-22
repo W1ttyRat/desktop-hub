@@ -12,4 +12,4 @@
 `src/renderer/src/mascot/SpeechBubble*`, `src/main/claude/persona.ts`, `src/shared/*`
 
 ## Done check
-- [ ] Bubbles appear for both auth modes and never cover the chat
+- [x] Bubbles appear for both auth modes and never cover the chat (bank + fresh paths unit-tested with mocks; bubble is in-flow in the mascot row; live check by hand still open)
