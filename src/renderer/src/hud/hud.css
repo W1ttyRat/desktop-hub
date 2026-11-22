@@ -688,3 +688,21 @@ input.search:focus {
   flex: 1;
   min-width: 220px;
 }
+
+/* Projects: fixed-size box that scales with the window; the list scrolls inside it (about 3 rows visible). */
+.panel.projects {
+  display: flex;
+  flex-direction: column;
+  height: clamp(300px, 42vh, 560px);
+  min-height: 0;
+}
+.panel.projects .projects-bar {
+  flex: none;
+}
+.panel.projects .project-grid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  align-content: start;
+  padding-right: 6px;
+}

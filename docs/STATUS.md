@@ -51,3 +51,21 @@ Decided (phase 4): mode (a) isolates `CLAUDE_CONFIG_DIR` in the public build onl
 
 ## Phase 10 — Voice (later)
 - [ ] STT, TTS, visemes
+
+## Phase 11 — Project workspace page
+- [ ] project subpage + dashboard (git, last session, resume)
+
+## Phase 12 — Notes and todo (per project)
+- [ ] notes + todo per project, persisted in userData
+
+## Phase 13 — Terminal and saved scripts
+- [ ] themed terminal per project, saved commands per project
+
+## Phase 14 — Command palette + global quick prompt
+- [ ] Ctrl+K palette, global hotkey quick prompt
+
+## Phase 15 — Background tasks and alerts
+- [ ] parallel sessions, status aggregation, toasts (agree details first)
+
+## Phase 16 — PC notifications (later) · Phase 17 — Scheduled routines (later)
+- [ ] Outlook/PC notification reactions · [ ] scheduled routines
