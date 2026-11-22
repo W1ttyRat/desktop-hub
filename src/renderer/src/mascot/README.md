@@ -17,6 +17,6 @@ Persona bubble (phase 7): `director.speak` → `PersonaSpeaker` (`speaker.ts`: r
 `window.hub.persona.freshLine`) → `SpeechBubble.tsx`. Lines/limiter live in `src/shared/persona.ts`; fresh-line calls in `src/main/claude/persona.ts`.
 
 Rive (phase 9): `Mascot.tsx` picks `CanvasMascot` or `RiveMascot` (`riveAsset.ts` holds the asset glob, wasm URL and input names).
-`RiveMascot` needs `resources/mascot.riv` with state machine `Wisp` and inputs `state`, `emotion` (numbers = index in
+`RiveMascot` needs `resources/mascot.riv` with state machine `Wisp` and a bound view model with properties `state`, `emotion` (numbers = index in
 `MASCOT_STATES`/`MASCOT_EMOTIONS`), `isTalking` (bool), `lookX`, `lookY`, `visemeIndex` (numbers), `blink`, `poke` (triggers).
 Without the file it falls back to the canvas renderer.

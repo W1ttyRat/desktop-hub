@@ -11,4 +11,4 @@
 `.mcp.json`, `src/renderer/src/mascot/RiveMascot*`, `resources/mascot.riv`
 
 ## Done check
-- [ ] (needs resources/mascot.riv; renderer code done, switch via the debug panel's renderer buttons) Debug panel drives every state on the Rive renderer
+- [x] (verified in a browser harness against mascot.riv; not yet in Electron) Debug panel drives every state on the Rive renderer

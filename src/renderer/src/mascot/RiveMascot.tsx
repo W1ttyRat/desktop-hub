@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useRive, useStateMachineInput } from '@rive-app/react-canvas'
+import { useRive } from '@rive-app/react-canvas'
 import { MASCOT_EMOTIONS, MASCOT_STATES } from '@shared/mascot'
 import { mascotController, MascotController, useFakeVisemes } from './MascotController'
 import { CanvasMascot } from './CanvasMascot'
@@ -46,37 +46,40 @@ function RiveWisp({
     src: mascotRivUrl!,
     stateMachines: RIVE_STATE_MACHINE,
     autoplay: true,
+    autoBind: true,
     onLoadError: onFail
   })
-  const state = useStateMachineInput(rive, RIVE_STATE_MACHINE, N.state)
-  const emotion = useStateMachineInput(rive, RIVE_STATE_MACHINE, N.emotion)
-  const talking = useStateMachineInput(rive, RIVE_STATE_MACHINE, N.isTalking)
-  const lookX = useStateMachineInput(rive, RIVE_STATE_MACHINE, N.lookX)
-  const lookY = useStateMachineInput(rive, RIVE_STATE_MACHINE, N.lookY)
-  const blink = useStateMachineInput(rive, RIVE_STATE_MACHINE, N.blink)
-  const poke = useStateMachineInput(rive, RIVE_STATE_MACHINE, N.poke)
-  const viseme = useStateMachineInput(rive, RIVE_STATE_MACHINE, N.visemeIndex)
-
-  // Push controller inputs into the state machine; triggers fire when their counter changes.
+  // This Rive version exposes inputs as view-model properties (data binding), not legacy inputs.
   useEffect(() => {
-    let last = controller.getInputs()
-    const set = (i: typeof state, v: number | boolean): void => {
-      if (i) i.value = v
+    const vm = rive?.viewModelInstance
+    if (!rive || !vm) return
+    const num = (n: string): { value: number } | null => vm.number(n)
+    const bool = (n: string): { value: boolean } | null => vm.boolean(n)
+    const props = {
+      state: num(N.state),
+      emotion: num(N.emotion),
+      talking: bool(N.isTalking),
+      lookX: num(N.lookX),
+      lookY: num(N.lookY),
+      viseme: num(N.visemeIndex),
+      blink: vm.trigger(N.blink),
+      poke: vm.trigger(N.poke)
     }
+    let last = controller.getInputs()
     const push = (s: typeof last, first: boolean): void => {
-      set(state, MASCOT_STATES.indexOf(s.state))
-      set(emotion, MASCOT_EMOTIONS.indexOf(s.emotion))
-      set(talking, s.isTalking)
-      set(lookX, s.lookX)
-      set(lookY, s.lookY)
-      set(viseme, s.visemeIndex)
-      if (!first && s.blink !== last.blink) blink?.fire()
-      if (!first && s.poke !== last.poke) poke?.fire()
+      if (props.state) props.state.value = MASCOT_STATES.indexOf(s.state)
+      if (props.emotion) props.emotion.value = MASCOT_EMOTIONS.indexOf(s.emotion)
+      if (props.talking) props.talking.value = s.isTalking
+      if (props.lookX) props.lookX.value = s.lookX
+      if (props.lookY) props.lookY.value = s.lookY
+      if (props.viseme) props.viseme.value = s.visemeIndex
+      if (!first && s.blink !== last.blink) props.blink?.trigger()
+      if (!first && s.poke !== last.poke) props.poke?.trigger()
       last = s
     }
     push(last, true)
     return controller.subscribe(() => push(controller.getInputs(), false))
-  }, [controller, state, emotion, talking, lookX, lookY, blink, poke, viseme])
+  }, [controller, rive])
 
   // Hologram layers above and below the Rive canvas.
   useEffect(() => {
