@@ -3,17 +3,17 @@ import { BrowserWindow, app, dialog, ipcMain } from 'electron'
 import { join, resolve } from 'node:path'
 import { IPC, type Project } from '@shared/ipc'
 import { projectStore, type ProjectStore } from '../store/projects'
-import { pathKey, scanFolders, toProjects, uniqueRoots } from './scanner'
+import { pathKey, scanFolders, toProjects } from './scanner'
 import { watchProjectRoots, type ProjectWatcher } from './watcher'
 
 let watcher: ProjectWatcher | null = null
 let current: Project[] = []
 
 /**
- * Windows' Documents known folder can be redirected (e.g. to OneDrive) while projects live in
- * %USERPROFILE%\Documents, so both are scanned (deduped). See DECISIONS.
+ * Only %USERPROFILE%\Documents. Not app.getPath('documents'): that known folder can be redirected
+ * (here to OneDrive, mostly app data). Anything else is added as a manual folder. See DECISIONS.
  */
-const documentsDirs = (): string[] => uniqueRoots([join(app.getPath('home'), 'Documents'), app.getPath('documents')])
+const documentsDirs = (): string[] => [join(app.getPath('home'), 'Documents')]
 
 async function rescan(): Promise<Project[]> {
   const s = projectStore()

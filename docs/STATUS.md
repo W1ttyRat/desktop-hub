@@ -22,7 +22,7 @@ Open risk: an invalid env key falls back to the stored claude.ai login (see DECI
 - [x] done check run (3 items open + 1 risk, see phase file)
 
 ## Phase 2 — Project list
-- [x] scanner (Documents roots + manual, one level, chokidar `depth: 0`) + Vitest
+- [x] scanner (`~/Documents` + manual, one level, chokidar `depth: 0`) + Vitest
 - [x] manual folders (picker), hide/pin, search, HUD cards ("Open Claude session" stub)
 - [x] done check run (1 item open: native picker by hand, see phase file)
 

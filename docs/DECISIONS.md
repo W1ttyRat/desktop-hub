@@ -32,9 +32,10 @@ Short entries, newest at the bottom. Format: date — decision — why.
 - 2026-11-22 — npm 11 gates dependency install scripts; Electron downloads its binary lazily on first run, the git hook is
   installed by the root `postinstall` (fallback: `npx simple-git-hooks`).
 - 2026-11-22 — Installed SDK `PermissionMode` = `default | acceptEdits | bypassPermissions | plan | dontAsk | auto` (for phase 4).
-- 2026-11-22 — **Project roots = `%USERPROFILE%\Documents` + `app.getPath('documents')`, deduped.** On this PC the Documents
-  known folder is redirected to `OneDrive\Dokumendid` (9 folders, mostly app data) while the projects live in
-  `C:\Users\poisi\Documents` (68). Scanning both shows everything; noise can be hidden per card.
+- 2026-11-22 — **Project root = `%USERPROFILE%\Documents` only** (user's choice), not `app.getPath('documents')`:
+  on this PC that known folder is redirected to `OneDrive\Dokumendid` (9 folders, mostly app data) while the projects
+  live in `C:\Users\poisi\Documents` (68). Other locations are added as manual folders. The scanner still accepts
+  several roots (`documentsDirs`) if that ever changes.
 - 2026-11-22 — Scanner reads exactly one level (`readdir` of each root; manual folders are only `stat`ed), so it never
   enters `node_modules`. Skipped names: dot-folders, `node_modules`, `$Recycle.Bin`, `System Volume Information`.
   Symlinks/junctions count only if they point at a listable folder: Windows' legacy `My Music`/`My Pictures`/`My Videos`
