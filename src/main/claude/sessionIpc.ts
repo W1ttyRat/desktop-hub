@@ -1,7 +1,15 @@
 import { existsSync } from 'node:fs'
 import { BrowserWindow, ipcMain } from 'electron'
 import { getSessionMessages, query } from '@anthropic-ai/claude-agent-sdk'
-import { IPC, type OpenSessionResult, type SessionEvent, type SessionEventBody } from '@shared/ipc'
+import {
+  IPC,
+  PERMISSION_MODE_IDS,
+  type OpenSessionResult,
+  type PermissionModeId,
+  type SessionEvent,
+  type SessionEventBody
+} from '@shared/ipc'
+import { createPermissionStore } from '../store/permissions'
 import { createSessionIndex } from '../store/sessions'
 import { pathKey } from '../projects/scanner'
 import { listKnownProjectPaths } from '../projects/service'
@@ -23,6 +31,7 @@ function getManager(): SessionManager {
     executablePath: claudeExecutablePath,
     emit: broadcast,
     index: createSessionIndex(),
+    permissions: createPermissionStore(),
     pathExists: existsSync
   })
   return manager
@@ -65,6 +74,14 @@ export function registerSessionIpc(): void {
   ipcMain.handle(IPC.sessionSetModel, (_e, tabId: unknown, model: unknown) =>
     getManager().setModel(str(tabId, 'tab'), str(model, 'model'))
   )
+  ipcMain.handle(IPC.sessionSetPermissionMode, (_e, tabId: unknown, mode: unknown) => {
+    if (!PERMISSION_MODE_IDS.includes(mode as PermissionModeId)) throw new Error('Invalid permission mode')
+    return getManager().setPermissionMode(str(tabId, 'tab'), mode as PermissionModeId)
+  })
+  ipcMain.handle(IPC.sessionRespondPermission, (_e, tabId: unknown, requestId: unknown, decision: unknown) => {
+    if (decision !== 'allow' && decision !== 'deny' && decision !== 'always') throw new Error('Invalid decision')
+    getManager().respondPermission(str(tabId, 'tab'), str(requestId, 'request'), decision)
+  })
   ipcMain.handle(IPC.sessionClose, (_e, tabId: unknown) => getManager().close(str(tabId, 'tab')))
   ipcMain.handle(IPC.sessionList, (_e, path: unknown) => createSessionIndex().list(str(path, 'path')))
 }

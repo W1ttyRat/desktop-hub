@@ -3,11 +3,12 @@ import type { Query, SDKMessage, SDKUserMessage } from '@anthropic-ai/claude-age
 import type { SessionEvent, SessionIndexEntry } from '@shared/ipc'
 import { SessionManager } from './sessionManager'
 import { AsyncQueue } from './asyncQueue'
+import { createPermissionStoreOn } from '../store/permissions'
 
 /** A fake query(): consumes the prompt stream and answers each user message with text, a tool call and a result. */
 function fakeQuery() {
   const out = new AsyncQueue<SDKMessage>()
-  const calls = { interrupt: vi.fn(async () => undefined), setModel: vi.fn(async () => undefined), close: vi.fn() }
+  const calls = { interrupt: vi.fn(async () => undefined), setModel: vi.fn(async () => undefined), setPermissionMode: vi.fn(async () => undefined), close: vi.fn() }
   let options: unknown
   const queryFn = ({ prompt, options: o }: { prompt: AsyncIterable<SDKUserMessage>; options: unknown }): Query => {
     options = o
@@ -46,6 +47,7 @@ function fakeQuery() {
       next: () => it.next(),
       interrupt: calls.interrupt,
       setModel: calls.setModel,
+      setPermissionMode: calls.setPermissionMode,
       close: () => {
         calls.close()
         out.close()
@@ -63,6 +65,8 @@ function setup(over: { exists?: boolean; known?: SessionIndexEntry } = {}) {
   const events: SessionEvent[] = []
   const stored: SessionIndexEntry[] = over.known ? [over.known] : []
   const fq = fakeQuery()
+  let rules: never = {} as never
+  const permissions = createPermissionStoreOn({ get: () => rules, set: (v) => void (rules = v as never) })
   const mgr = new SessionManager({
     queryFn: fq.queryFn as never,
     getEnv: () => ({ PATH: 'x' }),
@@ -77,10 +81,11 @@ function setup(over: { exists?: boolean; known?: SessionIndexEntry } = {}) {
         else stored.push(e)
       }
     },
+    permissions,
     pathExists: () => over.exists ?? true,
     now: () => 1000
   })
-  return { mgr, events, stored, fq }
+  return { mgr, events, stored, fq, permissions }
 }
 
 const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 20))
@@ -137,6 +142,91 @@ describe('SessionManager', () => {
     expect(mgr.openCount).toBe(0)
     expect(events.length).toBe(before)
     expect(() => mgr.send(tab, 'x')).toThrow(/closed/)
+  })
+
+  describe('permissions', () => {
+    type Can = (n: string, i: Record<string, unknown>, o: Record<string, unknown>) => Promise<{ behavior: string; updatedPermissions?: unknown[] }>
+    const ask = (fq: ReturnType<typeof setup>['fq'], name: string, input: Record<string, unknown>, extra = {}) =>
+      (fq.options().canUseTool as Can)(name, input, { signal: new AbortController().signal, ...extra })
+    const reqs = (events: SessionEvent[]) => events.filter((e) => e.kind === 'permission_request')
+
+    it('starts in default mode with canUseTool and the stored rules as allowedTools', () => {
+      const { mgr, fq, permissions } = setup()
+      permissions.add('C:\proj', [{ toolName: 'Bash', ruleContent: 'ls' }])
+      mgr.open('C:\proj')
+      const o = fq.options()
+      expect(o.permissionMode).toBe('default')
+      expect(o.allowedTools).toEqual(['Skill', 'Bash(ls)'])
+      expect(o.canUseTool).toBeTypeOf('function')
+      mgr.closeAll()
+    })
+
+    it('asks the HUD, then allows once', async () => {
+      const { mgr, fq, events, permissions } = setup()
+      const tab = mgr.open('C:\proj')
+      const p = ask(fq, 'Edit', { file_path: 'a.txt' })
+      await settle()
+      const [r] = reqs(events) as Extract<SessionEvent, { kind: 'permission_request' }>[]
+      expect(r).toMatchObject({ toolName: 'Edit', canAlwaysAllow: true })
+      mgr.respondPermission(tab, r.requestId, 'allow')
+      expect(await p).toEqual({ behavior: 'allow' })
+      expect(events.at(-1)).toMatchObject({ kind: 'permission_resolved', requestId: r.requestId })
+      expect(permissions.list('C:\proj')).toEqual([])
+      mgr.closeAll()
+    })
+
+    it('deny returns a deny result', async () => {
+      const { mgr, fq, events } = setup()
+      const tab = mgr.open('C:\proj')
+      const p = ask(fq, 'Edit', { file_path: 'a.txt' })
+      await settle()
+      mgr.respondPermission(tab, (reqs(events)[0] as { requestId: string }).requestId, 'deny')
+      expect(await p).toMatchObject({ behavior: 'deny' })
+      mgr.closeAll()
+    })
+
+    it('always allow stores the rule, applies in-session without a settings destination, and skips later prompts', async () => {
+      const { mgr, fq, events, permissions } = setup()
+      const tab = mgr.open('C:\proj')
+      const suggestions = [
+        { type: 'addRules', rules: [{ toolName: 'Edit' }], behavior: 'allow', destination: 'localSettings' },
+        { type: 'setMode', mode: 'acceptEdits', destination: 'localSettings' }
+      ]
+      const p = ask(fq, 'Edit', { file_path: 'a.txt' }, { suggestions })
+      await settle()
+      mgr.respondPermission(tab, (reqs(events)[0] as { requestId: string }).requestId, 'always')
+      const res = await p
+      expect(res.updatedPermissions).toEqual([
+        { type: 'addRules', rules: [{ toolName: 'Edit' }], behavior: 'allow', destination: 'session' }
+      ])
+      expect(permissions.list('C:\proj')).toEqual([{ toolName: 'Edit' }])
+      expect(await ask(fq, 'Edit', { file_path: 'b.txt' })).toEqual({ behavior: 'allow' })
+      expect(reqs(events)).toHaveLength(1)
+      mgr.closeAll()
+    })
+
+    it('abort and tab close deny pending requests', async () => {
+      const { mgr, fq, events } = setup()
+      const tab = mgr.open('C:\proj')
+      const ac = new AbortController()
+      const p1 = (fq.options().canUseTool as Can)('Edit', {}, { signal: ac.signal })
+      const p2 = ask(fq, 'Write', {})
+      await settle()
+      ac.abort()
+      expect(await p1).toMatchObject({ behavior: 'deny' })
+      mgr.close(tab)
+      expect(await p2).toMatchObject({ behavior: 'deny' })
+      expect(reqs(events)).toHaveLength(2)
+    })
+
+    it('setPermissionMode forwards to the query and emits the mode', async () => {
+      const { mgr, fq, events } = setup()
+      const tab = mgr.open('C:\proj')
+      await mgr.setPermissionMode(tab, 'plan')
+      expect(fq.calls.setPermissionMode).toHaveBeenCalledWith('plan')
+      expect(events.at(-1)).toMatchObject({ kind: 'mode', mode: 'plan' })
+      mgr.closeAll()
+    })
   })
 
   it('closeAll closes every tab', () => {

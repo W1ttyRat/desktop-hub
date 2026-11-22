@@ -14,7 +14,9 @@
 `src/main/claude/permissions*.ts`, `src/main/store/*`, `src/renderer/src/hud/Permission*`
 
 ## Done check
-- [ ] In `default` mode an edit prompts
-- [ ] "Always allow" applies immediately in the same session and persists after restart
-- [ ] Nothing written into the target repo's `.claude/`
-- [ ] `plan` mode writes nothing
+- [x] In `default` mode an edit prompts (live: Write → permission_request)
+- [x] "Always allow" applies immediately in the same session and persists after restart (live: 2nd Write no prompt; new manager over the same store, no prompt)
+- [x] Nothing written into the target repo's `.claude/` (live: no `.claude` dir in the temp project after all turns)
+- [x] `plan` mode writes nothing (live: Write blocked even with a stored bare `Write` rule)
+
+Not checked by hand: the HUD panel/selector visuals (only typecheck/build + reducer tests).

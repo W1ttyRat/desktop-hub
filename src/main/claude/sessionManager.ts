@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import type { Options, Query, SDKMessage, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk'
-import type { SessionEvent, SessionEventBody, SessionStatus } from '@shared/ipc'
+import type { CanUseTool, Options, PermissionResult, Query, SDKMessage, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk'
+import type { PermissionDecision, PermissionModeId, SessionEvent, SessionEventBody, SessionStatus } from '@shared/ipc'
+import type { PermissionStore } from '../store/permissions'
 import type { SessionIndex } from '../store/sessions'
 import { AsyncQueue } from './asyncQueue'
 import { mapMessageBody } from './mapMessage'
+import { rulesForAlwaysAllow, rulesToAllowedTools, ruleMatches, sessionAllowUpdate, type PermissionRule } from './permissions'
 
 type QueryFn = (params: { prompt: AsyncIterable<SDKUserMessage>; options: Options }) => Query
 
@@ -14,8 +16,15 @@ export interface SessionManagerDeps {
   executablePath: () => string
   emit: (e: SessionEvent) => void
   index: SessionIndex
+  permissions: PermissionStore
   pathExists: (p: string) => boolean
   now?: () => number
+}
+
+interface PendingPermission {
+  resolve: (r: PermissionResult) => void
+  rules: PermissionRule[]
+  updates: ReturnType<typeof sessionAllowUpdate>
 }
 
 interface Tab {
@@ -28,9 +37,18 @@ interface Tab {
   sessionId: string | null
   title: string | null
   closed: boolean
+  mode: PermissionModeId
+  pending: Map<string, PendingPermission>
 }
 
 const TITLE_MAX = 60
+const INPUT_MAX = 4000
+
+const pretty = (input: Record<string, unknown>): string => {
+  const t = JSON.stringify(input, null, 2) ?? ''
+  return t.length > INPUT_MAX ? `${t.slice(0, INPUT_MAX)}
+… (truncated)` : t
+}
 
 /**
  * One tab = one live `query()` fed by a per-tab queue (streaming input). Everything the renderer sees goes
@@ -41,14 +59,22 @@ export class SessionManager {
   constructor(private deps: SessionManagerDeps) {}
 
   /** `options` that matter are all explicit here (see ARCHITECTURE "Session options"). */
-  private buildOptions(cwd: string, abort: AbortController, resume?: string): Options {
+  private buildOptions(
+    cwd: string,
+    abort: AbortController,
+    canUseTool: CanUseTool,
+    resume?: string
+  ): Options {
     return {
       cwd,
       settingSources: ['user', 'project', 'local'],
       systemPrompt: { type: 'preset', preset: 'claude_code' },
-      // Auto-approves only; does not restrict tools. Always-allow rules arrive in phase 4.
-      allowedTools: ['Skill'],
+      // Auto-approves only; does not restrict tools. Includes this project's always-allow rules from the hub's store.
+      allowedTools: ['Skill', ...rulesToAllowedTools(this.deps.permissions.list(cwd))],
       permissionMode: 'default',
+      // Lets the user switch to bypassPermissions mid-session; the session still starts in 'default'.
+      allowDangerouslySkipPermissions: true,
+      canUseTool,
       env: this.deps.getEnv(),
       pathToClaudeCodeExecutable: this.deps.executablePath(),
       abortController: abort,
@@ -70,18 +96,23 @@ export class SessionManager {
     }
     const abort = new AbortController()
     const queue = new AsyncQueue<SDKUserMessage>()
-    const query = this.deps.queryFn({ prompt: queue, options: this.buildOptions(cwd, abort, resumeSessionId) })
-    const tab: Tab = {
+    // The tab is built first so canUseTool can reach it; `query` is assigned right after.
+    const tab = {
       id: randomUUID(),
       cwd,
       queue,
       abort,
-      query,
       status: 'starting',
       sessionId: resumeSessionId ?? null,
       title: resumeSessionId ? (this.deps.index.get(resumeSessionId)?.title ?? null) : null,
-      closed: false
-    }
+      closed: false,
+      mode: 'default',
+      pending: new Map()
+    } as Tab
+    tab.query = this.deps.queryFn({
+      prompt: queue,
+      options: this.buildOptions(cwd, abort, (name, input, o) => this.askPermission(tab, name, input, o), resumeSessionId)
+    })
     this.tabs.set(tab.id, tab)
     this.setStatus(tab, 'starting')
     void this.pump(tab)
@@ -112,11 +143,69 @@ export class SessionManager {
     this.emit(this.need(tabId), { kind: 'notice', text: `Model set to ${model}` })
   }
 
+  async setPermissionMode(tabId: string, mode: PermissionModeId): Promise<void> {
+    const tab = this.need(tabId)
+    await tab.query.setPermissionMode(mode)
+    tab.mode = mode
+    this.emit(tab, { kind: 'mode', mode })
+  }
+
+  respondPermission(tabId: string, requestId: string, decision: PermissionDecision): void {
+    const tab = this.need(tabId)
+    const p = tab.pending.get(requestId)
+    if (!p) return
+    tab.pending.delete(requestId)
+    this.emit(tab, { kind: 'permission_resolved', requestId })
+    if (decision === 'deny') {
+      p.resolve({ behavior: 'deny', message: 'The user denied this action.' })
+      return
+    }
+    if (decision === 'always' && p.rules.length) {
+      this.deps.permissions.add(tab.cwd, p.rules)
+      p.resolve({ behavior: 'allow', updatedPermissions: p.updates })
+    } else {
+      p.resolve({ behavior: 'allow' })
+    }
+  }
+
+  /** `canUseTool`: stored always-allow rules first, then ask the HUD and wait for the answer. */
+  private askPermission(
+    tab: Tab,
+    toolName: string,
+    input: Record<string, unknown>,
+    o: Parameters<CanUseTool>[2]
+  ): Promise<PermissionResult> {
+    if (this.deps.permissions.list(tab.cwd).some((r) => ruleMatches(r, toolName, input))) {
+      return Promise.resolve({ behavior: 'allow' })
+    }
+    const requestId = randomUUID()
+    const rules = rulesForAlwaysAllow(toolName, input, o.suggestions)
+    return new Promise<PermissionResult>((resolve) => {
+      const done = (r: PermissionResult): void => {
+        if (tab.pending.delete(requestId)) this.emit(tab, { kind: 'permission_resolved', requestId })
+        resolve(r)
+      }
+      tab.pending.set(requestId, { resolve: done, rules, updates: sessionAllowUpdate(rules) })
+      o.signal.addEventListener('abort', () => done({ behavior: 'deny', message: 'Cancelled.' }), { once: true })
+      this.emit(tab, {
+        kind: 'permission_request',
+        requestId,
+        toolName,
+        input: pretty(input),
+        ...(o.title ? { title: o.title } : {}),
+        ...(o.decisionReason ? { reason: o.decisionReason } : {}),
+        canAlwaysAllow: rules.length > 0
+      })
+    })
+  }
+
   close(tabId: string): void {
     const tab = this.tabs.get(tabId)
     if (!tab) return
     this.tabs.delete(tabId)
     tab.closed = true
+    for (const p of [...tab.pending.values()]) p.resolve({ behavior: 'deny', message: 'The tab was closed.' })
+    tab.pending.clear()
     tab.queue.close()
     tab.abort.abort()
     try {
@@ -191,6 +280,12 @@ export class SessionManager {
       tab.sessionId = m.session_id
       this.touchIndex(tab)
       this.emit(tab, { kind: 'init', sessionId: m.session_id, model: m.model })
+      return
+    }
+    if (m.type === 'system' && m.subtype === 'status' && m.permissionMode && m.permissionMode !== tab.mode) {
+      // The CLI changed the mode itself (e.g. plan → default after the plan is approved).
+      tab.mode = m.permissionMode
+      this.emit(tab, { kind: 'mode', mode: m.permissionMode })
       return
     }
     // Subagent chatter is shown via the parent tool call.

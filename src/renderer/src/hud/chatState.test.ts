@@ -22,3 +22,16 @@ describe('reduceChat', () => {
     expect(s.items.map((i) => i.id)).toEqual(['a', 'b'])
   })
 })
+
+describe('permission events', () => {
+  const req = { kind: 'permission_request', requestId: 'r1', toolName: 'Edit', input: '{}', canAlwaysAllow: true } as const
+  it('queues requests, ignores duplicates, clears on resolve, tracks mode', () => {
+    let s = reduceChat(emptyChat(), req)
+    s = reduceChat(s, req)
+    s = reduceChat(s, { ...req, requestId: 'r2' })
+    expect(s.pending.map((p) => p.requestId)).toEqual(['r1', 'r2'])
+    s = reduceChat(s, { kind: 'permission_resolved', requestId: 'r1' })
+    expect(s.pending.map((p) => p.requestId)).toEqual(['r2'])
+    expect(reduceChat(s, { kind: 'mode', mode: 'plan' }).mode).toBe('plan')
+  })
+})

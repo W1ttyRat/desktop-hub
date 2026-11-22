@@ -1,4 +1,6 @@
-import type { SessionCommand, SessionEventBody, SessionModel, SessionStatus } from '@shared/ipc'
+import type { PermissionModeId, SessionCommand, SessionEventBody, SessionModel, SessionStatus } from '@shared/ipc'
+
+export type PermissionRequest = Extract<SessionEventBody, { kind: 'permission_request' }>
 
 export type ChatItem =
   | { kind: 'user'; id: string; text: string }
@@ -16,6 +18,9 @@ export interface ChatState {
   commands: SessionCommand[]
   /** Cumulative `total_cost_usd` from the latest result message. */
   costUsd: number
+  mode: PermissionModeId
+  /** Tool approvals waiting for the user, oldest first. */
+  pending: PermissionRequest[]
 }
 
 export const emptyChat = (): ChatState => ({
@@ -25,7 +30,9 @@ export const emptyChat = (): ChatState => ({
   model: null,
   models: [],
   commands: [],
-  costUsd: 0
+  costUsd: 0,
+  mode: 'default',
+  pending: []
 })
 
 /** Pure transcript reducer: one SessionEventBody in, new state out. */
@@ -52,6 +59,12 @@ export function reduceChat(s: ChatState, e: SessionEventBody): ChatState {
           i.kind === 'tool' && i.id === e.id && !i.result ? { ...i, result: { text: e.text, isError: e.isError } } : i
         )
       }
+    case 'mode':
+      return { ...s, mode: e.mode }
+    case 'permission_request':
+      return s.pending.some((p) => p.requestId === e.requestId) ? s : { ...s, pending: [...s.pending, e] }
+    case 'permission_resolved':
+      return { ...s, pending: s.pending.filter((p) => p.requestId !== e.requestId) }
     case 'result':
       return {
         ...s,

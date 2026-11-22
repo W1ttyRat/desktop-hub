@@ -34,6 +34,9 @@ const api: HubApi = {
     send: (tabId, text) => ipcRenderer.invoke(IPC.sessionSend, tabId, text),
     interrupt: (tabId) => ipcRenderer.invoke(IPC.sessionInterrupt, tabId),
     setModel: (tabId, model) => ipcRenderer.invoke(IPC.sessionSetModel, tabId, model),
+    setPermissionMode: (tabId, mode) => ipcRenderer.invoke(IPC.sessionSetPermissionMode, tabId, mode),
+    respondPermission: (tabId, requestId, decision) =>
+      ipcRenderer.invoke(IPC.sessionRespondPermission, tabId, requestId, decision),
     close: (tabId) => ipcRenderer.invoke(IPC.sessionClose, tabId),
     list: (path) => ipcRenderer.invoke(IPC.sessionList, path),
     onEvent: (cb) => {

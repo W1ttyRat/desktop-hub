@@ -1,4 +1,5 @@
-import { safeStorage } from 'electron'
+import { join } from 'node:path'
+import { app, safeStorage } from 'electron'
 import type { AuthChoice, AuthMode, AuthState } from '@shared/ipc'
 import { settings } from '../store/settings'
 import { buildChildEnv } from './childEnv'
@@ -52,5 +53,7 @@ function storedApiKey(): string | null {
 export function childEnvForCurrentAuth(): { mode: AuthMode; env: Record<string, string | undefined> } {
   const mode = getAuthState().mode
   if (!mode) throw new Error('Choose how to sign in first.')
-  return { mode, env: buildChildEnv(mode, mode === 'api-key' ? storedApiKey() : null) }
+  // Without the personal flag, mode (a) runs against a hub-owned config dir so a stored claude.ai login can't be used.
+  const isolated = LOCAL_LOGIN_AVAILABLE ? undefined : join(app.getPath('userData'), 'claude-config')
+  return { mode, env: buildChildEnv(mode, mode === 'api-key' ? storedApiKey() : null, process.env, isolated) }
 }

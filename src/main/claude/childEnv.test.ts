@@ -18,6 +18,12 @@ describe('buildChildEnv', () => {
     expect(env.USERPROFILE).toBe(base.USERPROFILE)
   })
 
+  it('api-key mode can isolate the config dir (public build); local-login never does', () => {
+    expect(buildChildEnv('api-key', 'k', base, 'C:\hub\cfg').CLAUDE_CONFIG_DIR).toBe('C:\hub\cfg')
+    expect(buildChildEnv('api-key', 'k', base)).not.toHaveProperty('CLAUDE_CONFIG_DIR')
+    expect(buildChildEnv('local-login', null, base, 'C:\hub\cfg')).not.toHaveProperty('CLAUDE_CONFIG_DIR')
+  })
+
   it('local-login mode strips both credential vars and keeps PATH', () => {
     const env = buildChildEnv('local-login', null, base)
     expect(env).not.toHaveProperty('ANTHROPIC_API_KEY')

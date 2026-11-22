@@ -1,9 +1,9 @@
 # Status
 
-**Next up:** Phase 4 — Permissions (`docs/phases/phase-04-permissions.md`), in a new session.
+**Next up:** Phase 5 — Mascot core (`docs/phases/phase-05-*.md`), in a new session.
 Open from phase 2 (1): click "+ Add folder" through the native picker by hand once (persistence was verified via the store).
 Open from phase 1 (3): test API-key mode (a) end-to-end once a key is available; build the NSIS installer once; check tray → Quit by hand.
-Open risk: an invalid env key falls back to the stored claude.ai login (see DECISIONS) — decide the mode (a) isolation fix by phase 3/4.
+Decided (phase 4): mode (a) isolates `CLAUDE_CONFIG_DIR` in the public build only (see DECISIONS). Not yet tried in a packaged public build.
 
 ## Phase 0 — Docs and rules
 - [x] git init, .gitignore, .env.example, .claude/settings.json
@@ -31,7 +31,8 @@ Open risk: an invalid env key falls back to the stored claude.ai login (see DECI
 - [x] done check run live against the real SDK (see phase file; MCP part untestable: no MCP servers configured on this PC)
 
 ## Phase 4 — Permissions
-- [ ] mode selector, permission panel, always-allow store + converter
+- [x] mode selector (6 SDK modes, bypass banner), permission panel via `canUseTool`, always-allow store + converter (code + Vitest, typecheck, build)
+- [x] done check run live against the real SDK (see phase file)
 
 ## Phase 5 — Mascot core
 - [ ] MascotController, CanvasMascot, HologramLayer, debug panel

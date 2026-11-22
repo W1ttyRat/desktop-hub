@@ -640,3 +640,32 @@ input.search:focus {
   border-left: 2px solid var(--text-dim);
   color: var(--text-dim);
 }
+
+.bypass-banner {
+  border: 1px solid var(--danger, #ff4d6d);
+  background: color-mix(in srgb, var(--danger, #ff4d6d) 18%, transparent);
+  color: var(--text);
+  padding: 6px 10px;
+  border-radius: 3px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+.perm-panel {
+  border: 1px solid var(--secondary);
+  background: rgba(0, 0, 0, 0.45);
+  border-radius: 4px;
+  padding: 10px 12px;
+  margin: 6px 0;
+}
+.perm-panel .tool-body {
+  max-height: 180px;
+  overflow: auto;
+}
+.perm-reason {
+  margin: 4px 0;
+}
+.perm-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}

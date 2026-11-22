@@ -1,6 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChatItem, ChatState } from './chatState'
+import { PERMISSION_MODE_IDS, type PermissionModeId } from '@shared/ipc'
 import { Markdown } from './Markdown'
+import { PermissionPanel } from './PermissionPanel'
+
+const MODE_LABEL: Record<PermissionModeId, string> = {
+  default: 'Ask (default)',
+  acceptEdits: 'Accept edits',
+  plan: 'Plan (no changes)',
+  auto: 'Auto (classifier)',
+  dontAsk: "Don't ask (deny unless allowed)",
+  bypassPermissions: 'Bypass permissions'
+}
 
 interface Props {
   tabId: string
@@ -69,11 +80,40 @@ export function Chat({ tabId, chat, visible }: Props): React.JSX.Element {
             ))}
           </select>
         </label>
+        <label className="row">
+          <span className="dim">Mode</span>
+          <select
+            className="select"
+            value={chat.mode}
+            disabled={dead}
+            onChange={(e) => {
+              const mode = e.target.value as PermissionModeId
+              if (
+                mode === 'bypassPermissions' &&
+                !window.confirm('Bypass permissions lets Claude run any tool without asking. Continue?')
+              )
+                return
+              attempt(window.hub.sessions.setPermissionMode(tabId, mode))
+            }}
+          >
+            {PERMISSION_MODE_IDS.map((m) => (
+              <option key={m} value={m}>
+                {MODE_LABEL[m]}
+              </option>
+            ))}
+          </select>
+        </label>
         <span className="dim" title="Cumulative cost of this session (estimate)">
           Cost ${chat.costUsd.toFixed(4)}
         </span>
         <span className={`status-pill ${chat.status}`}>{chat.status}</span>
       </div>
+
+      {chat.mode === 'bypassPermissions' && (
+        <div className="bypass-banner" role="alert">
+          ⚠ Bypass permissions is ON — Claude runs every tool without asking.
+        </div>
+      )}
 
       <div className="chat-log">
         {chat.items.length === 0 && <p className="dim">Say something, or type / for commands.</p>}
@@ -100,6 +140,13 @@ export function Chat({ tabId, chat, visible }: Props): React.JSX.Element {
         <div ref={endRef} />
       </div>
 
+      {chat.pending[0] && (
+        <PermissionPanel
+          request={chat.pending[0]}
+          queued={chat.pending.length - 1}
+          onDecide={(requestId, decision) => attempt(window.hub.sessions.respondPermission(tabId, requestId, decision))}
+        />
+      )}
       {error && <p className="error chat-error">{error}</p>}
       <div className="chat-input">
         {suggestions.length > 0 && (

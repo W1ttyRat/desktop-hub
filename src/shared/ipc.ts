@@ -57,6 +57,12 @@ export interface SessionModel {
 
 export type SessionStatus = 'starting' | 'idle' | 'running' | 'error' | 'closed'
 
+/** Same names as the SDK's `PermissionMode` (verified in sdk.d.ts). */
+export const PERMISSION_MODE_IDS = ['default', 'acceptEdits', 'plan', 'auto', 'dontAsk', 'bypassPermissions'] as const
+export type PermissionModeId = (typeof PERMISSION_MODE_IDS)[number]
+
+export type PermissionDecision = 'allow' | 'deny' | 'always'
+
 /** Everything the renderer needs to draw a transcript; deliberately not the raw SDK message shape. */
 export type SessionEventBody =
   | { kind: 'status'; status: SessionStatus; error?: string }
@@ -70,6 +76,20 @@ export type SessionEventBody =
   | { kind: 'tool_result'; id: string; text: string; isError: boolean }
   | { kind: 'result'; costUsd: number; isError: boolean; error?: string }
   | { kind: 'notice'; text: string }
+  | { kind: 'mode'; mode: PermissionModeId }
+  /** Claude wants to use a tool and the mode says to ask. Answer with `sessions.respondPermission`. */
+  | {
+      kind: 'permission_request'
+      requestId: string
+      toolName: string
+      /** Pretty-printed tool input (truncated). */
+      input: string
+      title?: string
+      reason?: string
+      /** False when no safe always-allow rule can be derived. */
+      canAlwaysAllow: boolean
+    }
+  | { kind: 'permission_resolved'; requestId: string }
 
 export type SessionEvent = SessionEventBody & { tabId: string }
 
@@ -119,6 +139,8 @@ export interface HubApi {
     send(tabId: string, text: string): Promise<void>
     interrupt(tabId: string): Promise<void>
     setModel(tabId: string, model: string): Promise<void>
+    setPermissionMode(tabId: string, mode: PermissionModeId): Promise<void>
+    respondPermission(tabId: string, requestId: string, decision: PermissionDecision): Promise<void>
     close(tabId: string): Promise<void>
     /** Resumable sessions for one project folder, newest first. */
     list(path: string): Promise<SessionIndexEntry[]>
@@ -146,6 +168,8 @@ export const IPC = {
   sessionSend: 'session:send',
   sessionInterrupt: 'session:interrupt',
   sessionSetModel: 'session:set-model',
+  sessionSetPermissionMode: 'session:set-permission-mode',
+  sessionRespondPermission: 'session:respond-permission',
   sessionClose: 'session:close',
   sessionList: 'session:list',
   sessionEvent: 'session:event'

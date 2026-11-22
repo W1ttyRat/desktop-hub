@@ -56,3 +56,18 @@ Short entries, newest at the bottom. Format: date — decision — why.
 - 2026-11-22 — Live check found: with streaming input the CLI's `system/init` only arrives after the first user message,
   so commands/models come from `query.initializationResult()` right after open (`ready` event) and `init` carries only
   `sessionId`/`model`.
+- 2026-11-22 — Phase 4 permissions: modes are the SDK's six (`default, acceptEdits, plan, auto, dontAsk, bypassPermissions`,
+  verified in sdk.d.ts); sessions always start in `default` and pass `allowDangerouslySkipPermissions: true` so the HUD can
+  switch to bypass mid-session (confirm dialog + persistent banner). The CLI can change mode itself (plan approval): we follow
+  `system/status.permissionMode`.
+- 2026-11-22 — Always-allow: rules live in the hub's own store (`permissions.json`, keyed by project path), never in the repo.
+  From the CLI's `suggestions` only `addRules`+`allow` are kept; their `localSettings` destination, `setMode` and
+  `addDirectories` are dropped (they'd write into `.claude/` or widen access). We return `updatedPermissions` with
+  `destination: 'session'`. New sessions get the rules as `allowedTools` strings; `canUseTool` also checks the store first
+  (bare tool name = whole tool; content rules = exact match or Bash `prefix:*`). Without suggestions: Bash = exact command,
+  other tools = whole tool. Caveat: a bare `Write`/`Edit` rule is broad; plan mode still wins over it (live-verified).
+  Bare `allowedTools` entries bypass `canUseTool` (SDK warns about `Skill`, expected).
+- 2026-11-22 — **Open risk decided (mode a fallback):** keep the shared config dir in the personal build (settingSources
+  need your CLAUDE.md/skills; mode (b) is yours anyway). In the public build (`ALLOW_LOCAL_LOGIN` off) mode (a) sets
+  `CLAUDE_CONFIG_DIR` to `<userData>/claude-config`, so an invalid key can't fall back to a stored claude.ai login
+  (cost: public users' user-level settings aren't read). Unit-tested; not run in a packaged public build yet.
