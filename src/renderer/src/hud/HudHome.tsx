@@ -5,10 +5,11 @@ import { ProjectGrid } from './ProjectGrid'
 interface Props {
   auth: AuthState
   onResetAuth: () => void
+  onOpenSession: (project: { name: string; path: string }, resumeSessionId?: string) => Promise<void>
 }
 
 /** Home: connection status + test, and the project grid. */
-export function HudHome({ auth, onResetAuth }: Props): React.JSX.Element {
+export function HudHome({ auth, onResetAuth, onOpenSession }: Props): React.JSX.Element {
   const [ping, setPing] = useState<PingResult | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -38,7 +39,7 @@ export function HudHome({ auth, onResetAuth }: Props): React.JSX.Element {
           <p className={ping.ok ? 'ok' : 'error'}>{ping.ok ? `Claude says: ${ping.text}` : `Failed: ${ping.error}`}</p>
         )}
       </section>
-      <ProjectGrid />
+      <ProjectGrid onOpenSession={onOpenSession} />
     </div>
   )
 }

@@ -45,3 +45,11 @@ Short entries, newest at the bottom. Format: date — decision — why.
 - 2026-11-22 — Project prefs in their own electron-store file `projects.json` (`manualFolders`, `pinned`, `hidden`,
   resolved paths, matched case-insensitively on Windows). `clearInvalidConfig: true`: a corrupt file resets instead of
   breaking the list. Main only accepts paths the scanner currently lists; manual add goes through main's folder picker.
+- 2026-11-22 — Phase 3 sessions: renderer gets our own typed `SessionEvent`s (not raw SDK messages); whole assistant messages
+  are rendered (no `includePartialMessages` token streaming yet). Subagent messages (`parent_tool_use_id`) are skipped.
+  Tabs open the `query()` immediately (so `/commands` and models arrive from init); slash commands are sent as plain text.
+- 2026-11-22 — Phase 3 uses `permissionMode: 'default'` with no `canUseTool`: reads work, anything needing approval is
+  denied until phase 4 adds the permission panel. Resume = `resume: sessionId` + same `cwd`; the hub's `sessions.json`
+  index (`{ sessionId, cwd, title, lastUsed }`) rejects a resume from a different folder with an explanation.
+- 2026-11-22 — Markdown: `marked` with raw-HTML renderer escaping + `DOMPurify` (http(s) links only, no img/style/form);
+  links get `target=_blank` and open through main's existing `setWindowOpenHandler` → `isSafeExternalUrl` check.

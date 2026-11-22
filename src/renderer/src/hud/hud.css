@@ -342,3 +342,301 @@ input.search:focus {
   color: var(--secondary);
   text-shadow: 0 0 8px var(--glow);
 }
+
+/* Tabs */
+.tabs {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  padding: 0 16px;
+  border-bottom: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+  overflow-x: auto;
+}
+.tab {
+  display: flex;
+  align-items: center;
+  background: transparent;
+  color: var(--text-dim);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 0 4px 0 12px;
+  height: 34px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tab:hover,
+.tab.active {
+  color: var(--text);
+}
+.tab.active {
+  border-bottom-color: var(--secondary);
+  text-shadow: 0 0 8px var(--glow);
+}
+.tab-main,
+.tab-x {
+  background: transparent;
+  color: inherit;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+}
+.tab-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+}
+.tab-x {
+  padding: 2px 8px;
+  font-size: 11px;
+  opacity: 0.6;
+}
+.tab-x:hover {
+  opacity: 1;
+  color: var(--danger);
+}
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--secondary);
+}
+.dot.run {
+  background: var(--primary);
+  animation: pulse 1s infinite alternate;
+}
+.dot.err {
+  background: var(--danger);
+}
+@keyframes pulse {
+  to {
+    opacity: 0.25;
+  }
+}
+
+/* Chat */
+.hud-body.chat-body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 16px 24px;
+}
+.chat {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.chat[hidden] {
+  display: none;
+}
+.chat-bar {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.chat-bar .row {
+  margin-top: 0;
+}
+.select,
+.composer {
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid color-mix(in srgb, var(--primary) 45%, transparent);
+  color: var(--text);
+  border-radius: 3px;
+  padding: 6px 8px;
+  font: inherit;
+  outline: none;
+}
+.composer {
+  flex: 1;
+  resize: none;
+}
+.composer:focus,
+.select:focus {
+  border-color: var(--secondary);
+}
+.status-pill {
+  margin-left: auto;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border: 1px solid var(--secondary);
+  color: var(--secondary);
+  padding: 1px 8px;
+  border-radius: 2px;
+}
+.status-pill.running,
+.status-pill.starting {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.status-pill.error,
+.status-pill.closed {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.chat-log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 6px;
+}
+.msg {
+  max-width: 85%;
+  padding: 8px 12px;
+  border-radius: 4px;
+  border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+  overflow-wrap: anywhere;
+}
+.msg.user {
+  align-self: flex-end;
+  background: color-mix(in srgb, var(--primary) 22%, transparent);
+  white-space: pre-wrap;
+}
+.msg.claude {
+  align-self: flex-start;
+  background: var(--bg-panel);
+  max-width: 95%;
+}
+.notice {
+  align-self: center;
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 12.5px;
+}
+.thinking {
+  margin: 0;
+}
+.tool {
+  align-self: flex-start;
+  max-width: 95%;
+  font-size: 12.5px;
+  border-left: 2px solid var(--secondary);
+  padding-left: 10px;
+}
+.tool.bad {
+  border-left-color: var(--danger);
+}
+.tool summary {
+  cursor: pointer;
+}
+.tool-name {
+  color: var(--secondary);
+  font-family: Consolas, monospace;
+}
+.tool-body {
+  margin: 6px 0 0;
+  padding: 8px;
+  max-height: 240px;
+  overflow: auto;
+  background: rgba(0, 0, 0, 0.35);
+  font: 12px/1.45 Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tool-body.result {
+  color: var(--text-dim);
+}
+.chat-input {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+.chat-error {
+  margin: 0;
+}
+.btn.danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.cmd-list,
+.resume-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cmd-list {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 90px;
+  margin-bottom: 6px;
+  background: var(--bg-panel);
+  border: 1px solid color-mix(in srgb, var(--primary) 45%, transparent);
+  max-height: 260px;
+  overflow-y: auto;
+  z-index: 5;
+}
+.cmd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  color: var(--text);
+  border: 0;
+  padding: 6px 10px;
+  cursor: pointer;
+  font: inherit;
+}
+.cmd:hover {
+  background: color-mix(in srgb, var(--primary) 20%, transparent);
+}
+.cmd-desc {
+  font-size: 12px;
+  flex-basis: 100%;
+}
+.resume-list {
+  margin: 6px 0;
+  border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+/* Markdown (Claude output) */
+.md > :first-child {
+  margin-top: 0;
+}
+.md > :last-child {
+  margin-bottom: 0;
+}
+.md pre {
+  background: rgba(0, 0, 0, 0.4);
+  padding: 10px;
+  overflow-x: auto;
+  border-radius: 3px;
+}
+.md code {
+  font: 12.5px Consolas, monospace;
+  background: rgba(0, 0, 0, 0.3);
+  padding: 1px 4px;
+  border-radius: 2px;
+}
+.md pre code {
+  background: transparent;
+  padding: 0;
+}
+.md a {
+  color: var(--secondary);
+}
+.md table {
+  border-collapse: collapse;
+}
+.md th,
+.md td {
+  border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+  padding: 3px 8px;
+}
+.md blockquote {
+  margin-left: 0;
+  padding-left: 12px;
+  border-left: 2px solid var(--text-dim);
+  color: var(--text-dim);
+}

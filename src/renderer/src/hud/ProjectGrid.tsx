@@ -3,7 +3,11 @@ import type { Project } from '@shared/ipc'
 import { ProjectGridCard } from './ProjectGridCard'
 import { filterProjects } from './ProjectGridFilter'
 
-export function ProjectGrid(): React.JSX.Element {
+interface Props {
+  onOpenSession: (project: Project, resumeSessionId?: string) => Promise<void>
+}
+
+export function ProjectGrid({ onOpenSession }: Props): React.JSX.Element {
   const [projects, setProjects] = useState<Project[] | null>(null)
   const [query, setQuery] = useState('')
   const [showHidden, setShowHidden] = useState(false)
@@ -56,6 +60,10 @@ export function ProjectGrid(): React.JSX.Element {
               onPin={(on) => run(window.hub.projects.setPinned(p.path, on))}
               onHide={(on) => run(window.hub.projects.setHidden(p.path, on))}
               onRemove={() => run(window.hub.projects.removeManual(p.path))}
+              onOpen={(resumeId) => {
+                setError(null)
+                onOpenSession(p, resumeId).catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+              }}
             />
           ))}
         </div>

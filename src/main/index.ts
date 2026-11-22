@@ -4,6 +4,7 @@ import { createHudWindow } from './windows/hud'
 import { createTray } from './tray'
 import { registerIpc } from './ipc'
 import { stopProjectWatcher } from './projects/service'
+import { closeAllSessions } from './claude/sessionIpc'
 
 const spikeArg = process.argv.find((a) => a === '--spike' || a.startsWith('--spike='))
 
@@ -57,6 +58,7 @@ if (!spikeArg && !app.requestSingleInstanceLock()) {
     }
   })
   app.on('before-quit', () => {
+    closeAllSessions()
     quitting = true
     void stopProjectWatcher()
   })

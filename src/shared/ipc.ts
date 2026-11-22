@@ -36,6 +36,54 @@ export interface Project {
   hidden: boolean
 }
 
+/** One resumable session in the hub's own index (the SDK keeps the transcript itself). */
+export interface SessionIndexEntry {
+  sessionId: string
+  cwd: string
+  title: string
+  lastUsed: number
+}
+
+export interface SessionCommand {
+  name: string
+  description: string
+  argumentHint: string
+}
+
+export interface SessionModel {
+  value: string
+  displayName: string
+}
+
+export type SessionStatus = 'starting' | 'idle' | 'running' | 'error' | 'closed'
+
+/** Everything the renderer needs to draw a transcript; deliberately not the raw SDK message shape. */
+export type SessionEventBody =
+  | { kind: 'status'; status: SessionStatus; error?: string }
+  | { kind: 'init'; sessionId: string; model: string; commands: SessionCommand[]; models: SessionModel[] }
+  | { kind: 'commands'; commands: SessionCommand[] }
+  | { kind: 'user'; id: string; text: string }
+  | { kind: 'text'; id: string; text: string }
+  | { kind: 'tool_use'; id: string; name: string; input: string }
+  | { kind: 'tool_result'; id: string; text: string; isError: boolean }
+  | { kind: 'result'; costUsd: number; isError: boolean; error?: string }
+  | { kind: 'notice'; text: string }
+
+export type SessionEvent = SessionEventBody & { tabId: string }
+
+export interface OpenSessionRequest {
+  /** Project folder; must be one the scanner lists. */
+  path: string
+  /** Resume this session id (same cwd). */
+  resumeSessionId?: string
+}
+
+export interface OpenSessionResult {
+  tabId: string
+  /** Prior transcript when resuming. */
+  history: SessionEventBody[]
+}
+
 /** The API exposed on `window.hub` by the preload script. */
 export interface HubApi {
   window: {
@@ -64,6 +112,16 @@ export interface HubApi {
     /** Fires when the folder watcher sees a change. Returns an unsubscribe function. */
     onChanged(cb: (projects: Project[]) => void): () => void
   }
+  sessions: {
+    open(req: OpenSessionRequest): Promise<OpenSessionResult>
+    send(tabId: string, text: string): Promise<void>
+    interrupt(tabId: string): Promise<void>
+    setModel(tabId: string, model: string): Promise<void>
+    close(tabId: string): Promise<void>
+    /** Resumable sessions for one project folder, newest first. */
+    list(path: string): Promise<SessionIndexEntry[]>
+    onEvent(cb: (e: SessionEvent) => void): () => void
+  }
 }
 
 export const IPC = {
@@ -81,5 +139,12 @@ export const IPC = {
   projectsRemoveManual: 'projects:remove-manual',
   projectsSetPinned: 'projects:set-pinned',
   projectsSetHidden: 'projects:set-hidden',
-  projectsChanged: 'projects:changed'
+  projectsChanged: 'projects:changed',
+  sessionOpen: 'session:open',
+  sessionSend: 'session:send',
+  sessionInterrupt: 'session:interrupt',
+  sessionSetModel: 'session:set-model',
+  sessionClose: 'session:close',
+  sessionList: 'session:list',
+  sessionEvent: 'session:event'
 } as const

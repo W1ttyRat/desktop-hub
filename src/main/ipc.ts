@@ -4,6 +4,7 @@ import { settings } from './store/settings'
 import { chooseAuth, childEnvForCurrentAuth, getAuthState, resetAuth } from './claude/auth'
 import { oneShot } from './claude/ping'
 import { registerProjectIpc } from './projects/service'
+import { registerSessionIpc } from './claude/sessionIpc'
 
 const win = (e: Electron.IpcMainEvent | IpcMainInvokeEvent): BrowserWindow | null =>
   BrowserWindow.fromWebContents(e.sender)
@@ -37,6 +38,7 @@ export function registerIpc(): void {
   })
 
   registerProjectIpc()
+  registerSessionIpc()
 }
 
 function validateChoice(c: unknown): AuthChoice {

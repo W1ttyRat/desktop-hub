@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { IPC, type HubApi, type Project } from '@shared/ipc'
+import { IPC, type HubApi, type Project, type SessionEvent } from '@shared/ipc'
 
 const api: HubApi = {
   window: {
@@ -27,6 +27,19 @@ const api: HubApi = {
       const listener = (_e: Electron.IpcRendererEvent, projects: Project[]): void => cb(projects)
       ipcRenderer.on(IPC.projectsChanged, listener)
       return () => ipcRenderer.removeListener(IPC.projectsChanged, listener)
+    }
+  },
+  sessions: {
+    open: (req) => ipcRenderer.invoke(IPC.sessionOpen, req),
+    send: (tabId, text) => ipcRenderer.invoke(IPC.sessionSend, tabId, text),
+    interrupt: (tabId) => ipcRenderer.invoke(IPC.sessionInterrupt, tabId),
+    setModel: (tabId, model) => ipcRenderer.invoke(IPC.sessionSetModel, tabId, model),
+    close: (tabId) => ipcRenderer.invoke(IPC.sessionClose, tabId),
+    list: (path) => ipcRenderer.invoke(IPC.sessionList, path),
+    onEvent: (cb) => {
+      const listener = (_e: Electron.IpcRendererEvent, ev: SessionEvent): void => cb(ev)
+      ipcRenderer.on(IPC.sessionEvent, listener)
+      return () => ipcRenderer.removeListener(IPC.sessionEvent, listener)
     }
   }
 }

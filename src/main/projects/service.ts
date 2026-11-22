@@ -101,6 +101,12 @@ export function registerProjectIpc(): void {
     .catch((e: unknown) => console.warn('[projects] initial scan failed:', e instanceof Error ? e.message : e))
 }
 
+/** Paths of every project the scanner lists (used to validate session opens from the renderer). */
+export async function listKnownProjectPaths(): Promise<string[]> {
+  if (current.length === 0) await rescan()
+  return current.map((p) => p.path)
+}
+
 export async function stopProjectWatcher(): Promise<void> {
   await watcher?.close()
   watcher = null
