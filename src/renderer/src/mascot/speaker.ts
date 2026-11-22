@@ -5,8 +5,6 @@ import {
   type PersonaLine
 } from '@shared/persona'
 
-/** How long a fresh line may take before the bank line is shown instead. */
-export const FRESH_WAIT_MS = 2500
 export const BUBBLE_SHOW_MS = 6000
 
 export interface PersonaSettings {
@@ -22,7 +20,7 @@ type Listener = () => void
 
 /**
  * Owns the current bubble line. The director calls `say(event)`; the limiter keeps it from chattering;
- * the bank line always works, a fresh line replaces it only when it arrives within `FRESH_WAIT_MS`.
+ * the bank line always works. With fresh lines on, each shown line also triggers a background fetch for that event; once it has arrived it is used the next time that event fires.
  */
 export class PersonaSpeaker {
   settings: PersonaSettings = { ...defaultPersonaSettings }
@@ -31,6 +29,8 @@ export class PersonaSpeaker {
   private hideTimer: ReturnType<typeof setTimeout> | null = null
   private seq = 0
   private lastBank: string | undefined
+  /** Fresh lines fetched ahead of time, one per event: a Claude call takes seconds, a bubble must be instant. */
+  private stock = new Map<PersonaEvent, string>()
 
   constructor(
     private fetchFresh: (e: PersonaEvent) => Promise<string | null>,
@@ -54,22 +54,24 @@ export class PersonaSpeaker {
     if (!this.settings.enabled) return
     if (!this.limiter.allowBubble(event)) return
     const id = ++this.seq
-    const bank = pickBankLine(event, this.rand, this.lastBank)
-    if (!(this.settings.fresh && this.limiter.allowFresh())) {
-      this.show(id, { text: bank, source: 'bank' })
-      return
+    const stocked = this.settings.fresh ? this.stock.get(event) : undefined
+    if (stocked) {
+      this.stock.delete(event)
+      this.show(id, { text: stocked, source: 'fresh' })
+    } else {
+      this.show(id, { text: pickBankLine(event, this.rand, this.lastBank), source: 'bank' })
     }
-    let settled = false
-    const finish = (line: PersonaLine): void => {
-      if (settled) return
-      settled = true
-      clearTimeout(timer)
-      this.show(id, line)
-    }
-    const timer = setTimeout(() => finish({ text: bank, source: 'bank' }), FRESH_WAIT_MS)
+    if (this.settings.fresh) this.refill(event)
+  }
+
+  /** Ask for the next fresh line for that event in the background (rate limited); it is shown on a later occurrence. */
+  private refill(event: PersonaEvent): void {
+    if (this.stock.has(event) || !this.limiter.allowFresh()) return
     this.fetchFresh(event).then(
-      (text) => finish(text ? { text, source: 'fresh' } : { text: bank, source: 'bank' }),
-      () => finish({ text: bank, source: 'bank' })
+      (text) => {
+        if (text) this.stock.set(event, text)
+      },
+      () => undefined
     )
   }
 

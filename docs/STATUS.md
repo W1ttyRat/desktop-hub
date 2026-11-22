@@ -41,7 +41,7 @@ Decided (phase 4): mode (a) isolates `CLAUDE_CONFIG_DIR` in the public build onl
 - [x] 6a–6d via `MascotDirector` + per-group toggles (Vitest, typecheck, build). Not yet run in the real Electron window or against a live session; do that by hand: open a tab, send a prompt, watch the Home panel afterwards
 
 ## Phase 7 — Persona bubble
-- [x] line bank, optional fresh lines (a: direct Haiku, b: one-shot SDK), rate limit, SpeechBubble in the mascot row (Vitest, typecheck, build). Not run live: no key / Electron window here; check both auth modes by hand with "fresh lines from Claude" ticked
+- [x] line bank, optional fresh lines (a: direct Haiku, b: one-shot SDK), rate limit, SpeechBubble in the mascot row (Vitest, typecheck, build). Run live in Electron for mode (b) (bank + fresh). Mode (a) untested live (needs an API key): tick "fresh lines from Claude" and poke twice
 
 ## Phase 8 — Desktop pet mode
 - [ ] pet window, drag, restore, click-through, position memory, multi-monitor/DPI

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LINE_BANK, PersonaRateLimiter, type PersonaEvent } from '@shared/persona'
-import { BUBBLE_SHOW_MS, FRESH_WAIT_MS, PersonaSpeaker } from './speaker'
+import { BUBBLE_SHOW_MS, PersonaSpeaker } from './speaker'
 
 beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
@@ -39,23 +39,34 @@ describe('PersonaSpeaker', () => {
     expect(s.getLine()).toBe(first)
   })
 
-  it('uses a fresh line when it arrives in time', async () => {
-    const s = make(async () => 'Fresh!', true)
+  it('shows the bank line at once, then a stocked fresh line on the next occurrence', async () => {
+    const fetchFresh = vi.fn(async () => 'Fresh!')
+    const s = make(fetchFresh, true)
     s.say('done')
+    expect(s.getLine()?.source).toBe('bank') // instant, never waits for Claude
     await vi.advanceTimersByTimeAsync(10)
+    expect(fetchFresh).toHaveBeenCalledTimes(1)
+    vi.advanceTimersByTime(BUBBLE_SHOW_MS + 10)
+    s.say('done')
     expect(s.getLine()).toEqual({ text: 'Fresh!', source: 'fresh' })
   })
 
-  it('falls back to the bank when the fresh call is slow or fails', async () => {
+  it('stays on the bank when the fresh call is slow, fails, or fresh is off', async () => {
     const slow = make(() => new Promise(() => {}), true)
     slow.say('done')
-    expect(slow.getLine()).toBeNull()
-    await vi.advanceTimersByTimeAsync(FRESH_WAIT_MS + 1)
+    vi.advanceTimersByTime(BUBBLE_SHOW_MS + 10)
+    slow.say('done')
     expect(slow.getLine()?.source).toBe('bank')
 
     const failing = make(async () => null, true)
     failing.say('done')
-    await vi.advanceTimersByTimeAsync(10)
+    await vi.advanceTimersByTimeAsync(BUBBLE_SHOW_MS + 10)
+    failing.say('done')
     expect(failing.getLine()?.source).toBe('bank')
+
+    const fetchFresh = vi.fn(async () => 'x')
+    const off = make(fetchFresh, false)
+    off.say('done')
+    expect(fetchFresh).not.toHaveBeenCalled()
   })
 })
