@@ -1,0 +1,16 @@
+{
+  "name": "desktop-hub",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Personal desktop HUD for Claude sessions per project",
+  "scripts": {
+    "check-secrets": "node scripts/check-secrets.mjs",
+    "postinstall": "simple-git-hooks"
+  },
+  "simple-git-hooks": {
+    "pre-commit": "node scripts/check-secrets.mjs"
+  },
+  "devDependencies": {
+    "simple-git-hooks": "^2.14.0"
+  }
+}

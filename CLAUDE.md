@@ -1,0 +1,58 @@
+# Desktop Hub
+
+Personal Windows desktop app: a futuristic HUD that lists the projects in `Documents` (plus folders added by hand),
+opens one Claude Agent SDK session per project in tabs (Claude Code-equivalent settings and permission modes),
+and has an original holographic 2D mascot that also lives on the desktop as an always-on-top pet.
+"Powered by Claude" is fine; never name it "Claude Code" or mimic Claude Code visuals. Mascot art is original.
+
+## How to work here (token budget)
+1. Read `docs/STATUS.md` first.
+2. Open only the **current phase file** in `docs/phases/`, then only the files it lists.
+3. When a task is done, tick it in `docs/STATUS.md` (and the phase file's done check). Log real decisions in `docs/DECISIONS.md`.
+`PLAN.md` is the original approved plan; phase files are the working copy.
+
+## Stack
+Electron + React + TypeScript (electron-vite), electron-builder (Windows NSIS), `@anthropic-ai/claude-agent-sdk`
+in the main process, electron-store, Vitest.
+
+## Commands
+- `npm run dev` — run with hot reload (`ALLOW_LOCAL_LOGIN` on)
+- `npm run typecheck` / `npm run test`
+- `npm run build:personal` — packaged app, `ALLOW_LOCAL_LOGIN` on (for you only)
+- `npm run build:public` — packaged app, flag off (local-login code is not in the bundle)
+- `npm run spike` — packaged hello-world `query()` check (see phase 1)
+
+## Folder map
+- `src/main/` — main process: `index.ts`, `windows/` (hud, later pet), `tray.ts`, `claude/` (sdk paths, auth, sessions), `store/`
+- `src/preload/` — typed `contextBridge` API only
+- `src/renderer/src/` — React: `hud/`, `theme/` (3 token sets), `mascot/` (later)
+- `src/shared/` — IPC contracts and types shared by main/preload/renderer
+- `docs/` — STATUS, ARCHITECTURE, DECISIONS, `phases/phase-NN-*.md`
+
+## Coding rules
+- TypeScript strict; no `any` across IPC. All IPC channels and payloads are typed in `src/shared/`.
+- Renderer never touches Node/Electron directly; everything goes through the preload API.
+- Every SDK `query()` option that matters is passed explicitly (see ARCHITECTURE "Session options").
+- Child env for the SDK is always built from `process.env` (never a bare object): it may replace the whole env.
+- Keep files small; one concern per module. Tests next to code as `*.test.ts`.
+
+## Security rules
+- `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`, strict CSP, no remote content.
+- Claude Markdown: raw HTML disabled + sanitized. Links only via `shell.openExternal` after an `http(s)` allow check.
+- API keys only in Electron `safeStorage`; never logged, never in IPC responses, never committed.
+  A pre-commit hook (simple-git-hooks) blocks staged `sk-ant-` strings — do not bypass it.
+- Local-login mode (b) exists only when the compile-time flag `ALLOW_LOCAL_LOGIN` is true. Before the repo goes
+  public, remove mode (b) or ship only `build:public`.
+- The hub never writes into other repos' `.claude/` folders.
+
+## Project-scoped tooling rule
+Every skill, plugin, MCP server or tool for this project lives inside this folder. Nothing in `~/.claude`, no global npm.
+Skills → `.claude/skills/`; MCP servers → `.mcp.json`; plugins/permissions → `.claude/settings.json`.
+Dev tools are `devDependencies`, run via npm scripts or `npx`. Git hooks use `simple-git-hooks`.
+
+## Doc index
+- `docs/STATUS.md` — progress + next up (read first)
+- `docs/phases/phase-00 … phase-10` — goal, tasks, files, done check
+- `docs/ARCHITECTURE.md` — processes, IPC, session design, mascot inputs, theme tokens
+- `docs/DECISIONS.md` — short decision log (incl. SDK packaging findings)
+- READMEs only in `src/main/claude/` and `src/renderer/src/mascot/`

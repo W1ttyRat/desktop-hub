@@ -1,0 +1,22 @@
+# deps / build output
+node_modules/
+out/
+dist/
+release/
+*.tsbuildinfo
+
+# secrets
+.env
+.env.*
+!.env.example
+
+# user data (electron-store, logs, local Claude settings)
+userdata/
+*.log
+.claude/settings.local.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
