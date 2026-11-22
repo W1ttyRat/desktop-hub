@@ -3,6 +3,7 @@ import { app, BrowserWindow, nativeImage, type Tray } from 'electron'
 import { createHudWindow } from './windows/hud'
 import { createTray } from './tray'
 import { registerIpc } from './ipc'
+import { stopProjectWatcher } from './projects/service'
 
 const spikeArg = process.argv.find((a) => a === '--spike' || a.startsWith('--spike='))
 
@@ -57,6 +58,7 @@ if (!spikeArg && !app.requestSingleInstanceLock()) {
   })
   app.on('before-quit', () => {
     quitting = true
+    void stopProjectWatcher()
   })
   // Tray keeps the app alive; never quit just because the window is hidden.
   app.on('window-all-closed', () => {})

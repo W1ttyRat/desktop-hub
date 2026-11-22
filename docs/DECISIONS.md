@@ -32,3 +32,15 @@ Short entries, newest at the bottom. Format: date — decision — why.
 - 2026-11-22 — npm 11 gates dependency install scripts; Electron downloads its binary lazily on first run, the git hook is
   installed by the root `postinstall` (fallback: `npx simple-git-hooks`).
 - 2026-11-22 — Installed SDK `PermissionMode` = `default | acceptEdits | bypassPermissions | plan | dontAsk | auto` (for phase 4).
+- 2026-11-22 — **Project roots = `%USERPROFILE%\Documents` + `app.getPath('documents')`, deduped.** On this PC the Documents
+  known folder is redirected to `OneDrive\Dokumendid` (9 folders, mostly app data) while the projects live in
+  `C:\Users\poisi\Documents` (68). Scanning both shows everything; noise can be hidden per card.
+- 2026-11-22 — Scanner reads exactly one level (`readdir` of each root; manual folders are only `stat`ed), so it never
+  enters `node_modules`. Skipped names: dot-folders, `node_modules`, `$Recycle.Bin`, `System Volume Information`.
+  Symlinks/junctions count only if they point at a listable folder: Windows' legacy `My Music`/`My Pictures`/`My Videos`
+  junctions fail `readdir` with EPERM and drop out; deliberate project symlinks still show.
+- 2026-11-22 — chokidar 6 (ESM, Node ≥ 22.22) in `dependencies`, `depth: 0`, `ignoreInitial`, `followSymlinks: false`;
+  events only trigger a 300 ms debounced rescan pushed on `projects:changed`. An `error` handler keeps EPERM from crashing main.
+- 2026-11-22 — Project prefs in their own electron-store file `projects.json` (`manualFolders`, `pinned`, `hidden`,
+  resolved paths, matched case-insensitively on Windows). `clearInvalidConfig: true`: a corrupt file resets instead of
+  breaking the list. Main only accepts paths the scanner currently lists; manual add goes through main's folder picker.

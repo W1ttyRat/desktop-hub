@@ -3,6 +3,7 @@ import { IPC, THEMES, type AuthChoice, type PingResult, type ThemeId } from '@sh
 import { settings } from './store/settings'
 import { chooseAuth, childEnvForCurrentAuth, getAuthState, resetAuth } from './claude/auth'
 import { oneShot } from './claude/ping'
+import { registerProjectIpc } from './projects/service'
 
 const win = (e: Electron.IpcMainEvent | IpcMainInvokeEvent): BrowserWindow | null =>
   BrowserWindow.fromWebContents(e.sender)
@@ -34,6 +35,8 @@ export function registerIpc(): void {
       return { ok: false, text: '', error: e instanceof Error ? e.message : String(e) }
     }
   })
+
+  registerProjectIpc()
 }
 
 function validateChoice(c: unknown): AuthChoice {

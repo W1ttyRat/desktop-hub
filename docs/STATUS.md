@@ -1,6 +1,7 @@
 # Status
 
-**Next up:** Phase 2 — project list (`docs/phases/phase-02-project-list.md`).
+**Next up:** Phase 3 — Claude sessions (`docs/phases/phase-03-claude-sessions.md`), in a new session.
+Open from phase 2 (1): click "+ Add folder" through the native picker by hand once (persistence was verified via the store).
 Open from phase 1 (3): test API-key mode (a) end-to-end once a key is available; build the NSIS installer once; check tray → Quit by hand.
 Open risk: an invalid env key falls back to the stored claude.ai login (see DECISIONS) — decide the mode (a) isolation fix by phase 3/4.
 
@@ -21,7 +22,9 @@ Open risk: an invalid env key falls back to the stored claude.ai login (see DECI
 - [x] done check run (3 items open + 1 risk, see phase file)
 
 ## Phase 2 — Project list
-- [ ] scanner, manual folders, hide/pin, search, cards
+- [x] scanner (Documents roots + manual, one level, chokidar `depth: 0`) + Vitest
+- [x] manual folders (picker), hide/pin, search, HUD cards ("Open Claude session" stub)
+- [x] done check run (1 item open: native picker by hand, see phase file)
 
 ## Phase 3 — Claude sessions
 - [ ] streaming-input tabs, rendering, interrupt, model, commands, cost, resume, cleanup

@@ -1,0 +1,107 @@
+// Project list service: scanner + persisted prefs + watcher + IPC handlers.
+import { BrowserWindow, app, dialog, ipcMain } from 'electron'
+import { join, resolve } from 'node:path'
+import { IPC, type Project } from '@shared/ipc'
+import { projectStore, type ProjectStore } from '../store/projects'
+import { pathKey, scanFolders, toProjects, uniqueRoots } from './scanner'
+import { watchProjectRoots, type ProjectWatcher } from './watcher'
+
+let watcher: ProjectWatcher | null = null
+let current: Project[] = []
+
+/**
+ * Windows' Documents known folder can be redirected (e.g. to OneDrive) while projects live in
+ * %USERPROFILE%\Documents, so both are scanned (deduped). See DECISIONS.
+ */
+const documentsDirs = (): string[] => uniqueRoots([join(app.getPath('home'), 'Documents'), app.getPath('documents')])
+
+async function rescan(): Promise<Project[]> {
+  const s = projectStore()
+  const folders = await scanFolders({ documentsDirs: documentsDirs(), manualDirs: s.get('manualFolders') })
+  current = toProjects(folders, { pinned: s.get('pinned'), hidden: s.get('hidden') })
+  return current
+}
+
+function broadcast(projects: Project[]): void {
+  for (const w of BrowserWindow.getAllWindows()) w.webContents.send(IPC.projectsChanged, projects)
+}
+
+async function restartWatcher(): Promise<void> {
+  await watcher?.close()
+  watcher = watchProjectRoots([...documentsDirs(), ...projectStore().get('manualFolders')], () => {
+    rescan()
+      .then(broadcast)
+      .catch((e: unknown) => console.warn('[projects] rescan failed:', e instanceof Error ? e.message : e))
+  })
+}
+
+/** Only paths the scanner currently lists may be pinned/hidden/removed. */
+function knownPath(raw: unknown): Project {
+  if (typeof raw !== 'string') throw new Error('Invalid path')
+  const key = pathKey(raw)
+  const p = current.find((x) => pathKey(x.path) === key)
+  if (!p) throw new Error('Unknown project')
+  return p
+}
+
+function toggle(list: keyof Omit<ProjectStore, 'manualFolders'>, path: string, on: boolean): void {
+  const s = projectStore()
+  const key = pathKey(path)
+  const rest = s.get(list).filter((x) => pathKey(x) !== key)
+  s.set(list, on ? [...rest, path] : rest)
+}
+
+export function registerProjectIpc(): void {
+  ipcMain.handle(IPC.projectsList, () => rescan())
+
+  ipcMain.handle(IPC.projectsAddManual, async (e) => {
+    const win = BrowserWindow.fromWebContents(e.sender)
+    const opts: Electron.OpenDialogOptions = { title: 'Add project folder', properties: ['openDirectory'] }
+    const r = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
+    const picked = r.canceled ? undefined : r.filePaths[0]
+    if (picked) {
+      const p = resolve(picked)
+      const s = projectStore()
+      const key = pathKey(p)
+      const inDocs = current.some((x) => x.source === 'documents' && pathKey(x.path) === key)
+      if (!inDocs && !s.get('manualFolders').some((x) => pathKey(x) === key)) {
+        s.set('manualFolders', [...s.get('manualFolders'), p])
+        await restartWatcher()
+      }
+    }
+    return rescan()
+  })
+
+  ipcMain.handle(IPC.projectsRemoveManual, async (_e, raw: unknown) => {
+    const p = knownPath(raw)
+    if (p.source !== 'manual') throw new Error('Only manual folders can be removed')
+    const key = pathKey(p.path)
+    const s = projectStore()
+    s.set('manualFolders', s.get('manualFolders').filter((x) => pathKey(x) !== key))
+    toggle('pinned', p.path, false)
+    toggle('hidden', p.path, false)
+    await restartWatcher()
+    return rescan()
+  })
+
+  ipcMain.handle(IPC.projectsSetPinned, (_e, raw: unknown, on: unknown) => {
+    if (typeof on !== 'boolean') throw new Error('Invalid flag')
+    toggle('pinned', knownPath(raw).path, on)
+    return rescan()
+  })
+
+  ipcMain.handle(IPC.projectsSetHidden, (_e, raw: unknown, on: unknown) => {
+    if (typeof on !== 'boolean') throw new Error('Invalid flag')
+    toggle('hidden', knownPath(raw).path, on)
+    return rescan()
+  })
+
+  rescan()
+    .then(restartWatcher)
+    .catch((e: unknown) => console.warn('[projects] initial scan failed:', e instanceof Error ? e.message : e))
+}
+
+export async function stopProjectWatcher(): Promise<void> {
+  await watcher?.close()
+  watcher = null
+}

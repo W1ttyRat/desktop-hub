@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import type { AuthState, PingResult } from '@shared/ipc'
+import { ProjectGrid } from './ProjectGrid'
 
 interface Props {
   auth: AuthState
   onResetAuth: () => void
 }
 
-/** Phase 1 placeholder home: connection status + test. Project grid arrives in phase 2. */
+/** Home: connection status + test, and the project grid. */
 export function HudHome({ auth, onResetAuth }: Props): React.JSX.Element {
   const [ping, setPing] = useState<PingResult | null>(null)
   const [busy, setBusy] = useState(false)
@@ -37,10 +38,7 @@ export function HudHome({ auth, onResetAuth }: Props): React.JSX.Element {
           <p className={ping.ok ? 'ok' : 'error'}>{ping.ok ? `Claude says: ${ping.text}` : `Failed: ${ping.error}`}</p>
         )}
       </section>
-      <section className="panel placeholder">
-        <h1 className="panel-title">Projects</h1>
-        <p className="dim">Project grid arrives in phase 2.</p>
-      </section>
+      <ProjectGrid />
     </div>
   )
 }
