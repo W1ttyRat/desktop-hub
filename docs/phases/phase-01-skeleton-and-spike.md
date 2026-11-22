@@ -18,13 +18,27 @@
 `package.json`, `electron.vite.config.ts`, `electron-builder.yml`, `src/main/**`, `src/preload/**`,
 `src/renderer/**`, `src/shared/**`, `docs/DECISIONS.md`
 
-## Done check
-- [ ] Packaged app gets a reply from Claude
-- [ ] Themes switch (and persist)
-- [ ] Auth choice survives restart
-- [ ] Mode (b) with a dummy `ANTHROPIC_API_KEY` in the shell still uses the login (flag-on builds only)
-- [ ] `build:public` bundle contains no local-login code
-- [ ] `npm run typecheck` + `npm run test` pass
+## Done check (run 2026-11-22)
+- [x] Packaged app gets a reply from Claude — `release/win-unpacked/Desktop Hub.exe --spike=local-login` →
+      `hello ok=true text="pong"`, `bash ok=true text="git version 2.52.0.windows.1"`, `SPIKE PASS` (userData/spike.log)
+- [x] Themes switch (and persist) — clicked all 3 swatches in dev (screenshots); `settings.json` → `crimson-white`;
+      packaged app relaunched in Crimson
+- [x] Auth choice survives restart — chose local login in dev, packaged relaunch opened straight on the HUD
+- [x] Mode (b) with dummy `ANTHROPIC_API_KEY` + `ANTHROPIC_AUTH_TOKEN` in the shell → packaged spike still
+      `apiKeySource=none`, child has no key, `SPIKE PASS`
+- [x] `build:public` bundle contains no local-login UI (`PERSONAL USE ONLY` absent from `out/`, present in personal);
+      main has `LOCAL_LOGIN_AVAILABLE = false` and rejects mode (b)
+- [x] `npm run typecheck` clean; `npm run test` 5/5 (childEnv)
+- [x] Tray: ✕ hides HUD (process alive, no window); tray icon click restores it. Tray right-click → Quit not driven
+      (taskbar is click-only for the automation); verify by hand
+- [ ] API-key mode (a) end-to-end not tested — no API key available. Unit-tested env only.
+- [ ] NSIS installer (`npm run build:personal` without `--dir`) not built yet; spike used `--dir`.
 
 ## Findings
-(filled in during the spike)
+- SDK 0.3.330 spawns native `claude.exe` from `@anthropic-ai/claude-agent-sdk-win32-x64` (no Node →
+  no `ELECTRON_RUN_AS_NODE`). Unpack that package and pass `pathToClaudeCodeExecutable` (`src/main/claude/sdkPaths.ts`).
+- `env` replaces the child environment (source + empirical). Always build from `process.env` (`childEnv.ts`).
+- `apiKeySource` on the init message tells login (`none`) from env key (`ANTHROPIC_API_KEY`).
+- Packaged unpacked app is ~733 MB (claude.exe ~370 MB + Electron).
+- Stopping `npm run dev` from a tool leaves electron.exe children holding the single-instance lock; kill them before
+  launching the packaged app.

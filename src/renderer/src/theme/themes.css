@@ -1,0 +1,37 @@
+/* Theme tokens. Switch with <html data-theme="…">. Names: violet-mint, amber-ice, crimson-white. */
+:root,
+:root[data-theme='violet-mint'] {
+  --bg: #07060d;
+  --bg-panel: rgba(22, 16, 40, 0.72);
+  --primary: #a56bff;
+  --secondary: #4dffc3;
+  --text: #ece6ff;
+  --text-dim: #8f86ad;
+  --glow: rgba(165, 107, 255, 0.55);
+  --danger: #ff5c7a;
+  --grid: rgba(77, 255, 195, 0.06);
+}
+
+:root[data-theme='amber-ice'] {
+  --bg: #0a0806;
+  --bg-panel: rgba(34, 24, 10, 0.72);
+  --primary: #ffb238;
+  --secondary: #7fd6ff;
+  --text: #fff3e0;
+  --text-dim: #a8957a;
+  --glow: rgba(255, 178, 56, 0.5);
+  --danger: #ff6a4d;
+  --grid: rgba(127, 214, 255, 0.06);
+}
+
+:root[data-theme='crimson-white'] {
+  --bg: #0b0507;
+  --bg-panel: rgba(40, 10, 16, 0.72);
+  --primary: #ff2e4d;
+  --secondary: #f4f6ff;
+  --text: #fff0f2;
+  --text-dim: #a8868c;
+  --glow: rgba(255, 46, 77, 0.5);
+  --danger: #ffb020;
+  --grid: rgba(244, 246, 255, 0.05);
+}

@@ -1,6 +1,7 @@
 # Status
 
-**Next up:** Phase 1 — skeleton + packaging spike (`docs/phases/phase-01-skeleton-and-spike.md`)
+**Next up:** Phase 2 — project list (`docs/phases/phase-02-project-list.md`).
+Open from phase 1: test API-key mode (a) end-to-end once a key is available; build the NSIS installer once; check tray → Quit by hand.
 
 ## Phase 0 — Docs and rules
 - [x] git init, .gitignore, .env.example, .claude/settings.json
@@ -9,14 +10,14 @@
 - [x] first commit
 
 ## Phase 1 — Skeleton + packaging spike
-- [ ] scaffold electron-vite + React + TS
-- [ ] SDK installed; what it spawns recorded in DECISIONS
-- [ ] packaged hello-world `query()` gets a reply
-- [ ] `query({ env })` replace vs. merge recorded
-- [ ] frameless HUD window + tray (Show / Quit)
-- [ ] 3 themes + switcher (persisted)
-- [ ] first-run auth choice (a/b) persisted; `ALLOW_LOCAL_LOGIN` compile-time flag
-- [ ] done check run
+- [x] scaffold electron-vite + React + TS
+- [x] SDK installed; what it spawns recorded in DECISIONS (native claude.exe)
+- [x] packaged hello-world `query()` gets a reply
+- [x] `query({ env })` replace vs. merge recorded (replaces)
+- [x] frameless HUD window + tray (Show / Quit)
+- [x] 3 themes + switcher (persisted)
+- [x] first-run auth choice (a/b) persisted; `ALLOW_LOCAL_LOGIN` compile-time flag
+- [x] done check run (2 items open, see phase file)
 
 ## Phase 2 — Project list
 - [ ] scanner, manual folders, hide/pin, search, cards

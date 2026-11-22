@@ -1,0 +1,26 @@
+appId: local.desktophub.app
+productName: Desktop Hub
+directories:
+  output: release
+  buildResources: resources
+files:
+  - out/**
+  - package.json
+  - '!**/*.map'
+asar: true
+# The Agent SDK spawns a native claude.exe from its platform package; it can't run from inside app.asar.
+# Unpack exactly that package (see src/main/claude/sdkPaths.ts and docs/DECISIONS.md).
+asarUnpack:
+  - node_modules/@anthropic-ai/claude-agent-sdk-win32-*/**
+extraResources:
+  - from: resources/icon.png
+    to: icon.png
+npmRebuild: false
+win:
+  target: nsis
+  icon: resources/icon.png
+  signAndEditExecutable: false
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true

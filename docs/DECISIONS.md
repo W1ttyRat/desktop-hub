@@ -8,3 +8,21 @@ Short entries, newest at the bottom. Format: date — decision — why.
 - 2026-11-22 — "Always allow" rules live in the hub's own store per project path as `{ toolName, ruleContent? }`, converted to `allowedTools` strings at session start; never written into other repos' `.claude/`. — Keeps target repos clean.
 - 2026-11-22 — Child env always built from `process.env`; mode (b) strips `ANTHROPIC_API_KEY`/`ANTHROPIC_AUTH_TOKEN`. — A stray env key must not override the login.
 - 2026-11-22 — Pre-commit hook via `simple-git-hooks` blocks staged `sk-ant-` strings. — Project-local tooling, no global installs.
+- 2026-11-22 — **SDK packaging (spike result, SDK 0.3.330 / CLI 2.1.330, Electron 45.4.1, electron-builder 26.18):**
+  `query()` spawns a **native `claude.exe`** (~370 MB) from the optional dep `@anthropic-ai/claude-agent-sdk-win32-x64`
+  (resolved with `require.resolve` from the SDK module). No cli.js, no Node → **`ELECTRON_RUN_AS_NODE` not needed**.
+  Fix: `asarUnpack: node_modules/@anthropic-ai/claude-agent-sdk-win32-*/**` and always pass
+  `pathToClaudeCodeExecutable` (`src/main/claude/sdkPaths.ts`). Packaged spike: reply received, Bash `git --version` works.
+- 2026-11-22 — **`query({ env })` REPLACES the child env** (not merged). Source: `sdk.mjs` does `env ? {...env} : {...process.env}`;
+  `.d.ts` says so; empirically a parent-only var was `unset` in the child. → `buildChildEnv()` always spreads `process.env`.
+- 2026-11-22 — Mode (b) proof: init message `apiKeySource` is `none` with the login. With a dummy `ANTHROPIC_API_KEY`
+  left in the child env it becomes `ANTHROPIC_API_KEY` (so stripping matters); with our stripping it stays `none`.
+- 2026-11-22 — Main process is ESM (`"type": "module"`; SDK and electron-store 12 are ESM-only); preload is CJS
+  (`index.cjs`) because `sandbox: true` requires it. SDK stays external (not bundled).
+- 2026-11-22 — `ALLOW_LOCAL_LOGIN` from electron-vite `mode`: `dev` (serve) and `--mode personal` → on; anything else → off.
+  Off means: local-login UI not bundled (verified by grep of `out/`), main forces stored mode (b) to null and `chooseAuth` throws.
+- 2026-11-22 — Window close (✕) hides the HUD to the tray; tray "Quit" exits. Single-instance lock; second launch shows the HUD.
+- 2026-11-22 — electron-builder: `signAndEditExecutable: false` for now (no cert); caches in project `.cache/` via `scripts/build.mjs`.
+- 2026-11-22 — npm 11 gates dependency install scripts; Electron downloads its binary lazily on first run, the git hook is
+  installed by the root `postinstall` (fallback: `npx simple-git-hooks`).
+- 2026-11-22 — Installed SDK `PermissionMode` = `default | acceptEdits | bypassPermissions | plan | dontAsk | auto` (for phase 4).

@@ -20,3 +20,6 @@ userdata/
 Thumbs.db
 .vscode/
 .idea/
+
+# project-local download caches (electron, electron-builder)
+.cache/
