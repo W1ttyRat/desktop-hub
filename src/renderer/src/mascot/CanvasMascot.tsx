@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import type { MascotInputs } from '@shared/mascot'
 import { mascotController, MascotController, useFakeVisemes } from './MascotController'
 import { HologramLayer, type HoloColors } from './HologramLayer'
+import { usePointerInteractions } from './usePointerInteractions'
 
 interface Props {
   controller?: MascotController
@@ -162,6 +163,7 @@ export function drawWisp(
 export function CanvasMascot({ controller = mascotController, size = 260 }: Props): React.JSX.Element {
   const ref = useRef<HTMLCanvasElement>(null)
   useFakeVisemes(controller)
+  const pointer = usePointerInteractions(ref)
 
   useEffect(() => {
     const canvas = ref.current
@@ -219,16 +221,7 @@ export function CanvasMascot({ controller = mascotController, size = 260 }: Prop
       ref={ref}
       className="mascot-canvas"
       style={{ width: size, height: size }}
-      onClick={() => controller.dispatch({ type: 'poke' })}
-      onMouseMove={(e) => {
-        const r = e.currentTarget.getBoundingClientRect()
-        controller.dispatch({
-          type: 'look',
-          x: ((e.clientX - r.left) / r.width) * 2 - 1,
-          y: ((e.clientY - r.top) / r.height) * 2 - 1
-        })
-      }}
-      onMouseLeave={() => controller.dispatch({ type: 'look', x: 0, y: 0 })}
+      {...pointer}
     />
   )
 }

@@ -12,5 +12,5 @@
 `src/renderer/src/mascot/*`, `src/main/claude/sessionManager.ts` (event emission), `src/shared/mascot.ts`
 
 ## Done check
-- [ ] Each toggle independently enables/disables its reactions
-- [ ] A real session drives 6a states end to end
+- [x] Each toggle independently enables/disables its reactions (Vitest per group)
+- [ ] A real session drives 6a states end to end (tested with real event shapes; not driven live — open)

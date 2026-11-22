@@ -1,4 +1,14 @@
-import { MASCOT_EMOTIONS, MASCOT_STATES } from '@shared/mascot'
+import { useState } from 'react'
+import { MASCOT_EMOTIONS, MASCOT_STATES, type MascotToggles } from '@shared/mascot'
+import { mascotDirector } from './director'
+import { saveToggle } from './useMascotHost'
+
+const TOGGLES: [keyof MascotToggles, string][] = [
+  ['activity', '6a Claude activity'],
+  ['interactions', '6b interactions'],
+  ['idle', '6c idle life'],
+  ['system', '6d system events']
+]
 import { mascotController, useMascotInputs } from './MascotController'
 import { CanvasMascot } from './CanvasMascot'
 
@@ -6,6 +16,7 @@ import { CanvasMascot } from './CanvasMascot'
 export function MascotDebugPanel(): React.JSX.Element {
   const m = useMascotInputs()
   const d = mascotController.dispatch
+  const [toggles, setToggles] = useState(() => ({ ...mascotDirector.toggles }))
   return (
     <section className="panel mascot-panel">
       <h1 className="panel-title">Mascot</h1>
@@ -43,6 +54,24 @@ export function MascotDebugPanel(): React.JSX.Element {
             </button>
             <button className="btn" onClick={() => d({ type: 'setTalking', value: !m.isTalking })}>
               isTalking: {String(m.isTalking)}
+            </button>
+          </div>
+          <div className="row" data-testid="mascot-toggles">
+            {TOGGLES.map(([key, label]) => (
+              <label key={key} className="dim">
+                <input
+                  type="checkbox"
+                  checked={toggles[key]}
+                  onChange={(e) => {
+                    saveToggle(key, e.target.checked)
+                    setToggles({ ...mascotDirector.toggles })
+                  }}
+                />{' '}
+                {label}
+              </label>
+            ))}
+            <button className="btn" onClick={() => mascotDirector.onSystem({ type: 'notification' })}>
+              fake notification
             </button>
           </div>
           <p className="dim">

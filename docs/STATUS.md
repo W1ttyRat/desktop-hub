@@ -1,6 +1,6 @@
 # Status
 
-**Next up:** Phase 6 — Mascot reactions (`docs/phases/phase-06-*.md`), in a new session.
+**Next up:** Phase 7 — Persona bubble (`docs/phases/phase-07-*.md`), in a new session.
 Open from phase 2 (1): click "+ Add folder" through the native picker by hand once (persistence was verified via the store).
 Open from phase 1 (3): test API-key mode (a) end-to-end once a key is available; build the NSIS installer once; check tray → Quit by hand.
 Decided (phase 4): mode (a) isolates `CLAUDE_CONFIG_DIR` in the public build only (see DECISIONS). Not yet tried in a packaged public build.
@@ -38,7 +38,7 @@ Decided (phase 4): mode (a) isolates `CLAUDE_CONFIG_DIR` in the public build onl
 - [x] MascotController, CanvasMascot, HologramLayer, debug panel (Vitest reducer, typecheck, build; every state verified in a browser harness)
 
 ## Phase 6 — Mascot reactions
-- [ ] 6a Claude activity · [ ] 6b interactions · [ ] 6c idle life · [ ] 6d system events
+- [x] 6a–6d via `MascotDirector` + per-group toggles (Vitest, typecheck, build). Not yet run in the real Electron window or against a live session; do that by hand: open a tab, send a prompt, watch the Home panel afterwards
 
 ## Phase 7 — Persona bubble
 - [ ] line bank, optional fresh lines, rate limit

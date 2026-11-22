@@ -76,3 +76,12 @@ Short entries, newest at the bottom. Format: date — decision — why.
 - Mascot "Wisp" is code-drawn (droplet body, visor eyes, orbiting orbs); inputs/reducer live in `src/shared/mascot.ts` so pet window and a later Rive renderer share them.
 - `blink`/`poke` are counters (Rive-trigger style); `setState(talking)` implies `isTalking`, and `useFakeVisemes` wobbles the mouth until phase 10 supplies real visemes.
 - Debug panel sits on the HUD home screen; one shared `mascotController` instance for the HUD.
+
+## Phase 6 — Mascot reactions
+- 2026-11-22 — **No new main-process emission for 6a:** `sessionManager` already streams every status/text/tool/permission/result event to the renderer, so `MascotDirector` (`src/renderer/src/mascot/director.ts`) subscribes to that same stream (`useMascotHost`). Nothing in `sessionManager.ts` changed; "mascotBus" is the session event stream plus `director.onSystem()`.
+- One director, one desired state: layers have fixed priority (permission > running > result hold > interaction hold > system hold > idle life) and each is gated by its own toggle (`activity`, `interactions`, `idle`, `system`, persisted in localStorage). It only dispatches `setState` when the desired state changes, so the debug buttons still work when toggles are off.
+- Time and randomness are injected (`now`, `rand`, `hour`) and `tick()` runs every 250 ms, so all of 6a-6d are Vitest-covered without timers.
+- 6b: eye-follow uses window-wide mousemove (400 px reach); petting = 4 horizontal direction changes within 1.5 s over the mascot; drag = press and move > 6 px (state-only; physically moving the mascot is phase 8).
+- 6c: blink every 2.5-6 s, wander gaze after 20 s idle, sleep after 60 s (30 s at night, 23:00-06:00); any activity wakes it.
+- 6d: night sleeps sooner, happy greeting when the clock crosses into 06:00-10:00, `online`/`offline` window events (sad while offline), `notification` (poke + curious; debug button only until git/build sources exist).
+- The director runs in `App`, but the canvas only exists on the Home view; the pet window (phase 8) will show it while a chat tab is open.

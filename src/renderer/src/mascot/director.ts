@@ -1,0 +1,283 @@
+import type { SessionEvent } from '@shared/ipc'
+import { defaultToggles, type MascotState, type MascotSystemEvent, type MascotToggles } from '@shared/mascot'
+import { MascotController, mascotController } from './MascotController'
+
+/** Timings in ms. */
+export const T = {
+  talkingGrace: 1500,
+  happyHold: 3000,
+  sadHold: 4000,
+  pettingHold: 2000,
+  pokeHold: 1200,
+  notifyHold: 2500,
+  greetHold: 3000,
+  bored: 20_000,
+  sleepAfter: 60_000,
+  sleepAfterNight: 30_000,
+  pointerQuiet: 5000,
+  /** Petting = this many horizontal direction changes within the window. */
+  pettingTurns: 4,
+  pettingWindow: 1500
+}
+
+interface Hold {
+  state: MascotState
+  until: number
+}
+
+interface TabActivity {
+  running: boolean
+  pending: Set<string>
+  lastTextAt: number
+}
+
+export const isNight = (hour: number): boolean => hour >= 23 || hour < 6
+
+/**
+ * Turns the world into mascot inputs. Free of timers and DOM: time comes from `now`, randomness from `rand`,
+ * and `tick()` is called by the host. Priority, high to low:
+ * permission (worried) > running (thinking/talking) > result hold (happy/sad) > interaction hold > system hold > idle life.
+ * Each group is gated by its own toggle; a layer whose toggle is off contributes nothing.
+ */
+export class MascotDirector {
+  toggles: MascotToggles = { ...defaultToggles }
+  private tabs = new Map<string, TabActivity>()
+  private resultHold: Hold | null = null
+  private interactHold: Hold | null = null
+  private systemHold: Hold | null = null
+  private lastActivityAt: number
+  private lastPointerAt = -Infinity
+  private lastDesired: MascotState | null = null
+  private dragging = false
+  private turns: number[] = []
+  private lastDx = 0
+  private lastX: number | null = null
+  private nextBlinkAt = 0
+  private nextWanderAt = 0
+  private lastHour = -1
+
+  constructor(
+    private c: MascotController = mascotController,
+    private now: () => number = Date.now,
+    private rand: () => number = Math.random,
+    private hour: () => number = () => new Date().getHours()
+  ) {
+    this.lastActivityAt = now()
+    this.nextBlinkAt = this.lastActivityAt + this.blinkGap()
+  }
+
+  setToggle(k: keyof MascotToggles, v: boolean): void {
+    this.toggles = { ...this.toggles, [k]: v }
+    if (!v && k === 'activity') {
+      this.tabs.clear()
+      this.resultHold = null
+    }
+    if (!v && k === 'interactions') {
+      this.interactHold = null
+      this.dragging = false
+      this.c.dispatch({ type: 'look', x: 0, y: 0 })
+    }
+    if (!v && k === 'system') this.systemHold = null
+    this.apply()
+  }
+
+  // ---- 6a: Claude activity (fed from the session event stream) ----
+  onSession(e: SessionEvent): void {
+    if (!this.toggles.activity) return
+    const t = this.now()
+    this.touch()
+    const tab = this.tabs.get(e.tabId) ?? { running: false, pending: new Set<string>(), lastTextAt: -Infinity }
+    this.tabs.set(e.tabId, tab)
+    switch (e.kind) {
+      case 'status':
+        tab.running = e.status === 'running'
+        if (e.status === 'error') this.resultHold = { state: 'sad', until: t + T.sadHold }
+        if (e.status === 'closed') this.tabs.delete(e.tabId)
+        break
+      case 'user':
+        tab.running = true
+        break
+      case 'text':
+        tab.running = true
+        tab.lastTextAt = t
+        break
+      case 'tool_use':
+        tab.running = true
+        break
+      case 'permission_request':
+        tab.pending.add(e.requestId)
+        break
+      case 'permission_resolved':
+        tab.pending.delete(e.requestId)
+        break
+      case 'result':
+        tab.running = false
+        this.resultHold = e.isError
+          ? { state: 'sad', until: t + T.sadHold }
+          : { state: 'happy', until: t + T.happyHold }
+        break
+    }
+    this.apply()
+  }
+
+  // ---- 6b: interactions ----
+  /** Pointer position normalised to [-1, 1] relative to the mascot centre. */
+  pointer(x: number, y: number, overMascot: boolean): void {
+    if (!this.toggles.interactions) return
+    this.lastPointerAt = this.now()
+    this.touch()
+    this.c.dispatch({ type: 'look', x, y })
+    if (overMascot) this.detectPetting(x)
+    else this.lastX = null
+    this.apply()
+  }
+
+  pointerLeft(): void {
+    if (!this.toggles.interactions) return
+    this.c.dispatch({ type: 'look', x: 0, y: 0 })
+    this.lastX = null
+  }
+
+  poke(): void {
+    if (!this.toggles.interactions) return
+    this.touch()
+    this.c.dispatch({ type: 'poke' })
+    this.interactHold = { state: 'thinking', until: this.now() + T.pokeHold }
+    this.apply()
+  }
+
+  dragStart(): void {
+    if (!this.toggles.interactions) return
+    this.dragging = true
+    this.touch()
+    this.apply()
+  }
+
+  dragEnd(): void {
+    if (!this.dragging) return
+    this.dragging = false
+    this.touch()
+    this.c.dispatch({ type: 'poke' })
+    this.interactHold = { state: 'happy', until: this.now() + T.pokeHold }
+    this.apply()
+  }
+
+  private detectPetting(x: number): void {
+    const t = this.now()
+    if (this.lastX !== null) {
+      const dx = x - this.lastX
+      if (Math.abs(dx) > 0.02) {
+        if (this.lastDx !== 0 && Math.sign(dx) !== Math.sign(this.lastDx)) this.turns.push(t)
+        this.lastDx = dx
+      }
+    }
+    this.lastX = x
+    this.turns = this.turns.filter((ts) => t - ts <= T.pettingWindow)
+    if (this.turns.length >= T.pettingTurns) {
+      this.turns = []
+      this.interactHold = { state: 'happy', until: t + T.pettingHold }
+    }
+  }
+
+  // ---- 6d: system events ----
+  onSystem(e: MascotSystemEvent): void {
+    if (!this.toggles.system) return
+    const t = this.now()
+    this.touch()
+    if (e.type === 'notification') {
+      this.c.dispatch({ type: 'poke' })
+      this.systemHold = { state: 'thinking', until: t + T.notifyHold }
+    } else if (e.value) {
+      this.systemHold = { state: 'happy', until: t + T.greetHold }
+    } else {
+      this.systemHold = { state: 'sad', until: Infinity }
+    }
+    this.apply()
+  }
+
+  // ---- clock: holds expire, idle life runs, time of day ----
+  tick(): void {
+    const t = this.now()
+    if (this.resultHold && t >= this.resultHold.until) this.resultHold = null
+    if (this.interactHold && t >= this.interactHold.until) this.interactHold = null
+    if (this.systemHold && t >= this.systemHold.until) this.systemHold = null
+
+    const h = this.hour()
+    if (this.toggles.system && this.lastHour !== -1 && h !== this.lastHour && h >= 6 && h < 10 && this.lastHour < 6) {
+      this.systemHold = { state: 'happy', until: t + T.greetHold } // good morning
+    }
+    this.lastHour = h
+
+    if (this.toggles.idle && !this.tabsBusy() && !this.dragging) this.idleLife(t)
+    this.apply()
+  }
+
+  private idleLife(t: number): void {
+    if (this.sleeping(t)) return
+    if (t >= this.nextBlinkAt) {
+      this.c.dispatch({ type: 'blink' })
+      this.nextBlinkAt = t + this.blinkGap()
+    }
+    const bored = t - this.lastActivityAt >= T.bored
+    const pointerQuiet = !this.toggles.interactions || t - this.lastPointerAt >= T.pointerQuiet
+    if (bored && pointerQuiet && t >= this.nextWanderAt) {
+      this.c.dispatch({ type: 'look', x: this.rand() * 1.6 - 0.8, y: this.rand() * 0.8 - 0.4 })
+      this.nextWanderAt = t + 3000 + this.rand() * 3000
+    }
+  }
+
+  private blinkGap(): number {
+    return 2500 + this.rand() * 3500
+  }
+
+  private sleeping(t: number): boolean {
+    const after = isNight(this.hour()) ? T.sleepAfterNight : T.sleepAfter
+    return t - this.lastActivityAt >= after
+  }
+
+  private touch(): void {
+    this.lastActivityAt = this.now()
+  }
+
+  private tabsBusy(): boolean {
+    for (const tab of this.tabs.values()) if (tab.running || tab.pending.size) return true
+    return false
+  }
+
+  /** The state the enabled layers want right now, or null when no layer has an opinion. */
+  desired(): MascotState | null {
+    const t = this.now()
+    if (this.toggles.activity) {
+      let running = false
+      let talking = false
+      for (const tab of this.tabs.values()) {
+        if (tab.pending.size) return 'worried'
+        if (tab.running) {
+          running = true
+          if (t - tab.lastTextAt < T.talkingGrace) talking = true
+        }
+      }
+      if (running) return talking ? 'talking' : 'thinking'
+      if (this.resultHold) return this.resultHold.state
+    }
+    if (this.toggles.interactions) {
+      if (this.dragging) return 'worried'
+      if (this.interactHold) return this.interactHold.state
+    }
+    if (this.toggles.system && this.systemHold) return this.systemHold.state
+    if (this.toggles.idle) return this.sleeping(t) ? 'sleeping' : 'idle'
+    return null
+  }
+
+  private apply(): void {
+    const d = this.desired()
+    if (d === this.lastDesired) return
+    const hadOpinion = this.lastDesired !== null
+    this.lastDesired = d
+    // Once no layer has an opinion we stay hands-off (the debug panel may drive by hand), after one reset to idle.
+    if (d) this.c.dispatch({ type: 'setState', state: d })
+    else if (hadOpinion) this.c.dispatch({ type: 'setState', state: 'idle' })
+  }
+}
+
+export const mascotDirector = new MascotDirector()

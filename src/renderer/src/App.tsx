@@ -8,11 +8,13 @@ import { Tabs } from './hud/Tabs'
 import { Chat } from './hud/Chat'
 import { emptyChat } from './hud/chatState'
 import { useSessions } from './hud/useSessions'
+import { useMascotHost } from './mascot/useMascotHost'
 
 export function App(): React.JSX.Element {
   const [theme, setTheme] = useState<ThemeId | null>(null)
   const [auth, setAuth] = useState<AuthState | null>(null)
   const sessions = useSessions()
+  useMascotHost()
 
   useEffect(() => {
     void window.hub.theme.get().then((t) => {

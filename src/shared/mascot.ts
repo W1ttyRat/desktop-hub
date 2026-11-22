@@ -8,6 +8,23 @@ export type MascotEmotion = (typeof MASCOT_EMOTIONS)[number]
 
 export const VISEME_COUNT = 8
 
+/** Independent switches for the four reaction groups of phase 6. */
+export interface MascotToggles {
+  /** 6a: Claude activity (thinking, streaming, permission, done, error). */
+  activity: boolean
+  /** 6b: your interactions (eye-follow, poke, drag, petting). */
+  interactions: boolean
+  /** 6c: idle life (blinking, wandering, boredom, sleep). */
+  idle: boolean
+  /** 6d: system events (time of day, notifications, offline). */
+  system: boolean
+}
+
+export const defaultToggles: MascotToggles = { activity: true, interactions: true, idle: true, system: true }
+
+/** Things the OS or app can tell the mascot about (6d). */
+export type MascotSystemEvent = { type: 'notification' } | { type: 'online'; value: boolean }
+
 export interface MascotInputs {
   state: MascotState
   emotion: MascotEmotion
