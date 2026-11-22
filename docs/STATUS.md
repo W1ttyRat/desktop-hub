@@ -1,7 +1,8 @@
 # Status
 
 **Next up:** Phase 2 — project list (`docs/phases/phase-02-project-list.md`).
-Open from phase 1: test API-key mode (a) end-to-end once a key is available; build the NSIS installer once; check tray → Quit by hand.
+Open from phase 1 (3): test API-key mode (a) end-to-end once a key is available; build the NSIS installer once; check tray → Quit by hand.
+Open risk: an invalid env key falls back to the stored claude.ai login (see DECISIONS) — decide the mode (a) isolation fix by phase 3/4.
 
 ## Phase 0 — Docs and rules
 - [x] git init, .gitignore, .env.example, .claude/settings.json
@@ -17,7 +18,7 @@ Open from phase 1: test API-key mode (a) end-to-end once a key is available; bui
 - [x] frameless HUD window + tray (Show / Quit)
 - [x] 3 themes + switcher (persisted)
 - [x] first-run auth choice (a/b) persisted; `ALLOW_LOCAL_LOGIN` compile-time flag
-- [x] done check run (2 items open, see phase file)
+- [x] done check run (3 items open + 1 risk, see phase file)
 
 ## Phase 2 — Project list
 - [ ] scanner, manual folders, hide/pin, search, cards

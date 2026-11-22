@@ -15,8 +15,14 @@ Short entries, newest at the bottom. Format: date — decision — why.
   `pathToClaudeCodeExecutable` (`src/main/claude/sdkPaths.ts`). Packaged spike: reply received, Bash `git --version` works.
 - 2026-11-22 — **`query({ env })` REPLACES the child env** (not merged). Source: `sdk.mjs` does `env ? {...env} : {...process.env}`;
   `.d.ts` says so; empirically a parent-only var was `unset` in the child. → `buildChildEnv()` always spreads `process.env`.
-- 2026-11-22 — Mode (b) proof: init message `apiKeySource` is `none` with the login. With a dummy `ANTHROPIC_API_KEY`
-  left in the child env it becomes `ANTHROPIC_API_KEY` (so stripping matters); with our stripping it stays `none`.
+- 2026-11-22 — `apiKeySource` on the init message is what the CLI *reports* (`none` with the login, `ANTHROPIC_API_KEY`
+  with an env key); it is not proof of which credential authenticated. Our mode (b) stripping keeps it `none`.
+- 2026-11-22 — **OPEN RISK (mode a + public gate): an invalid env key falls back to the stored claude.ai login.**
+  Experiment: dummy `ANTHROPIC_API_KEY` + normal config dir → `pong` (success, `apiKeySource=ANTHROPIC_API_KEY`);
+  same dummy key + empty `CLAUDE_CONFIG_DIR` → "Invalid API key"; no key + empty config dir → "Not logged in".
+  Consequences: on a PC with Claude Code logged in, mode (a)'s "Test connection" passes with any key, usage may hit the
+  subscription, and `build:public` doesn't fully prevent claude.ai-login use. Possible fix: isolated `CLAUDE_CONFIG_DIR`
+  for mode (a), which conflicts with `settingSources: ['user', …]` (user CLAUDE.md, skills, MCP). Decide in phase 3/4.
 - 2026-11-22 — Main process is ESM (`"type": "module"`; SDK and electron-store 12 are ESM-only); preload is CJS
   (`index.cjs`) because `sandbox: true` requires it. SDK stays external (not bundled).
 - 2026-11-22 — `ALLOW_LOCAL_LOGIN` from electron-vite `mode`: `dev` (serve) and `--mode personal` → on; anything else → off.

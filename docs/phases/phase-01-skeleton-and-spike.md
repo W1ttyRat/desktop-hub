@@ -38,7 +38,11 @@
 - SDK 0.3.330 spawns native `claude.exe` from `@anthropic-ai/claude-agent-sdk-win32-x64` (no Node →
   no `ELECTRON_RUN_AS_NODE`). Unpack that package and pass `pathToClaudeCodeExecutable` (`src/main/claude/sdkPaths.ts`).
 - `env` replaces the child environment (source + empirical). Always build from `process.env` (`childEnv.ts`).
-- `apiKeySource` on the init message tells login (`none`) from env key (`ANTHROPIC_API_KEY`).
+- `apiKeySource` is only what the CLI reports (`none` / `ANTHROPIC_API_KEY`), not proof of the credential used.
+- **Open risk:** an invalid env key silently falls back to the stored claude.ai login when the normal config dir is used
+  (dummy key → `pong`; same key with empty `CLAUDE_CONFIG_DIR` → "Invalid API key"). Mode (a) can't be validated on a
+  logged-in PC and the public gate is incomplete. See DECISIONS; decide the fix in phase 3/4.
+- `npm run spike` script is untested as an npm script (the same steps were run by hand).
 - Packaged unpacked app is ~733 MB (claude.exe ~370 MB + Electron).
 - Stopping `npm run dev` from a tool leaves electron.exe children holding the single-instance lock; kill them before
   launching the packaged app.
