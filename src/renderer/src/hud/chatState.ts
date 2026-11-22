@@ -34,9 +34,9 @@ export function reduceChat(s: ChatState, e: SessionEventBody): ChatState {
     case 'status':
       return { ...s, status: e.status, error: e.error }
     case 'init':
-      return { ...s, sessionId: e.sessionId, model: e.model, models: e.models, commands: e.commands }
-    case 'commands':
-      return { ...s, commands: e.commands }
+      return { ...s, sessionId: e.sessionId, model: e.model }
+    case 'ready':
+      return { ...s, commands: e.commands, models: e.models }
     case 'user':
       return { ...s, items: [...s.items, { kind: 'user', id: e.id, text: e.text }] }
     case 'text':

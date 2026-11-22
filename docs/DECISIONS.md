@@ -53,3 +53,6 @@ Short entries, newest at the bottom. Format: date — decision — why.
   index (`{ sessionId, cwd, title, lastUsed }`) rejects a resume from a different folder with an explanation.
 - 2026-11-22 — Markdown: `marked` with raw-HTML renderer escaping + `DOMPurify` (http(s) links only, no img/style/form);
   links get `target=_blank` and open through main's existing `setWindowOpenHandler` → `isSafeExternalUrl` check.
+- 2026-11-22 — Live check found: with streaming input the CLI's `system/init` only arrives after the first user message,
+  so commands/models come from `query.initializationResult()` right after open (`ready` event) and `init` carries only
+  `sessionId`/`model`.

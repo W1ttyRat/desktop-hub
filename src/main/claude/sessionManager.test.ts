@@ -50,8 +50,10 @@ function fakeQuery() {
         calls.close()
         out.close()
       },
-      supportedCommands: async () => [{ name: 'compact', description: 'd', argumentHint: '' }],
-      supportedModels: async () => [{ value: 'sonnet', displayName: 'Sonnet', description: '' }]
+      initializationResult: async () => ({
+        commands: [{ name: 'compact', description: 'd', argumentHint: '' }],
+        models: [{ value: 'sonnet', displayName: 'Sonnet', description: '' }]
+      })
     } as unknown as Query
   }
   return { queryFn, calls, options: () => options as Record<string, unknown> }
@@ -101,7 +103,8 @@ describe('SessionManager', () => {
     const { mgr, events, stored } = setup()
     const tab = mgr.open('C:\\proj')
     await settle()
-    expect(events.find((e) => e.kind === 'init')).toMatchObject({ sessionId: 'sess-1', commands: [{ name: 'compact' }] })
+    expect(events.find((e) => e.kind === 'ready')).toMatchObject({ commands: [{ name: 'compact' }], models: [{ value: 'sonnet' }] })
+    expect(events.find((e) => e.kind === 'init')).toMatchObject({ sessionId: 'sess-1' })
     mgr.send(tab, '  read the file  ')
     await settle()
     const kinds = events.map((e) => e.kind)

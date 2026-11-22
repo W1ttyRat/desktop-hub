@@ -16,6 +16,6 @@
 `src/preload/index.ts`, `src/renderer/src/hud/{Tabs,Chat}*`
 
 ## Done check
-- [ ] Read a file in a project; restart and resume
-- [ ] Session sees the project's CLAUDE.md, global `~/.claude/CLAUDE.md` and MCP servers
-- [ ] Closing tabs leaves no orphaned processes (Task Manager)
+- [x] Read a file in a project; restart and resume (live: Read tool ran, resume answered from history)
+- [x] Session sees the project's CLAUDE.md and global `~/.claude/CLAUDE.md` (live). MCP: loaded via `settingSources`, but this PC has no MCP servers configured, so not exercised
+- [x] Closing tabs leaves no orphaned processes (tasklist count back to baseline after closeAll)

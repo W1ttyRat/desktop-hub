@@ -85,6 +85,7 @@ export class SessionManager {
     this.tabs.set(tab.id, tab)
     this.setStatus(tab, 'starting')
     void this.pump(tab)
+    void this.handshake(tab)
     return tab.id
   }
 
@@ -158,6 +159,21 @@ export class SessionManager {
     })
   }
 
+  /** The control handshake answers before any user message: gives commands + models and marks the tab ready. */
+  private async handshake(tab: Tab): Promise<void> {
+    try {
+      const r = await tab.query.initializationResult()
+      this.emit(tab, {
+        kind: 'ready',
+        commands: r.commands.map((c) => ({ name: c.name, description: c.description, argumentHint: c.argumentHint })),
+        models: r.models.map((x) => ({ value: x.value, displayName: x.displayName }))
+      })
+      if (tab.status === 'starting') this.setStatus(tab, 'idle')
+    } catch (e) {
+      if (!tab.closed) this.setStatus(tab, 'error', e instanceof Error ? e.message : String(e))
+    }
+  }
+
   private async pump(tab: Tab): Promise<void> {
     try {
       for await (const m of tab.query) {
@@ -174,18 +190,7 @@ export class SessionManager {
     if (m.type === 'system' && m.subtype === 'init') {
       tab.sessionId = m.session_id
       this.touchIndex(tab)
-      const [commands, models] = await Promise.all([
-        tab.query.supportedCommands().catch(() => []),
-        tab.query.supportedModels().catch(() => [])
-      ])
-      this.emit(tab, {
-        kind: 'init',
-        sessionId: m.session_id,
-        model: m.model,
-        commands: commands.map((c) => ({ name: c.name, description: c.description, argumentHint: c.argumentHint })),
-        models: models.map((x) => ({ value: x.value, displayName: x.displayName }))
-      })
-      if (tab.status === 'starting') this.setStatus(tab, 'idle')
+      this.emit(tab, { kind: 'init', sessionId: m.session_id, model: m.model })
       return
     }
     // Subagent chatter is shown via the parent tool call.

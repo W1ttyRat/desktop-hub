@@ -1,6 +1,6 @@
 # Status
 
-**Next up:** finish phase 3 done check by hand (3 items), then Phase 4 — Permissions, in a new session.
+**Next up:** Phase 4 — Permissions (`docs/phases/phase-04-permissions.md`), in a new session.
 Open from phase 2 (1): click "+ Add folder" through the native picker by hand once (persistence was verified via the store).
 Open from phase 1 (3): test API-key mode (a) end-to-end once a key is available; build the NSIS installer once; check tray → Quit by hand.
 Open risk: an invalid env key falls back to the stored claude.ai login (see DECISIONS) — decide the mode (a) isolation fix by phase 3/4.
@@ -28,7 +28,7 @@ Open risk: an invalid env key falls back to the stored claude.ai login (see DECI
 
 ## Phase 3 — Claude sessions
 - [x] streaming-input tabs, Markdown rendering, interrupt, model, commands, cost, resume, cleanup (code + Vitest, typecheck, build)
-- [ ] done check by hand: read a file + restart/resume; CLAUDE.md/MCP visible; no orphan processes after closing tabs
+- [x] done check run live against the real SDK (see phase file; MCP part untestable: no MCP servers configured on this PC)
 
 ## Phase 4 — Permissions
 - [ ] mode selector, permission panel, always-allow store + converter

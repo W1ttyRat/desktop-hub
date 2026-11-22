@@ -60,8 +60,10 @@ export type SessionStatus = 'starting' | 'idle' | 'running' | 'error' | 'closed'
 /** Everything the renderer needs to draw a transcript; deliberately not the raw SDK message shape. */
 export type SessionEventBody =
   | { kind: 'status'; status: SessionStatus; error?: string }
-  | { kind: 'init'; sessionId: string; model: string; commands: SessionCommand[]; models: SessionModel[] }
-  | { kind: 'commands'; commands: SessionCommand[] }
+  /** Process is up (control handshake done): commands and models are known. */
+  | { kind: 'ready'; commands: SessionCommand[]; models: SessionModel[] }
+  /** The CLI's system init; with streaming input it only arrives once the first message is sent. */
+  | { kind: 'init'; sessionId: string; model: string }
   | { kind: 'user'; id: string; text: string }
   | { kind: 'text'; id: string; text: string }
   | { kind: 'tool_use'; id: string; name: string; input: string }
