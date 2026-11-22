@@ -99,3 +99,9 @@ Short entries, newest at the bottom. Format: date — decision — why.
 - Mascot mirroring: HUD controller → `pet:push-inputs` → main relays to pet → pet's own `MascotController.set`. Pet is hidden while HUD is visible; shown on HUD minimize or hide-to-tray.
 - Click-through: window starts `setIgnoreMouseEvents(true, {forward:true})`; pet renderer hit-tests an ellipse (`petHit.ts`) on forwarded mousemoves and toggles interactivity.
 - Drag is driven by main from `screen.getCursorScreenPoint()` deltas (DPI-safe, window uses `setBounds` with fixed size to avoid mixed-DPI resize bugs). Position saved in settings `petPosition`; re-clamped to a work area on show, drag end, `display-removed`, `display-metrics-changed` (`petPosition.ts`).
+
+## Phase 9 � Rive renderer
+- `@rive-app/react-canvas` as a devDependency (bundled by Vite). Wasm is bundled via `RuntimeLoader.setWasmUrl` (the default is a CDN fetch, blocked by the CSP); CSP gained `'wasm-unsafe-eval'` in both HTML files.
+- `resources/mascot.riv` is optional: found via `import.meta.glob` so the build works without it; `RiveMascot` falls back to `CanvasMascot` if the file is missing or fails to load. No art was made (needs the Rive Editor/generator, a manual step), and `.mcp.json` was not added.
+- Contract for the art: state machine `Wisp` with inputs `state` (index in MASCOT_STATES), `emotion` (index in MASCOT_EMOTIONS), `isTalking` bool, `lookX`/`lookY`/`visemeIndex` numbers, `blink`/`poke` triggers. HologramLayer is drawn on two overlay canvases (back/front) around the Rive canvas.
+- Renderer choice is a localStorage key (`hub.mascotRenderer`), switched in the debug panel; default stays canvas. The pet window reads the same key at load (not live-synced).

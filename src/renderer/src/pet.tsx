@@ -2,7 +2,7 @@ import { StrictMode, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import './theme/themes.css'
 import { applyTheme } from './theme/themes'
-import { CanvasMascot } from './mascot/CanvasMascot'
+import { Mascot } from './mascot/Mascot'
 import { MascotController } from './mascot/MascotController'
 import { isOverMascot } from './mascot/petHit'
 
@@ -64,7 +64,7 @@ function Pet(): React.JSX.Element {
     }
   }, [])
 
-  return <CanvasMascot controller={petController} size={SIZE} pet />
+  return <Mascot controller={petController} size={SIZE} pet />
 }
 
 createRoot(document.getElementById('root')!).render(

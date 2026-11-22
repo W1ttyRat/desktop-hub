@@ -15,3 +15,8 @@ While `isTalking`, `useFakeVisemes` randomises the mouth until real audio drives
 
 Persona bubble (phase 7): `director.speak` → `PersonaSpeaker` (`speaker.ts`: rate limit, bank line, optional fresh line via
 `window.hub.persona.freshLine`) → `SpeechBubble.tsx`. Lines/limiter live in `src/shared/persona.ts`; fresh-line calls in `src/main/claude/persona.ts`.
+
+Rive (phase 9): `Mascot.tsx` picks `CanvasMascot` or `RiveMascot` (`riveAsset.ts` holds the asset glob, wasm URL and input names).
+`RiveMascot` needs `resources/mascot.riv` with state machine `Wisp` and inputs `state`, `emotion` (numbers = index in
+`MASCOT_STATES`/`MASCOT_EMOTIONS`), `isTalking` (bool), `lookX`, `lookY`, `visemeIndex` (numbers), `blink`, `poke` (triggers).
+Without the file it falls back to the canvas renderer.

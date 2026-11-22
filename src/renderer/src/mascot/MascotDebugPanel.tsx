@@ -11,19 +11,20 @@ const TOGGLES: [keyof MascotToggles, string][] = [
   ['system', '6d system events']
 ]
 import { mascotController, useMascotInputs } from './MascotController'
-import { CanvasMascot } from './CanvasMascot'
+import { Mascot, loadMascotRenderer, saveMascotRenderer, type MascotRenderer } from './Mascot'
 
 /** Mascot preview plus a button for every state, emotion and trigger. */
 export function MascotDebugPanel(): React.JSX.Element {
   const m = useMascotInputs()
   const d = mascotController.dispatch
   const [persona, setPersona] = useState(() => ({ ...personaSpeaker.settings, ...loadPersonaSettings() }))
+  const [renderer, setRenderer] = useState<MascotRenderer>(loadMascotRenderer)
   const [toggles, setToggles] = useState(() => ({ ...mascotDirector.toggles }))
   return (
     <section className="panel mascot-panel">
       <h1 className="panel-title">Mascot</h1>
       <div className="mascot-row">
-        <CanvasMascot />
+        <Mascot renderer={renderer} />
         <SpeechBubble />
         <div className="mascot-controls">
           <div className="row" data-testid="mascot-states">
@@ -45,6 +46,20 @@ export function MascotDebugPanel(): React.JSX.Element {
                 onClick={() => d({ type: 'setEmotion', emotion })}
               >
                 {emotion}
+              </button>
+            ))}
+          </div>
+          <div className="row">
+            {(['canvas', 'rive'] as const).map((r) => (
+              <button
+                key={r}
+                className={`btn${renderer === r ? ' primary' : ''}`}
+                onClick={() => {
+                  saveMascotRenderer(r)
+                  setRenderer(r)
+                }}
+              >
+                {r} renderer
               </button>
             ))}
           </div>
