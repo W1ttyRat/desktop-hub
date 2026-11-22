@@ -17,10 +17,14 @@ function Pet(): React.JSX.Element {
     const syncTheme = (): void => void window.hub.theme.get().then(applyTheme)
     syncTheme()
     const offInputs = window.hub.pet.onInputs((i) => petController.set(i))
-    const offShown = window.hub.pet.onShown(syncTheme)
-
     let interactive = false
     let press: { x: number; y: number; dragging: boolean } | null = null
+    // Main resets the window to click-through on every show; forget any stale hover/press state too.
+    const offShown = window.hub.pet.onShown(() => {
+      interactive = false
+      press = null
+      syncTheme()
+    })
     const setInteractive = (on: boolean): void => {
       if (on === interactive) return
       interactive = on

@@ -9,7 +9,6 @@ export function createTray(icon: NativeImage, getHud: () => BrowserWindow | null
     if (win.isMinimized()) win.restore()
     win.show()
     win.focus()
-    // The HUD's show/restore events hide the pet.
   }
   tray.setToolTip('Desktop Hub')
   tray.setContextMenu(

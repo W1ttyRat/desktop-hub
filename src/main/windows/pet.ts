@@ -40,7 +40,7 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
     win?.setBounds({ x: Math.round(pos.x), y: Math.round(pos.y), width: PET_SIZE, height: PET_SIZE })
   }
   const recheck = (): void => {
-    if (win && win.isVisible()) place(currentPosition())
+    if (win && win.isVisible() && !drag) place(currentPosition())
   }
 
   ipcMain.on(IPC.petPushInputs, (e, inputs: MascotInputs) => {

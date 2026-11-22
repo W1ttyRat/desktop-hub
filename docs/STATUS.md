@@ -44,7 +44,7 @@ Decided (phase 4): mode (a) isolates `CLAUDE_CONFIG_DIR` in the public build onl
 - [x] line bank, optional fresh lines (a: direct Haiku, b: one-shot SDK), rate limit, SpeechBubble in the mascot row (Vitest, typecheck, build). Run live in Electron for mode (b) (bank + fresh). Mode (a) untested live (needs an API key): tick "fresh lines from Claude" and poke twice
 
 ## Phase 8 — Desktop pet mode
-- [x] pet window, drag, restore, click-through, position memory, multi-monitor clamp (code + Vitest for clamp/hit-test, typecheck, vite build). NOT run live yet: do the phase-8 done check by hand (minimize/restore, 2 monitors with different DPI, unplug, tray Show). `electron-builder` packaging step failed in this session (not investigated; vite build is fine)
+- [x] pet window, drag, restore, click-through, position memory, multi-monitor clamp (code + Vitest for clamp/hit-test, typecheck, vite build). NOT run live yet: do the phase-8 done check by hand (minimize/restore, 2 monitors with different DPI, unplug, tray Show). Packaging re-checked: works (the earlier failure was a transient EPERM)
 
 ## Phase 9 — Rive swap (later)
 - [ ] RiveMascot on the same inputs
