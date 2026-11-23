@@ -265,3 +265,8 @@ Own snap grid instead of a library (react-grid-layout): 12 columns, 40 px rows, 
 - **Never blocks the tracker:** `notify` is fire-and-forget inside try/catch; sends retry with 2 s / 10 s / 30 s backoff; the last result (ok/error, time) is shown in the settings panel.
 - **Privacy:** message text is one short line (`safeLine` strips Windows/posix paths and `sk-ant-` strings, clips); permission messages carry only the tool name; "hide project names" sends generic text only.
 - **Not run live:** no phone/topic available here; code + Vitest (formatting, throttle, quiet hours, retry, sink) + typecheck only.
+
+## Phases 29-31 — planned from user notes (2026-11-23)
+- **29 Full-body Shard:** bust framing is dropped; a limb rig replaces whole-body pose transforms. The Rive Wisp stays a bust (known mismatch).
+- **30 Zap movement:** zap/glitch-teleport becomes the default travel style and supersedes phase 27's "non-teleporting" rule; the old smooth walk stays as a setting. Flash rate is capped (about 3/s) with a calm mode.
+- **31 Statistics:** hand-written SVG chart kit, aggregation in main over data already stored (usage, sessions, git log, tasks); a small capped event log only for what is not stored yet; no input logging.

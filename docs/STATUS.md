@@ -1,7 +1,7 @@
 # Status
 Mascot restyled as "Shard", a faceted netrunner girl with a glitch effect (see DECISIONS, post phase 18; brief in docs/mascot-style.md).
 
-**Next up:** nothing planned (phases 0-28 done). Pick the next item from the open live checks below or add a phase.
+**Next up:** phase 29 (full-body Shard), then 30 (zap movement), then 31 (graphs and statistics). Phases 0-28 done. Start each in a new session.
 Open from phase 28 (1): nothing run live. Subscribe to a topic in the ntfy app, paste it on Home → Notifications → Phone, press "Send test", then let a session finish/ask for permission while the HUD is in the background.
 Open from phase 27 (1): nothing was run live (code + Vitest + typecheck + build only). By hand in the dev app: watch the mascot walk/jump between panels and not block clicks; open a project page (it walks over), add a todo (question with buttons), open a dirty repo; chattiness quiet/normal/chatty; minimize: the pet waves and strolls, restore; measure CPU idle and roaming in Task Manager (frame cap 30 fps).
 Open from phase 26 (1): nothing was run live (code + Vitest + typecheck + build only). By hand in the dev app: run a saved command then type in its terminal; stop a reply ("Stopped"); open the browser tab (palette → Open browser), try back/forward/reload and `file:///x`; press Praise; use "remind me now"; dev-only Claude tags visible, gone in a build.
