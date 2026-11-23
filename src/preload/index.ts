@@ -180,6 +180,20 @@ const api: HubApi = {
       return () => ipcRenderer.removeListener(IPC.reportShow, listener)
     }
   },
+  git: {
+    status: (p) => ipcRenderer.invoke(IPC.gitStatus, p),
+    branches: (p) => ipcRenderer.invoke(IPC.gitBranches, p),
+    log: (p) => ipcRenderer.invoke(IPC.gitLog, p),
+    stashes: (p) => ipcRenderer.invoke(IPC.gitStashes, p),
+    diff: (p, file, staged) => ipcRenderer.invoke(IPC.gitDiff, p, file, staged),
+    run: (p, action) => ipcRenderer.invoke(IPC.gitRun, p, action),
+    suggestMessage: (p) => ipcRenderer.invoke(IPC.gitSuggestMessage, p),
+    onChanged: (cb) => {
+      const listener = (_e: Electron.IpcRendererEvent, path: string): void => cb(path)
+      ipcRenderer.on(IPC.gitChanged, listener)
+      return () => ipcRenderer.removeListener(IPC.gitChanged, listener)
+    }
+  },
   usage: {
     get: () => ipcRenderer.invoke(IPC.usageGet),
     clear: () => ipcRenderer.invoke(IPC.usageClear),

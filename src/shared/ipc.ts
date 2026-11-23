@@ -8,6 +8,7 @@ import type { HotkeySettings, HotkeyState, QuickPromptRequest } from './hotkey'
 import type { NotifySettings, Task } from './tasks'
 import type { Briefing, RoutineSettings, RoutinesState } from './routines'
 import type { UsageEntry } from './usage'
+import type { GitAction, GitActionResult, GitBranch, GitLogEntry, GitMessageResult, GitStash, GitStatus } from './git'
 import type { Report, ReportSettings, ReportState } from './report'
 import type { PcNotifySettings, PcNotifySource, PcNotifyState } from './pcnotify'
 import type { SavedCommand, TermEvent, TermOpenResult, TermRun } from './terminal'
@@ -275,6 +276,20 @@ export interface HubApi {
     /** The report toast was clicked: show the report page. */
     onShow(cb: () => void): () => void
   }
+  git: {
+    status(path: string): Promise<GitStatus>
+    branches(path: string): Promise<GitBranch[]>
+    log(path: string): Promise<GitLogEntry[]>
+    stashes(path: string): Promise<GitStash[]>
+    /** Diff text of one file (staged or working tree). */
+    diff(path: string, file: string, staged: boolean): Promise<string>
+    /** One write action; git's own output or error comes back as-is. */
+    run(path: string, action: GitAction): Promise<GitActionResult>
+    /** One-shot Claude call over the staged diff; the user edits the text before committing. */
+    suggestMessage(path: string): Promise<GitMessageResult>
+    /** A git action finished for this project path. */
+    onChanged(cb: (path: string) => void): () => void
+  }
   usage: {
     /** All stored entries plus session titles (by session id) for the list. */
     get(): Promise<UsageData>
@@ -303,6 +318,14 @@ export interface UsageData {
 }
 
 export const IPC = {
+  gitStatus: 'git:status',
+  gitBranches: 'git:branches',
+  gitLog: 'git:log',
+  gitStashes: 'git:stashes',
+  gitDiff: 'git:diff',
+  gitRun: 'git:run',
+  gitSuggestMessage: 'git:suggest-message',
+  gitChanged: 'git:changed',
   usageGet: 'usage:get',
   usageClear: 'usage:clear',
   usageExport: 'usage:export',

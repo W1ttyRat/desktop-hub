@@ -1,0 +1,171 @@
+// Phase 23: runs git through execFile (no shell). Errors are returned as git printed them.
+import { execFile } from 'node:child_process'
+import { readFile, stat } from 'node:fs/promises'
+import { join, resolve, sep } from 'node:path'
+import {
+  hasUnstaged, isStaged, isUntracked, notRepoStatus, parseBranches, parseLog, parseStashes, parseStatusZ,
+  validRefName, validRelPath, validStashRef,
+  type GitAction, type GitActionResult, type GitBranch, type GitLogEntry, type GitStash, type GitStatus
+} from '@shared/git'
+
+const LOCAL_MS = 15_000
+const NET_MS = 120_000
+const MAX_UNTRACKED = 200_000
+
+export class GitError extends Error {}
+
+export function git(cwd: string, args: string[], opts: { timeout?: number } = {}): Promise<string> {
+  return new Promise((resolveP, reject) => {
+    execFile(
+      'git',
+      args,
+      {
+        cwd,
+        timeout: opts.timeout ?? LOCAL_MS,
+        windowsHide: true,
+        maxBuffer: 16 * 1024 * 1024,
+        env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_EDITOR: 'true', GIT_PAGER: 'cat' }
+      },
+      (err, stdout, stderr) => {
+        if (!err) return resolveP(stdout.toString().trim() ? stdout : stderr) // git reports progress and results on stderr
+        reject(new GitError((stderr || stdout || err.message).toString().trim() || err.message))
+      }
+    )
+  })
+}
+
+export async function status(cwd: string): Promise<GitStatus> {
+  try {
+    return parseStatusZ(await git(cwd, ['status', '--porcelain=v1', '-z', '-b', '-uall']))
+  } catch {
+    return notRepoStatus()
+  }
+}
+
+export async function branches(cwd: string): Promise<GitBranch[]> {
+  return parseBranches(await git(cwd, ['branch', '-a', '--format=%(HEAD)%09%(refname)%09%(upstream:short)']))
+}
+
+export async function log(cwd: string, limit = 60): Promise<GitLogEntry[]> {
+  try {
+    return parseLog(await git(cwd, ['log', `-n${limit}`, '--format=%h%x1f%an%x1f%ct%x1f%s']))
+  } catch {
+    return [] // no commits yet
+  }
+}
+
+export async function stashes(cwd: string): Promise<GitStash[]> {
+  return parseStashes(await git(cwd, ['stash', 'list', '--format=%gd%x1f%gs']))
+}
+
+function safePath(cwd: string, file: unknown): string {
+  if (!validRelPath(file)) throw new GitError(`Invalid file path: ${String(file)}`)
+  const root = resolve(cwd)
+  const abs = resolve(root, file)
+  if (abs !== root && !abs.startsWith(root + sep)) throw new GitError('File is outside the repository')
+  return file
+}
+
+/** Diff text for one file (staged or working tree); untracked files show their content. */
+export async function diff(cwd: string, file: unknown, staged: boolean): Promise<string> {
+  const f = safePath(cwd, file)
+  const st = (await status(cwd)).files.find((x) => x.path === f)
+  if (st && isUntracked(st) && !staged) {
+    const abs = join(cwd, f)
+    const size = (await stat(abs)).size
+    if (size > MAX_UNTRACKED) return `(new file, ${size} bytes: too large to preview)`
+    const text = await readFile(abs, 'utf8')
+    if (text.includes('\0')) return '(new binary file)'
+    return `(new untracked file)\n${text.split('\n').map((l) => `+${l}`).join('\n')}`
+  }
+  const out = await git(cwd, ['diff', ...(staged ? ['--cached'] : []), '--no-color', '--no-ext-diff', '--', f])
+  return out || '(no differences)'
+}
+
+/** Staged diff for the commit-message writer. */
+export async function stagedDiff(cwd: string): Promise<{ stat: string; diff: string }> {
+  const [s, d] = await Promise.all([
+    git(cwd, ['diff', '--cached', '--stat', '--no-color']),
+    git(cwd, ['diff', '--cached', '--no-color', '--no-ext-diff'])
+  ])
+  return { stat: s, diff: d }
+}
+
+function files(cwd: string, list: unknown): string[] {
+  if (!Array.isArray(list) || list.length === 0) throw new GitError('No files given')
+  return list.map((f) => safePath(cwd, f))
+}
+
+async function perform(cwd: string, a: GitAction): Promise<string> {
+  switch (a.type) {
+    case 'stage':
+      return git(cwd, ['add', '--', ...files(cwd, a.files)])
+    case 'unstage': {
+      const list = files(cwd, a.files)
+      // `restore --staged` fails before the first commit; `rm --cached` handles that case
+      const hasHead = await git(cwd, ['rev-parse', '--verify', 'HEAD']).then(() => true, () => false)
+      return hasHead ? git(cwd, ['restore', '--staged', '--', ...list]) : git(cwd, ['rm', '--cached', '-r', '-q', '--', ...list])
+    }
+    case 'discard': {
+      const wanted = files(cwd, a.files)
+      const st = await status(cwd)
+      const out: string[] = []
+      const untracked: string[] = []
+      const added: string[] = []
+      const tracked: string[] = []
+      for (const p of wanted) {
+        const f = st.files.find((x) => x.path === p)
+        if (!f) continue
+        if (isUntracked(f)) untracked.push(p)
+        else if (f.index === 'A') added.push(p)
+        else if (isStaged(f) || hasUnstaged(f)) tracked.push(p)
+      }
+      if (untracked.length) out.push(await git(cwd, ['clean', '-f', '--', ...untracked]))
+      if (added.length) out.push(await git(cwd, ['rm', '-f', '-q', '--', ...added]))
+      if (tracked.length) out.push(await git(cwd, ['restore', '--source=HEAD', '--staged', '--worktree', '--', ...tracked]))
+      return out.join('')
+    }
+    case 'commit': {
+      const m = typeof a.message === 'string' ? a.message.trim() : ''
+      if (!m) throw new GitError('Commit message is empty')
+      return git(cwd, ['commit', '-m', m])
+    }
+    case 'fetch':
+      return git(cwd, ['fetch', '--all', '--prune'], { timeout: NET_MS })
+    case 'pull':
+      return git(cwd, ['pull', '--ff-only'], { timeout: NET_MS })
+    case 'push': {
+      const st = await status(cwd)
+      const flag = a.force === true ? ['--force-with-lease'] : []
+      if (!st.upstream && st.branch) return git(cwd, ['push', ...flag, '--set-upstream', 'origin', st.branch], { timeout: NET_MS })
+      return git(cwd, ['push', ...flag], { timeout: NET_MS })
+    }
+    case 'switchBranch':
+      if (!validRefName(a.name)) throw new GitError('Invalid branch name')
+      return git(cwd, ['switch', a.name])
+    case 'createBranch':
+      if (!validRefName(a.name)) throw new GitError('Invalid branch name')
+      return git(cwd, ['switch', '-c', a.name])
+    case 'deleteBranch':
+      if (!validRefName(a.name)) throw new GitError('Invalid branch name')
+      return git(cwd, ['branch', a.force === true ? '-D' : '-d', '--', a.name])
+    case 'stashPush':
+      return git(cwd, ['stash', 'push', '--include-untracked', ...(a.message?.trim() ? ['-m', a.message.trim()] : [])])
+    case 'stashPop':
+      if (!validStashRef(a.ref)) throw new GitError('Invalid stash')
+      return git(cwd, ['stash', 'pop', a.ref])
+    case 'stashDrop':
+      if (!validStashRef(a.ref)) throw new GitError('Invalid stash')
+      return git(cwd, ['stash', 'drop', a.ref])
+    default:
+      throw new GitError('Unknown git action')
+  }
+}
+
+export async function run(cwd: string, a: GitAction): Promise<GitActionResult> {
+  try {
+    return { ok: true, output: (await perform(cwd, a)).trim() }
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) }
+  }
+}

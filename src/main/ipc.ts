@@ -13,6 +13,7 @@ import { createSessionOrgStore } from './store/sessionOrg'
 import { registerVoiceIpc } from './voice/voiceIpc'
 import { registerTerminalIpc } from './terminal/terminalIpc'
 import { registerTasksIpc } from './tasks/tasksIpc'
+import { registerGitIpc } from './git/gitIpc'
 import { recordDirect, recordOneShot, registerUsageIpc } from './usage/usageIpc'
 
 const win = (e: Electron.IpcMainEvent | IpcMainInvokeEvent): BrowserWindow | null =>
@@ -91,6 +92,7 @@ export function registerIpc(): void {
   registerTerminalIpc()
   registerTasksIpc()
   registerUsageIpc()
+  registerGitIpc()
 }
 
 function validateChoice(c: unknown): AuthChoice {

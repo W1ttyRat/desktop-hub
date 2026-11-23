@@ -2,14 +2,16 @@ import { useEffect, useState } from 'react'
 import { NotesTodo } from './NotesTodo'
 import { TerminalScripts } from './TerminalScripts'
 import { SessionList } from './SessionList'
+import { GitPanel } from './GitPanel'
 import { displayName, emptyOrg, type SessionOrg } from '@shared/sessionOrg'
 import { dayKey, projectWeek, type UsageNumbers } from '@shared/usage'
 import type { GitInfo, Project, SessionIndexEntry } from '@shared/ipc'
 
-type Section = 'sessions' | 'notes' | 'terminal'
+type Section = 'sessions' | 'git' | 'notes' | 'terminal'
 
 const SECTIONS: ReadonlyArray<readonly [Section, string]> = [
   ['sessions', 'Sessions'],
+  ['git', 'Git'],
   ['notes', 'Notes / Todo'],
   ['terminal', 'Terminal / Scripts']
 ]
@@ -45,6 +47,10 @@ export function ProjectPage({ project, onBack, onOpenSession, onOpenUsage }: Pro
 
   useEffect(() => {
     let live = true
+    const reload = (p: string): void => {
+      if (p === project.path) void window.hub.projects.gitInfo(project.path).then((g) => live && setGit(g)).catch(() => undefined)
+    }
+    const off = window.hub.git.onChanged(reload)
     setGit(null)
     setPast(null)
     setOrg(emptyOrg())
@@ -62,6 +68,7 @@ export function ProjectPage({ project, onBack, onOpenSession, onOpenUsage }: Pro
       .catch(() => live && setPast([]))
     return () => {
       live = false
+      off()
     }
   }, [project.path])
 
@@ -139,6 +146,7 @@ export function ProjectPage({ project, onBack, onOpenSession, onOpenUsage }: Pro
           ))}
         </nav>
         {section === 'sessions' && <SessionList path={project.path} past={past} onOpen={(id) => open(id)} onOrg={setOrg} />}
+        {section === 'git' && <GitPanel path={project.path} />}
         {section === 'notes' && <NotesTodo path={project.path} onStart={(d) => open(undefined, d)} />}
         {section === 'terminal' && <TerminalScripts path={project.path} />}
       </section>

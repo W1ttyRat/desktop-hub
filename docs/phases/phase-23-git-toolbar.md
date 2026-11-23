@@ -14,7 +14,7 @@
 `src/main/` (git actions module), `src/shared/ipc.ts`, `src/preload/`, `src/renderer/src/hud/` (project page)
 
 ## Done check
-- [ ] Stage, commit, branch, stash, pull and push work on a test repo
-- [ ] Claude commit message is generated from the staged diff and editable
-- [ ] Destructive actions ask first
-- [ ] Vitest for git output parsers (status, branch, log) against a temp repo; typecheck
+- [x] Stage, commit, branch, stash, pull and push work on a test repo
+- [x] Claude commit message is generated from the staged diff and editable
+- [x] Destructive actions ask first
+- [x] Vitest for git output parsers (status, branch, log) against a temp repo; typecheck

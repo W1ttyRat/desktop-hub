@@ -1,7 +1,8 @@
 # Status
 Mascot restyled as "Shard", a faceted netrunner girl with a glitch effect (see DECISIONS, post phase 18; brief in docs/mascot-style.md).
 
-**Next up:** phase 23 — git toolbar (`docs/phases/phase-23-git-toolbar.md`). Phases 23-25 planned; start each in a new session.
+**Next up:** phase 24 — livelier desktop pet (`docs/phases/phase-24-pet-reactions.md`). Phases 24-25 planned; start each in a new session.
+Open from phase 23 (1): the toolbar was verified live against a scratch repo + local bare remote; force push and branch delete confirms were seen/coded but a real remote (auth prompts disabled via `GIT_TERMINAL_PROMPT=0`) was not tried.
 Open from phase 21 (2): turn on auto-start in the installed app and reboot (login item + hidden start were only checked via `--startup` in dev); click the report toast by hand.
 Open from phase 17 (1): see the briefing toast on screen and click it by hand (toast was logged live; the click → show HUD path is code-only).
 Open from phase 16 (1): a real new Outlook mail making the mascot react (pipeline verified live with a synthetic toast from another app id; Outlook is matched by app id `Microsoft.OutlookForWindows…`, which was seen in the action center).
@@ -96,7 +97,7 @@ Decided (phase 4): mode (a) isolates `CLAUDE_CONFIG_DIR` in the public build onl
 - [x] per-(session, day, model) usage in `usage.json` from SDK `modelUsage`, hub row for persona one-shots, Usage page (bars by project/day/week/model, sortable session list, CSV export, clear), "Usage this week" on the project page (Vitest for aggregation, typecheck, 243 tests green; verified live in an isolated dev instance over CDP: a real session's recorded cost = the tab's cost). Not checked by hand: the CSV save dialog
 
 ## Phase 23 — Git toolbar
-- [ ] changes/stage/commit/pull/push/branch/stash/log on the project page; Claude commit message
+- [x] "Git" section on the project page: changes with per-file stage/unstage/discard + diff, commit box with "Write message with Claude" (editable), fetch/pull/push/force push, branches (switch/new/delete), stash (push/pop/drop), log; destructive actions confirm inline; dashboard refreshes after each action (Vitest for parsers + a real temp repo incl. a local bare remote, typecheck, 254 tests green; verified live in an isolated dev instance over CDP on a scratch repo)
 
 ## Phase 24 — Livelier desktop pet
 - [ ] cursor eye tracking in pet mode; activity reactions; central cooldown/priority
