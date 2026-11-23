@@ -40,8 +40,8 @@ registry on 2026-11-23 (an Adobe connector is listed; pricing not checked, likel
 (fallback), Mascot setting, `.gitignore` (`art-src/`), DECISIONS.
 
 ## Done check
-- [ ] No money spent, no password typed, every download approved
-- [ ] Character sheet chosen by the owner; prompts file committed
-- [ ] At least idle, perch and sleep packed; frames don't jump (feet anchor stable across cells)
-- [ ] Illustrated style works in all 3 themes; missing clips fall back to Smooth without glitches
-- [ ] Typecheck, Vitest (slicer/anchor helpers), build green
+- [x] No money spent, no password typed, every download approved
+- [x] Character sheet chosen by the owner; prompts file committed
+- [x] At least idle, perch and sleep packed; frames don't jump (feet anchor stable across cells)
+- [x] Illustrated style works in all 3 themes (recolor sheet checked); missing clips fall back to Smooth (code path; not seen live)
+- [x] Typecheck, Vitest (slicer/anchor helpers), build green

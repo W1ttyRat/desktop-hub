@@ -30,6 +30,7 @@ const TOGGLES: [keyof MascotToggles, string][] = [
 import { mascotController, useMascotInputs } from './MascotController'
 import { Mascot } from './Mascot'
 import { getArtStyle, setArtStyle, subscribeArtStyle } from './artStyle'
+import { illustratedAvailable } from './spritePlayer'
 import { ART_STYLES, type ArtStyle } from '@shared/sprites'
 
 /** Mascot preview plus a button for every state, emotion and trigger. */
@@ -125,11 +126,13 @@ export function MascotDebugPanel(): React.JSX.Element {
                 ))}
               </select>
             </label>
-            <label className="dim" title="Smooth is the full drawing; Pixel is the same drawing as crisp pixel art">
+            <label className="dim" title="Smooth is the full drawing; Pixel is the same drawing as crisp pixel art; Illustrated (beta) is AI art for some clips, the rest stay Smooth">
               art style{' '}
               <select data-testid="mascot-art-style" value={artStyle} onChange={(e) => setArtStyle(e.target.value as ArtStyle)}>
-                {ART_STYLES.map((c) => (
-                  <option key={c}>{c}</option>
+                {ART_STYLES.filter((c) => c !== 'illustrated' || illustratedAvailable()).map((c) => (
+                  <option key={c} value={c}>
+                    {c === 'illustrated' ? 'illustrated (beta)' : c}
+                  </option>
                 ))}
               </select>
             </label>

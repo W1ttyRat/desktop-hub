@@ -2,7 +2,7 @@
 
 Original holographic mascot "Shard": a soft-anime netrunner girl, drawn once by `art/drawShard.ts` and baked into sprite strips (`npm run bake:mascot`, style brief in `docs/mascot-style.md`). The player (`spritePlayer.ts`) plays the strips; nothing is drawn live except the hologram layer and the glitch/zap effects.
 
-**Characters:** `characters.ts` picks Shard (sprites, default) or the AI-drawn pictures Volt / Nyx (Gemini stills in `art/`, cut by `scripts/cut-ai-mascots.py`, animated by `drawPicture.ts` transforms). `artStyle.ts` picks Smooth or Pixel for Shard. `pictureLayout.ts` (tested) places pictures and hit-tests their alpha.
+**Characters:** `characters.ts` picks Shard (sprites, default) or the AI-drawn pictures Volt / Nyx (Gemini stills in `art/`, cut by `npm run pack:ai -- --figures`, animated by `drawPicture.ts` transforms). `artStyle.ts` picks Smooth or Pixel for Shard. `pictureLayout.ts` (tested) places pictures and hit-tests their alpha.
 
 **Adding a clip:** add a `ClipSpec` to `CLIP_SPECS` in `src/shared/sprites.ts` (frames, fps, loop, pose, expression, overlays), give `bodyPose` in `scripts/bake-mascot.ts` anything special, map it in `clipFor` if states should pick it, run `npm run bake:mascot`, check `npm run sheet:mascot -- <out.png>`, commit the strips.
 

@@ -2,7 +2,8 @@
 Mascot restyled as "Shard", a faceted netrunner girl with a glitch effect (see DECISIONS, post phase 18; brief in docs/mascot-style.md).
 
 Shard is now a baked sprite figure (Smooth / Pixel, phase 33); Volt and Nyx stay AI pictures; Rive and the code-drawn Shard are gone (see DECISIONS).
-**Next up:** phase 35 (optional AI art pass). Phases 0-34 done. Start each in a new session.
+**Next up:** nothing planned (phases 0-35 done; more Illustrated clips are optional, see phase 35). Start each phase in a new session.
+Open from phase 35 (1): Illustrated style not run live in Electron (verified: packed strips viewed, 3-theme recolor sheet, typecheck, 490 tests, build). By hand: Mascot panel → art style → illustrated (beta), watch idle/perch/sleep and that other clips fall back to Smooth without a jump; pet window hit area on the AI art; perch clip sits on the window edge.
 Open from phase 34 (1): verified live in an isolated dev instance over CDP with a scratch window (perch, ride along, hop, drop + land on the taskbar, fall when the window closes, nap). By hand: a real mouse throw (dangle, tumble, bounce, land), waking from a nap by moving the mouse, music playing (dance / perch_music), a full-screen app (pet hides), 2 monitors with different DPI, size small/large, Pixel style, CPU in Task Manager (host polls 1 Hz free / 4 Hz perched).
 Open from phase 33 (1): verified live in an isolated dev instance (HUD roam + Mascot panel, Smooth and Pixel switch, recolor) and on contact sheets (all clips, 3 themes). By hand: the pet window (hover/drag follows the drawn pixels, size small/medium/large, Pixel at each size), talking mouth with a real voice reply, blink look, CPU in Task Manager idle and roaming vs phase 30 (not measured).
 Open from phase 32 (1): not run live. By hand: pet at small/medium/large and the roam layer look slim, hit area follows the figure, zap lands right.
@@ -145,4 +146,4 @@ Decided (phase 4): mode (a) isolates `CLAUDE_CONFIG_DIR` in the public build onl
 - [x] window + media host (`src/main/desktop/`), `shared/perch.ts` / `toss.ts` / `desktop.ts`, `Companion` in main, 8 new clips baked (perch, perch_music, dangle, tossed, land, laydown, laydown_sleep, dance) + arrive/leave wired, Mascot panel settings (Vitest, typecheck, build). Not built: perch_blink/talk/glitch art, facing-left art, zap reveal from arrive/leave (see DECISIONS)
 
 ## Phase 35 — AI art pass (optional)
-- [ ] free generator check (Gemini first), character sheet, per-clip prompts, pack script, Illustrated style with Smooth fallback
+- [x] Gemini check (DECISIONS), character sheet chosen, prompts (idle, perch, sleep), `pack:ai` script + tested helpers, Illustrated style with Smooth fallback + gated setting; packed idle, perch, sleep (Vitest 490 green, typecheck, build). Not packed: happy, wave, dangle and others (see DECISIONS)

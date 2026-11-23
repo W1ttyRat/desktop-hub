@@ -9,19 +9,27 @@ import type { MascotEmotion, MascotState } from './mascot'
 import type { Pose } from './pose'
 import { GROUND, MASCOT_ASPECT, PERCH_HIP } from './rig'
 
-export type ArtStyle = 'smooth' | 'pixel'
-export const ART_STYLES: readonly ArtStyle[] = ['smooth', 'pixel']
+export type ArtStyle = 'smooth' | 'pixel' | 'illustrated'
+export const ART_STYLES: readonly ArtStyle[] = ['smooth', 'pixel', 'illustrated']
 export const DEFAULT_ART_STYLE: ArtStyle = 'smooth'
-export const isArtStyle = (v: unknown): v is ArtStyle => v === 'smooth' || v === 'pixel'
+export const isArtStyle = (v: unknown): v is ArtStyle => v === 'smooth' || v === 'pixel' || v === 'illustrated'
+
+/** Phase 35: Illustrated (AI art, `scripts/pack-ai-art.ts`) is offered once these clips are packed; others fall back to Smooth. */
+export const ILLUSTRATED_REQUIRED: readonly ClipName[] = ['idle', 'perch', 'sleep']
+export const illustratedReady = (packed: Iterable<string>): boolean => {
+  const have = new Set(packed)
+  return ILLUSTRATED_REQUIRED.every((c) => have.has(c))
+}
 
 /** Body cell sizes in px. Pixel art is the Smooth drawing at a quarter size, so the cell is exactly CELL.smooth / 4. */
 export const CELL = {
   smooth: { w: 248, h: 384 },
-  pixel: { w: 62, h: 96 }
+  pixel: { w: 62, h: 96 },
+  illustrated: { w: 248, h: 384 }
 } as const
 
 /** px of the Smooth drawing per px of each style (anchors and faces are stored in Smooth px). */
-export const STYLE_DIV: Record<ArtStyle, number> = { smooth: 1, pixel: 4 }
+export const STYLE_DIV: Record<ArtStyle, number> = { smooth: 1, pixel: 4, illustrated: 1 }
 
 /** Face-local offsets (Smooth px, origin = face centre, y down) where the overlay cells are centred. */
 export const OVERLAY_AT = { eyes: { x: 0, y: 2 }, mouth: { x: 0, y: 24 } } as const
@@ -207,7 +215,7 @@ export function overlaysFor(name: ClipName): { eyes: boolean; mouth: boolean } {
  */
 export function drawScale(style: ArtStyle, height: number, dpr: number): number {
   const cell = CELL[style].h
-  if (style === 'smooth') return height / cell
+  if (style !== 'pixel') return height / cell
   const k = Math.max(1, Math.floor((height * dpr) / cell + 0.15))
   return k / dpr
 }

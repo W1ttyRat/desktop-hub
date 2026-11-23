@@ -2,7 +2,7 @@ import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { mascotController, MascotController, useFakeVisemes } from './MascotController'
 import { HologramLayer, type HoloColors } from './HologramLayer'
 import { usePointerInteractions } from './usePointerInteractions'
-import { blinkDone, drawSprite } from './spritePlayer'
+import { blinkDone, drawSprite, illustratedAvailable } from './spritePlayer'
 import { getArtStyle } from './artStyle'
 import { drawPicture } from './drawPicture'
 import { getCharacter, pictureOf } from './characters'
@@ -129,7 +129,7 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
           drawSprite(
             target,
             {
-              style: getArtStyle(),
+              style: getArtStyle() === 'illustrated' && !illustratedAvailable() ? 'smooth' : getArtStyle(),
               theme: themeKeys(colors.primary, colors.secondary, colors.glow),
               clip: cur.clip,
               frame: cur.frame,

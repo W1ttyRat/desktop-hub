@@ -1,6 +1,6 @@
 import manifestJson from '../../../../resources/mascot/manifest.json'
 import { recolorPixel, recolorSmooth, themeId, type ThemeKeys } from '@shared/recolor'
-import { CELL, LAZY_RELEASE_S, OVERLAY_AT, STYLE_DIV, drawScale, frameAt, type ArtStyle, type ClipDef, type ClipName, type SpriteManifest } from '@shared/sprites'
+import { CELL, LAZY_RELEASE_S, illustratedReady, OVERLAY_AT, STYLE_DIV, drawScale, frameAt, type ArtStyle, type ClipDef, type ClipName, type SpriteManifest } from '@shared/sprites'
 
 /**
  * Phase 33: loads the baked strips (resources/mascot) and draws frames. Per style a `StripSet` holds the decoded
@@ -13,6 +13,14 @@ const urls = import.meta.glob('../../../../resources/mascot/**/*.png', { query: 
 
 const HIT_DIV = 8
 
+/** Clips packed for the Illustrated style (phase 35); everything else is drawn from Smooth. */
+const packedIllustrated = new Set(
+  Object.keys(import.meta.glob('../../../../resources/mascot/illustrated/*.png', { query: '?url', import: 'default' }))
+    .map((k) => /\/([^/]+)\.png$/.exec(k)?.[1] ?? '')
+    .filter((n) => n && !n.endsWith('.mask'))
+)
+export const illustratedAvailable = (): boolean => illustratedReady(packedIllustrated)
+
 interface Loaded {
   def: ClipDef
   base: ImageData
@@ -23,6 +31,8 @@ interface Loaded {
   hitW: number
   hitH: number
   lastUsed: number
+  /** Illustrated style: this clip is not packed, so it is the Smooth drawing (its face overlays still match). */
+  fallback: boolean
 }
 
 async function loadImage(style: ArtStyle, file: string): Promise<ImageData> {
@@ -77,10 +87,12 @@ export class StripSet {
     try {
       const def = DEFS.get(name)
       if (!def) return
-      const base = await loadImage(this.style, `${name}.png`)
-      const mask = this.style === 'smooth' ? await loadImage('smooth', `${name}.mask.png`) : null
+      const fallback = this.style === 'illustrated' && !packedIllustrated.has(name)
+      const dir: ArtStyle = fallback ? 'smooth' : this.style
+      const base = await loadImage(dir, `${name}.png`)
+      const mask = dir !== 'pixel' ? await loadImage(dir, `${name}.mask.png`) : null
       const hit = def.kind === 'body' ? buildHit(base, def.frames) : { bits: new Uint8Array(0), w: 0, h: 0 }
-      this.clips.set(name, { def, base, mask, themed: null, hit: hit.bits, hitW: hit.w, hitH: hit.h, lastUsed: now })
+      this.clips.set(name, { def, base, mask, themed: null, hit: hit.bits, hitW: hit.w, hitH: hit.h, lastUsed: now, fallback })
     } catch (e) {
       console.warn('[mascot] sprite load failed', name, e)
     } finally {
@@ -168,12 +180,13 @@ export function drawSprite(ctx: CanvasRenderingContext2D, d: SpriteDraw, axisFra
   const snap = (v: number): number => (d.style === 'pixel' ? Math.round(v * d.dpr) / d.dpr : v)
   const dx = snap(d.width * axisFrac - (body.def.anchor.x / div) * k)
   const dy = snap(d.size * groundFrac - (body.def.anchor.y / div) * k)
-  ctx.imageSmoothingEnabled = d.style === 'smooth'
+  ctx.imageSmoothingEnabled = d.style !== 'pixel'
   ctx.drawImage(set.canvas(body, d.theme), frame * cell.w, 0, cell.w, cell.h, dx, dy, cell.w * k, cell.h * k)
   lastHit = { c: body, style: d.style, frame, dx, dy, k }
 
   const face = body.def.faces?.[frame]
-  if (!face) return true
+  // AI faces differ from the drawn overlays: Illustrated clips run without blink / mouth; Smooth fallbacks keep them
+  if (!face || (d.style === 'illustrated' && !body.fallback)) return true
   const overlay = (name: ClipName, f: number, kind: 'eyes' | 'mouth'): void => {
     const o = set.get(name, d.now)
     if (!o) return
@@ -187,7 +200,7 @@ export function drawSprite(ctx: CanvasRenderingContext2D, d: SpriteDraw, axisFra
     const py = (face.y + off.x * s + off.y * c) / div
     ctx.save()
     ctx.translate(snap(dx + px * k), snap(dy + py * k))
-    if (d.style === 'smooth') ctx.rotate(face.rot)
+    if (d.style !== 'pixel') ctx.rotate(face.rot)
     ctx.drawImage(set.canvas(o, d.theme), f * ow, 0, ow, oh, (-ow / 2) * k, (-oh / 2) * k, ow * k, oh * k)
     ctx.restore()
   }
