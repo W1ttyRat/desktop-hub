@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { SessionIndexEntry } from '@shared/ipc'
 import { displayName, type Container, type OrgAction, type SessionGroup, type SessionOrg } from '@shared/sessionOrg'
 import { afterHalf, allowDrop, altArrow, dragEnd, dragStart, refocus } from './dnd'
@@ -25,11 +25,15 @@ export function SessionRow(p: Props): React.JSX.Element {
   const { entry, org } = p
   const id = entry.sessionId
   const [editing, setEditing] = useState(false)
+  /** Set once the edit is saved or cancelled: removing the input fires blur, which must not save again. */
+  const finished = useRef(false)
   const name = displayName(entry, org)
   const pinned = org.pinned.includes(id)
   const custom = Boolean(org.names[id])
 
   const commit = (v: string): void => {
+    if (finished.current) return
+    finished.current = true
     setEditing(false)
     if (v.trim() !== name) p.apply({ type: 'rename', id, name: v })
     refocus('data-session-id', id)
@@ -62,6 +66,7 @@ export function SessionRow(p: Props): React.JSX.Element {
           onKeyDown={(e) => {
             if (e.key === 'Enter') commit(e.currentTarget.value)
             if (e.key === 'Escape') {
+              finished.current = true
               setEditing(false)
               refocus('data-session-id', id)
             }
@@ -102,7 +107,10 @@ export function SessionRow(p: Props): React.JSX.Element {
         >
           📌
         </button>
-        <button className="icon-btn" aria-label={`Rename ${name}`} title="Rename" onClick={() => setEditing(true)}>
+        <button className="icon-btn" aria-label={`Rename ${name}`} title="Rename" onClick={() => {
+            finished.current = false
+            setEditing(true)
+          }}>
           ✎
         </button>
         {p.groups.length > 0 && (

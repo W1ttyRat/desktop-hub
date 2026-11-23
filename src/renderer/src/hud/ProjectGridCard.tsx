@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Project, SessionIndexEntry } from '@shared/ipc'
+import { displayName, emptyOrg } from '@shared/sessionOrg'
 import { useRunningScripts } from './termRuns'
 import { useProjectTasks } from './tasksStore'
 
@@ -21,7 +22,15 @@ export function ProjectGridCard({ project: p, onPage, onPin, onHide, onRemove, o
 
   const toggleResume = (): void => {
     if (past) setPast(null)
-    else void window.hub.sessions.list(p.path).then(setPast)
+    else
+      void Promise.all([window.hub.sessions.list(p.path), window.hub.sessionOrg.get(p.path).catch(emptyOrg)]).then(
+        ([list, org]) => {
+          // Same names and pins as the project page's session list; pinned first, then newest.
+          const pins = new Set(org.pinned)
+          const named = list.map((e) => ({ ...e, title: displayName(e, org) }))
+          setPast([...named.filter((e) => pins.has(e.sessionId)), ...named.filter((e) => !pins.has(e.sessionId))])
+        }
+      )
   }
 
   return (

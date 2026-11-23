@@ -19,10 +19,12 @@ interface Props {
   /** Index entries for this project; null = loading. */
   past: SessionIndexEntry[] | null
   onOpen: (sessionId: string) => void
+  /** Fires with the loaded / changed org (the page shows custom names elsewhere too). */
+  onOrg?: (org: SessionOrg) => void
 }
 
 /** Past sessions of one project: search, rename, pin, groups, drag and drop + keyboard reorder. */
-export function SessionList({ path, past, onOpen }: Props): React.JSX.Element {
+export function SessionList({ path, past, onOpen, onOrg }: Props): React.JSX.Element {
   const [org, setOrg] = useState<SessionOrg | null>(null)
   const latest = useRef<SessionOrg | null>(null)
   const [query, setQuery] = useState('')
@@ -39,6 +41,7 @@ export function SessionList({ path, past, onOpen }: Props): React.JSX.Element {
         if (!live) return
         latest.current = o
         setOrg(o)
+        onOrg?.(o)
       })
     return () => {
       live = false
@@ -52,6 +55,7 @@ export function SessionList({ path, past, onOpen }: Props): React.JSX.Element {
     if (next === latest.current) return
     latest.current = next
     setOrg(next)
+    onOrg?.(next)
     void window.hub.sessionOrg.set(path, next)
   }
 

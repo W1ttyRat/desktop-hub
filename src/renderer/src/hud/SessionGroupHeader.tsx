@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { OrgAction, SessionGroup } from '@shared/sessionOrg'
 import { afterHalf, allowDrop, altArrow, dragEnd, dragStart, dragging, refocus } from './dnd'
 
@@ -16,6 +16,8 @@ interface Props {
 /** Collapsible group header: drag or Alt+Up/Down to reorder groups; sessions can be dropped on it. */
 export function SessionGroupHeader({ group, index, groupIds, count, apply, onSessionDrop }: Props): React.JSX.Element {
   const [editing, setEditing] = useState(false)
+  /** Set once the edit is saved or cancelled: removing the input fires blur, which must not save again. */
+  const finished = useRef(false)
 
   const onDrop = (e: React.DragEvent): void => {
     if (dragging('session')) return onSessionDrop(e)
@@ -30,6 +32,8 @@ export function SessionGroupHeader({ group, index, groupIds, count, apply, onSes
   }
 
   const commit = (v: string): void => {
+    if (finished.current) return
+    finished.current = true
     setEditing(false)
     apply({ type: 'renameGroup', groupId: group.id, name: v })
     refocus('data-group-toggle', group.id)
@@ -56,7 +60,10 @@ export function SessionGroupHeader({ group, index, groupIds, count, apply, onSes
           onBlur={(e) => commit(e.currentTarget.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter') commit(e.currentTarget.value)
-            if (e.key === 'Escape') setEditing(false)
+            if (e.key === 'Escape') {
+              finished.current = true
+              setEditing(false)
+            }
           }}
         />
       ) : (
@@ -77,7 +84,10 @@ export function SessionGroupHeader({ group, index, groupIds, count, apply, onSes
           {group.collapsed ? '▸' : '▾'} {group.name} <span className="dim">({count})</span>
         </button>
       )}
-      <button className="icon-btn" aria-label={`Rename group ${group.name}`} title="Rename" onClick={() => setEditing(true)}>
+      <button className="icon-btn" aria-label={`Rename group ${group.name}`} title="Rename" onClick={() => {
+          finished.current = false
+          setEditing(true)
+        }}>
         ✎
       </button>
       <button

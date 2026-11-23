@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { NotesTodo } from './NotesTodo'
 import { TerminalScripts } from './TerminalScripts'
 import { SessionList } from './SessionList'
+import { displayName, emptyOrg, type SessionOrg } from '@shared/sessionOrg'
 import type { GitInfo, Project, SessionIndexEntry } from '@shared/ipc'
 
 type Section = 'sessions' | 'notes' | 'terminal'
@@ -24,11 +25,17 @@ export function ProjectPage({ project, onBack, onOpenSession }: Props): React.JS
   const [past, setPast] = useState<SessionIndexEntry[] | null>(null)
   const [section, setSection] = useState<Section>('sessions')
   const [error, setError] = useState<string | null>(null)
+  const [org, setOrg] = useState<SessionOrg>(emptyOrg)
 
   useEffect(() => {
     let live = true
     setGit(null)
     setPast(null)
+    setOrg(emptyOrg())
+    window.hub.sessionOrg
+      .get(project.path)
+      .then((o) => live && setOrg(o))
+      .catch(() => undefined)
     window.hub.projects
       .gitInfo(project.path)
       .then((g) => live && setGit(g))
@@ -86,7 +93,7 @@ export function ProjectPage({ project, onBack, onOpenSession }: Props): React.JS
           </div>
           <div className="dash-cell">
             <span className="dim">Last session</span>
-            <strong data-testid="last-session">{past === null ? '…' : last ? last.title.slice(0, 48) : 'none yet'}</strong>
+            <strong data-testid="last-session">{past === null ? '…' : last ? displayName(last, org).slice(0, 48) : 'none yet'}</strong>
             {last && <span className="dim">{new Date(last.lastUsed).toLocaleString()}</span>}
           </div>
         </div>
@@ -108,7 +115,7 @@ export function ProjectPage({ project, onBack, onOpenSession }: Props): React.JS
             </button>
           ))}
         </nav>
-        {section === 'sessions' && <SessionList path={project.path} past={past} onOpen={(id) => open(id)} />}
+        {section === 'sessions' && <SessionList path={project.path} past={past} onOpen={(id) => open(id)} onOrg={setOrg} />}
         {section === 'notes' && <NotesTodo path={project.path} onStart={(d) => open(undefined, d)} />}
         {section === 'terminal' && <TerminalScripts path={project.path} />}
       </section>

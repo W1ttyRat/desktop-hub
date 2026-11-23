@@ -203,4 +203,5 @@ Short entries, newest at the bottom. Format: date — decision — why.
 - The 200-entry session index cap now never evicts pinned, named or grouped sessions.
 - Keyboard fallback: Alt+Up/Down on a session row or group header, Alt+Left/Right on a tab, "Move to group" select per row; focus is put back on the moved item (via `setTimeout(0)`, not rAF, which stops on an occluded window).
 - Tab order is in-memory only: tabs are live processes and do not survive a restart, so there is nothing to restore.
+- Custom names and pins also show in the project page "Last session" cell and the card "Resume…" list. Escape cancels a rename (a ref stops the blur that follows the input removal from saving).
 - Live check ran in a second dev instance with `--user-data-dir` pointing at a scratch copy of userData (the user's running dev instance was left alone; real data untouched).
