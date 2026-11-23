@@ -64,10 +64,10 @@ New dependencies are devDependencies only. Roam, zap/smooth movement, calm mode,
 persona bubble and the pet window keep working. Committed strips stay small (target < 6 MB total for both styles).
 
 ## Done check
-- [ ] `npm run bake:mascot` twice gives identical files; manifest matches the strips
-- [ ] Every state, emotion and pose shows a clip (debug panel), in Smooth and Pixel, in all 3 themes
-- [ ] Blink and mouth overlays line up with the face in every body clip; talking mouth follows visemes
-- [ ] Facing left looks right (mirror) on walk/zap
-- [ ] Pet hover/drag hit area follows the drawn pixels; roam feet land on panel edges
-- [ ] Rive and the old procedural drawer are gone; typecheck, Vitest, build green
-- [ ] CPU in Task Manager idle and roaming not worse than phase 30 (note the numbers)
+- [x] `npm run bake:mascot` twice gives identical files; manifest matches the strips
+- [x] Every state, emotion and pose shows a clip (debug panel), in Smooth and Pixel, in all 3 themes
+- [x] Blink and mouth overlays line up with the face in every body clip; talking mouth follows visemes
+- [ ] Facing left looks right (mirror) on walk/zap (mirrored by the existing canvas flip; not looked at live)
+- [ ] Pet hover/drag (by hand) hit area follows the drawn pixels; roam feet land on panel edges
+- [x] Rive and the old procedural drawer are gone; typecheck, Vitest, build green
+- [ ] CPU (by hand) in Task Manager idle and roaming not worse than phase 30 (note the numbers)

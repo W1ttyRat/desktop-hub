@@ -27,14 +27,16 @@ const TOGGLES: [keyof MascotToggles, string][] = [
   ['roam', 'roams the HUD']
 ]
 import { mascotController, useMascotInputs } from './MascotController'
-import { Mascot, loadMascotRenderer, saveMascotRenderer, type MascotRenderer } from './Mascot'
+import { Mascot } from './Mascot'
+import { getArtStyle, setArtStyle, subscribeArtStyle } from './artStyle'
+import { ART_STYLES, type ArtStyle } from '@shared/sprites'
 
 /** Mascot preview plus a button for every state, emotion and trigger. */
 export function MascotDebugPanel(): React.JSX.Element {
   const m = useMascotInputs()
   const d = mascotController.dispatch
   const [persona, setPersona] = useState(() => ({ ...personaSpeaker.settings, ...loadPersonaSettings() }))
-  const [renderer, setRenderer] = useState<MascotRenderer>(loadMascotRenderer)
+  const artStyle = useSyncExternalStore(subscribeArtStyle, getArtStyle)
   const character = useSyncExternalStore(subscribeCharacter, getCharacter)
   const [level, setLevel] = useState<ReactionLevel>(loadLevel)
   const [breakMode, setBreakMode] = useState<BreakMode>(loadBreakMode)
@@ -46,7 +48,7 @@ export function MascotDebugPanel(): React.JSX.Element {
     <section className="panel mascot-panel">
       <h1 className="panel-title">Mascot</h1>
       <div className="mascot-row">
-        <Mascot renderer={renderer} />
+        <Mascot />
         <SpeechBubble />
         <div className="mascot-controls">
           <div className="row" data-testid="mascot-states">
@@ -68,20 +70,6 @@ export function MascotDebugPanel(): React.JSX.Element {
                 onClick={() => d({ type: 'setEmotion', emotion })}
               >
                 {emotion}
-              </button>
-            ))}
-          </div>
-          <div className="row">
-            {(['canvas', 'rive'] as const).map((r) => (
-              <button
-                key={r}
-                className={`btn${renderer === r ? ' primary' : ''}`}
-                onClick={() => {
-                  saveMascotRenderer(r)
-                  setRenderer(r)
-                }}
-              >
-                {r} renderer
               </button>
             ))}
           </div>
@@ -132,6 +120,14 @@ export function MascotDebugPanel(): React.JSX.Element {
                   <option key={c} value={c}>
                     {CHARACTER_LABELS[c]}
                   </option>
+                ))}
+              </select>
+            </label>
+            <label className="dim" title="Smooth is the full drawing; Pixel is the same drawing as crisp pixel art">
+              art style{' '}
+              <select data-testid="mascot-art-style" value={artStyle} onChange={(e) => setArtStyle(e.target.value as ArtStyle)}>
+                {ART_STYLES.map((c) => (
+                  <option key={c}>{c}</option>
                 ))}
               </select>
             </label>

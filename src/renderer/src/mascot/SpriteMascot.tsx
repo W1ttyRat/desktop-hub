@@ -2,11 +2,15 @@ import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { mascotController, MascotController, useFakeVisemes } from './MascotController'
 import { HologramLayer, type HoloColors } from './HologramLayer'
 import { usePointerInteractions } from './usePointerInteractions'
-import { drawShardGirl } from './drawShardGirl'
+import { blinkDone, drawSprite } from './spritePlayer'
+import { getArtStyle } from './artStyle'
 import { drawPicture } from './drawPicture'
 import { getCharacter, pictureOf } from './characters'
 import { Glitch } from './glitch'
 import { GlitchPainter } from './glitchPaint'
+import { themeKeys } from '@shared/recolor'
+import { ClipPlayback, clipFor, overlaysFor } from '@shared/sprites'
+import { AXIS_FRAC } from './art/drawShard'
 import { GROUND, MASCOT_ASPECT, MASCOT_HEIGHTS, RigSmoother, rigFor, type MascotPlace } from '@shared/rig'
 import { paintGap, paintReveal, zapLook, type ZapSource } from './zapPaint'
 
@@ -29,7 +33,7 @@ function readColors(): HoloColors {
   return { primary: v('--primary', '#a56bff'), secondary: v('--secondary', '#4dffc3'), glow: v('--glow', '#a56bff88') }
 }
 
-export function CanvasMascot({ controller = mascotController, size: sizeProp, place = 'panel', pet = false, fps = 0, zap }: Props): React.JSX.Element {
+export function SpriteMascot({ controller = mascotController, size: sizeProp, place = 'panel', pet = false, fps = 0, zap }: Props): React.JSX.Element {
   const ref = useRef<HTMLCanvasElement>(null)
   useFakeVisemes(controller)
   const pointer = usePointerInteractions(ref)
@@ -52,7 +56,8 @@ export function CanvasMascot({ controller = mascotController, size: sizeProp, pl
     let lastMood = ''
     let colors = readColors()
     const look = { x: 0, y: 0 }
-    let blinkT = 0 // 0 = not blinking, else progress 0..1
+    const playback = new ClipPlayback()
+    let blink: { clip: 'blink' | 'blink_glitch'; at: number } | null = null
     let lastBlink = controller.getInputs().blink
     let pokeAt = -10
     let lastPoke = controller.getInputs().poke
@@ -74,9 +79,9 @@ export function CanvasMascot({ controller = mascotController, size: sizeProp, pl
       if (frame++ % 60 === 0) colors = readColors()
       if (s.blink !== lastBlink) {
         lastBlink = s.blink
-        blinkT = 0.001
+        blink = { clip: s.blink % 7 === 6 ? 'blink_glitch' : 'blink', at: t }
       }
-      if (blinkT > 0) blinkT = blinkT + dt / 0.18 >= 1 ? 0 : blinkT + dt / 0.18
+      if (blink && blinkDone(blink.clip, t - blink.at)) blink = null
       if (s.poke !== lastPoke) {
         lastPoke = s.poke
         pokeAt = t
@@ -112,11 +117,34 @@ export function CanvasMascot({ controller = mascotController, size: sizeProp, pl
         target.translate(width / 2, 0)
         target.scale(s.facing, 1)
         target.translate(-width / 2, 0)
-        // AI-drawn characters are pictures; 'classic' is the code-drawn Shard. Nothing is drawn while a picture loads.
+        // Shard is played from baked sprite strips; Volt and Nyx are single pictures. Nothing is drawn while a clip loads.
         const character = getCharacter()
         const pic = pictureOf(character)
         if (pic) drawPicture(target, pic, width, size, s, t, look, t - pokeAt, rig)
-        else if (character === 'classic') drawShardGirl(target, width, size, s, colors, t, look, blinkT, t - pokeAt, rig)
+        else if (character === 'shard') {
+          const pick = clipFor(s.state, s.emotion, s.pose)
+          playback.set(pick.clip, pick.rate, t)
+          const cur = playback.at(t)
+          const ov = overlaysFor(cur.clip)
+          drawSprite(
+            target,
+            {
+              style: getArtStyle(),
+              theme: themeKeys(colors.primary, colors.secondary, colors.glow),
+              clip: cur.clip,
+              frame: cur.frame,
+              width,
+              size,
+              dpr,
+              now: t,
+              blink: blink ? { clip: blink.clip, age: t - blink.at } : null,
+              mouth: s.isTalking || s.state === 'talking' ? s.visemeIndex : null,
+              overlays: ov
+            },
+            AXIS_FRAC,
+            GROUND
+          )
+        }
         target.restore()
       }
       if (zv && look2) {

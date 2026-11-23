@@ -1,4 +1,3 @@
-import shardUrl from './art/shard.png'
 import voltUrl from './art/volt.png'
 import nyxUrl from './art/nyx.png'
 import { DEFAULT_CHARACTER, isMascotCharacter, maskFromAlpha, type AlphaMask, type MascotCharacter } from './pictureLayout'
@@ -8,7 +7,7 @@ import { DEFAULT_CHARACTER, isMascotCharacter, maskFromAlpha, type AlphaMask, ty
  * windows share; the `storage` event carries a change to the other window.
  */
 const KEY = 'mascot.character'
-const URLS: Record<Exclude<MascotCharacter, 'classic'>, string> = { shard: shardUrl, volt: voltUrl, nyx: nyxUrl }
+const URLS: Record<Exclude<MascotCharacter, 'shard'>, string> = { volt: voltUrl, nyx: nyxUrl }
 
 function read(): MascotCharacter {
   try {
@@ -58,9 +57,9 @@ export interface Picture {
 const MASK_H = 120
 const pictures = new Map<MascotCharacter, Picture | 'loading'>()
 
-/** The loaded picture of a character, or null while it loads (and always for `classic`). Loads once, then cached. */
+/** The loaded picture of a character, or null while it loads (and always for the sprite Shard). Loads once, then cached. */
 export function pictureOf(c: MascotCharacter): Picture | null {
-  if (c === 'classic') return null
+  if (c === 'shard') return null
   const have = pictures.get(c)
   if (have) return have === 'loading' ? null : have
   pictures.set(c, 'loading')

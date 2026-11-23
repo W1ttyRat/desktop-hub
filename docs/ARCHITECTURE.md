@@ -15,7 +15,7 @@ main (Node)
 preload                     typed contextBridge API (window.hub)
 renderer (React)
   hud/                      layout, project grid, tabs, chat, permission panel, theme switcher
-  mascot/                   MascotController, CanvasMascot, (later) RiveMascot, HologramLayer, SpeechBubble
+  mascot/                   MascotController, SpriteMascot, spritePlayer, HologramLayer, SpeechBubble
   theme/                    3 token sets
 shared/                     IPC contracts, mascot inputs, session events
 ```
@@ -62,8 +62,11 @@ contextIsolation + sandbox, nodeIntegration off, strict CSP, sanitized Markdown 
 Renderer: `mascot/RoamLayer.tsx` (overlay, measures the DOM, drives `Roamer`, dispatches `pose`/`facing` to the shared controller), `watchBus.ts` (in-memory events from App/ProjectPage/NotesTodo), `roamSettings.ts` (chattiness + `askGate`).
 Pet: the HUD forwards the `roam` toggle (`pet:roam-flag` to `pet:roam`); the pet asks for strolls (`pet:walk`), main moves the window and reports `pet:walking`.
 
-## Mascot body (phase 29)
-Full-body Shard: `shared/rig.ts` (skeleton, per-pose keyframes, `RigSmoother`, `MASCOT_HEIGHTS`/`MASCOT_ASPECT`) drives `drawShardGirl` limbs; `CanvasMascot` size = character height, `scale` input (small/medium/large) mirrored to the pet; pet window is a fixed square (`PET_WINDOW`), hit-test in `petHit.ts`. Rive Wisp stays a bust.
+## Mascot body (phase 29, sprites since phase 33)
+`shared/rig.ts` (skeleton, per-pose keyframes, `MASCOT_HEIGHTS`/`MASCOT_ASPECT`) is the pose source for the bake and for the picture characters; `SpriteMascot` size = character height, `scale` input (small/medium/large) mirrored to the pet; pet window is a fixed square (`PET_WINDOW`).
+
+## Sprite mascot (phase 33)
+Shard is not drawn live. `npm run bake:mascot` renders `art/drawShard.ts` through `shared/rig.ts` poses into PNG strips under `resources/mascot/<smooth|pixel>/` (+ `<clip>.mask.png` tint masks for Smooth) and `manifest.json` (anchors, per-frame face anchors, pixel palette). `shared/sprites.ts` is the clip table + pure helpers (`clipFor`, `frameAt`, `ClipPlayback`, `drawScale`); `shared/recolor.ts` recolours per theme (mask for Smooth, palette swap for Pixel); `shared/pixelart.ts` is the Pixel quantizer. Renderer: `spritePlayer.ts` loads strips lazily (lazy clips released after 90 s), recolours once per theme, draws body + blink/mouth overlays at the face anchor, and publishes the last drawn frame's alpha for `petHit.ts`. `SpriteMascot` keeps the hologram, glitch and zap passes and draws the player's frame as their source. Style (`artStyle.ts`) and character (`characters.ts`) live in localStorage, shared by HUD and pet via the `storage` event. Volt and Nyx stay single pictures (`drawPicture.ts`).
 
 ## Statistics (phase 31)
 - Main: `src/main/stats/` - `aggregate.ts` (pure `buildStats`: usage + event log + commit times -> `StatsData`), `store.ts` (`stats.json` event log, capped), `statsIpc.ts` (`stats:get/log/clear/info`, `stats:changed`; git scan with pool of 3 + 60 s cache). Events are logged from `sessionIpc.broadcast` (turn start/end, tool, permission), `tasksIpc` (task done/failed), the notes IPC (todo add/done) and the mascot director (poke/praise via `stats:log`).

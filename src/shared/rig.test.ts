@@ -73,7 +73,7 @@ describe('forward kinematics and feet anchoring', () => {
 
 describe('slim Shard dimensions (phase 32)', () => {
   it('keeps the slim spec: head 1u, shoulders 1u, waist 0.6u, narrow decorations', async () => {
-    const { SHARD_DIMS, SHOULDER, shardSilhouette } = await import('./rig')
+    const { SHARD_DIMS, SHOULDER } = await import('./rig')
     expect(SHARD_DIMS.head.w).toBe(1)
     expect(SHARD_DIMS.shoulders).toBe(1)
     expect(SHARD_DIMS.waist).toBeLessThan(SHARD_DIMS.shoulders * 0.65)
@@ -82,11 +82,5 @@ describe('slim Shard dimensions (phase 32)', () => {
     expect(SHARD_DIMS.thighTop).toBeGreaterThan(SHARD_DIMS.thighBottom)
     expect(SHARD_DIMS.thighBottom).toBeGreaterThan(SHARD_DIMS.shin)
     expect(SHOULDER.x).toBeGreaterThan(SHARD_DIMS.shoulders / 2)
-    const s = shardSilhouette()
-    expect(s.head.cy).toBeLessThan(s.torso.y0)
-    expect(s.torso.y1).toBeCloseTo(s.legs.y0)
-    expect(s.legs.x1 - s.legs.x0).toBeLessThan(s.torso.x1 - s.torso.x0)
-    expect(s.legs.x1).toBeLessThan(1)
-    expect(s.head.cy - s.head.ry).toBeGreaterThanOrEqual(0)
   })
 })

@@ -66,32 +66,6 @@ export const SHARD_DIMS = {
   inner: 0.025
 } as const
 
-/**
- * The standing silhouette as fractions of the canvas (x of its width, y of its height), for the pet hit-test:
- * head + crest ellipse, shoulders/torso/arms box, legs box.
- */
-export function shardSilhouette(): {
-  head: { cx: number; cy: number; rx: number; ry: number }
-  torso: { x0: number; x1: number; y0: number; y1: number }
-  legs: { x0: number; x1: number; y0: number }
-} {
-  const d = SHARD_DIMS
-  const uy = d.unit / MASCOT_ASPECT // u as a fraction of the canvas height
-  const stand = rigFor('stand', 0)
-  const sole = GROUND
-  const hip = sole - hipHeight(stand) * uy
-  const shoulder = hip - BONES.torso * uy
-  const armX = SHOULDER.x + 0.12
-  const legX = HIP_X + 0.3
-  const faceY = shoulder + d.faceY * uy
-  const top = faceY - 1.2 * uy
-  return {
-    head: { cx: d.axisX + 0.08 * d.unit, cy: (top + faceY + 0.42 * uy) / 2, rx: (d.hair / 2) * d.unit, ry: (faceY + 0.42 * uy - top) / 2 },
-    torso: { x0: d.axisX - armX * d.unit, x1: d.axisX + armX * d.unit, y0: shoulder - 0.1 * uy, y1: hip },
-    legs: { x0: d.axisX - legX * d.unit, x1: d.axisX + legX * d.unit, y0: hip }
-  }
-}
-
 export interface Limb {
   a: number
   b: number

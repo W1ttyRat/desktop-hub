@@ -1,15 +1,14 @@
 import { GROUND } from '@shared/rig'
 
-/** Mascot characters: the AI-drawn pictures (cut from Gemini character sheets) and the old code-drawn Shard. */
-export const MASCOT_CHARACTERS = ['shard', 'volt', 'nyx', 'classic'] as const
+/** Mascot characters: the sprite Shard (phase 33) and the AI-drawn pictures Volt and Nyx (cut from Gemini character sheets). */
+export const MASCOT_CHARACTERS = ['shard', 'volt', 'nyx'] as const
 export type MascotCharacter = (typeof MASCOT_CHARACTERS)[number]
 export const DEFAULT_CHARACTER: MascotCharacter = 'shard'
 
 export const CHARACTER_LABELS: Record<MascotCharacter, string> = {
   shard: 'Shard',
   volt: 'Volt',
-  nyx: 'Nyx',
-  classic: 'Shard (classic, code-drawn)'
+  nyx: 'Nyx'
 }
 
 export function isMascotCharacter(v: unknown): v is MascotCharacter {

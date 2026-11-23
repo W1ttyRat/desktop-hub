@@ -5,7 +5,7 @@ import { MASCOT_ASPECT, MASCOT_HEIGHTS, GROUND } from '@shared/rig'
 import { Roamer, perchesFrom, type Perch, type Surface } from '@shared/roam'
 import { mascotController } from './MascotController'
 import { mascotDirector } from './director'
-import { CanvasMascot } from './CanvasMascot'
+import { SpriteMascot } from './SpriteMascot'
 import { personaSpeaker } from './useMascotHost'
 import { askGate, moveSettings, syncMoveToPet } from './roamSettings'
 import { ZapFx, timingFor, type ZapView } from '@shared/zap'
@@ -236,7 +236,7 @@ export function RoamLayer({ onAction }: { onAction: (a: AskAction) => void }): R
     <div className="roam-layer" data-testid="roam-layer">
       <div className="roam-ghost" ref={ghost} aria-hidden />
       <div className="roam-char" ref={box} style={{ width: charW, height: charH }}>
-        <CanvasMascot size={charH} fps={FPS} pet zap={zapState.source} />
+        <SpriteMascot size={charH} fps={FPS} pet zap={zapState.source} />
         {settled && (
           <button
             type="button"
