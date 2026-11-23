@@ -130,3 +130,6 @@ Decided (phase 4): mode (a) isolates `CLAUDE_CONFIG_DIR` in the public build onl
 
 ## Phase 31 — Graphs and statistics
 - [x] SVG chart kit (`charts/`: Sparkline, BarChart, StackedBars, LineChart, Donut, Heatmap, StatTile, tested scale helpers), `src/main/stats/` pure aggregation + capped `stats.json` event log (kind/project/time only, whitelisted), Home → Statistics page (7/30/90 days), 3 dashboard panels, project Stats panel, Usage page charts, mascot `stat` remark once a day (Vitest for day buckets across DST, empty input, event sanitizing, run pairs, todo diff, scales; typecheck, 424 tests green, electron-vite build). Verified live over CDP; see the open item above
+
+## Phase 32 — Slim Shard
+- [ ] Slim/taper body, larger head, curves, outline + light rule, rig/hit-test recheck (see docs/phases/phase-32-slim-shard.md)
