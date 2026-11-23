@@ -13,7 +13,7 @@
 `src/renderer/src/hud/` (layout shell, panels), `src/main/store/`, `src/shared/`
 
 ## Done check
-- [x] (code + tests; live by hand open) Every panel can be moved, resized, hidden and restored; layout survives a restart
+- [x] Every panel can be moved, resized, hidden and restored; layout survives a restart
 - [x] Reset brings back the default layout
 - [x] Layout adapts (one-column stack under 760 px) sensibly when the window is resized small
-- [x] (live check open) Vitest for the layout model (clamp, collisions, migration of saved layouts); typecheck; live check
+- [x] Vitest for the layout model (clamp, collisions, migration of saved layouts); typecheck; live check
