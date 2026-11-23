@@ -107,7 +107,7 @@ function Pet(): React.JSX.Element {
     }
   }, [])
 
-  return <Mascot controller={petController} size={SIZE} pet />
+  return <Mascot controller={petController} size={SIZE} pet fps={30} />
 }
 
 createRoot(document.getElementById('root')!).render(

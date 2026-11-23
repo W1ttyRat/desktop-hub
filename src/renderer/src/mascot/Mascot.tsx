@@ -22,7 +22,7 @@ export function saveMascotRenderer(r: MascotRenderer): void {
 }
 
 /** The mascot in whichever renderer is chosen; both read the same MascotController. */
-export function Mascot(props: { controller?: MascotController; size?: number; pet?: boolean; renderer?: MascotRenderer }): React.JSX.Element {
-  const { renderer = loadMascotRenderer(), ...rest } = props
-  return renderer === 'rive' ? <RiveMascot {...rest} /> : <CanvasMascot {...rest} />
+export function Mascot(props: { controller?: MascotController; size?: number; pet?: boolean; renderer?: MascotRenderer; fps?: number }): React.JSX.Element {
+  const { renderer = loadMascotRenderer(), fps, ...rest } = props
+  return renderer === 'rive' ? <RiveMascot {...rest} /> : <CanvasMascot {...rest} fps={fps} />
 }
