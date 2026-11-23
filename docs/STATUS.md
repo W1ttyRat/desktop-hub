@@ -1,7 +1,7 @@
 # Status
 Mascot restyled as "Shard", a faceted netrunner girl with a glitch effect (see DECISIONS, post phase 18; brief in docs/mascot-style.md).
 
-**Next up:** nothing planned (phases 0-18 done); pick the next goal with the user.
+**Next up:** phase 19 — notes/todos → Claude session (`docs/phases/phase-19-notes-to-session.md`). Phases 19-25 planned; start each in a new session.
 Open from phase 17 (1): see the briefing toast on screen and click it by hand (toast was logged live; the click → show HUD path is code-only).
 Open from phase 16 (1): a real new Outlook mail making the mascot react (pipeline verified live with a synthetic toast from another app id; Outlook is matched by app id `Microsoft.OutlookForWindows…`, which was seen in the action center).
 Open from phase 15 (2): a real toast click by hand (toasts were shown and logged live; the click → focus path is code-only); the tray badge dot by eye (painter is unit-tested, tooltip/menu not seen).
@@ -81,3 +81,24 @@ Decided (phase 4): mode (a) isolates `CLAUDE_CONFIG_DIR` in the public build onl
 
 ## Phase 18 — Close open live checks
 - [x] typecheck + 181 Vitest green; `build:public` NSIS installer built; public bundle has local-login gated off (flag folded, setter throws); packaged exe smoke-starts. The by-hand items above remain open (need a human / a real key)
+
+## Phase 19 — Notes and todos → Claude session
+- [ ] "Start session" + "Copy" buttons on notes, todos, selected todos, scratch list
+
+## Phase 20 — Session organization
+- [ ] search past sessions, rename, pin, groups, drag-and-drop reorder of tabs/sessions/groups
+
+## Phase 21 — Start with Windows + attention report
+- [ ] research Outlook source (DECISIONS); auto-start login item; first-login-of-day report (mail, notifications, git, todos, tasks)
+
+## Phase 22 — Usage list
+- [ ] persist per-session usage; usage page per project/day/model; CSV export
+
+## Phase 23 — Git toolbar
+- [ ] changes/stage/commit/pull/push/branch/stash/log on the project page; Claude commit message
+
+## Phase 24 — Livelier desktop pet
+- [ ] cursor eye tracking in pet mode; activity reactions; central cooldown/priority
+
+## Phase 25 — Customizable layout
+- [ ] drag, resize, hide/restore panels; edit mode; per-page saved layout + reset

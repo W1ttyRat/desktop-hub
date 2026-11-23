@@ -53,7 +53,7 @@ Dev tools are `devDependencies`, run via npm scripts or `npx`. Git hooks use `si
 
 ## Doc index
 - `docs/STATUS.md` — progress + next up (read first)
-- `docs/phases/phase-00 … phase-10` — goal, tasks, files, done check
+- `docs/phases/phase-00 … phase-25` — goal, tasks, files, done check
 - `docs/ARCHITECTURE.md` — processes, IPC, session design, mascot inputs, theme tokens
 - `docs/DECISIONS.md` — short decision log (incl. SDK packaging findings)
 - READMEs only in `src/main/claude/` and `src/renderer/src/mascot/`
