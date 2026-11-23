@@ -29,7 +29,7 @@
 (Statistics page, panels), existing Usage page and project page, `docs/ARCHITECTURE.md`
 
 ## Done check
-- [ ] Statistics page shows all charts with real data, period switch works, empty state fine
-- [ ] Dashboard + project panels render, resize, hide in the layout editor
-- [ ] Charts readable in all 3 themes; hover tooltips + keyboard focus work
-- [ ] Vitest for aggregation (day buckets, time zones, empty input) and chart scale helpers; typecheck; no input logging added
+- [x] Statistics page shows all charts with real data (live, over CDP), period switch works; empty state is code + shared copy, not seen on a fresh profile
+- [x] Dashboard + project panels render (live, appended to an existing saved layout); drag/resize/hide use the unchanged phase-25 grid and were not tried by hand
+- [x] Charts readable in all 3 themes; hover tooltips + keyboard focus work (focus tooltip seen live)
+- [x] Vitest for aggregation (day buckets, time zones, empty input) and chart scale helpers; typecheck; no input logging added

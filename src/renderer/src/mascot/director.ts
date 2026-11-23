@@ -24,6 +24,15 @@ export const T = {
   pettingWindow: 1500
 }
 
+/** Phase 31: count a poke / praise in the event log (kind only). Silent where there is no window (tests). */
+function logInteraction(kind: 'poke' | 'praise'): void {
+  try {
+    if (typeof window !== 'undefined') void window.hub?.stats?.log(kind)
+  } catch {
+    /* statistics are optional */
+  }
+}
+
 /** Cooldown/priority per persona reaction (phase 24). Cooldowns are for the "normal" level. */
 const SPECS: Record<PersonaEvent, ReactionSpec> = {
   permission: { cooldown: 0, priority: 'important' },
@@ -43,7 +52,8 @@ const SPECS: Record<PersonaEvent, ReactionSpec> = {
   break: { cooldown: 0, priority: 'normal' },
   todo: { cooldown: 20_000, priority: 'normal' },
   dirty: { cooldown: 120_000, priority: 'normal' },
-  remark: { cooldown: 60_000, priority: 'normal' }
+  remark: { cooldown: 60_000, priority: 'normal' },
+  stat: { cooldown: 600_000, priority: 'normal' }
 }
 
 /** Gaze distance (in reach units) below which the cursor counts as "close", and above which it is "away" again. */
@@ -113,10 +123,18 @@ export class MascotDirector {
   }
 
   // ---- phase 26: praise + break reminders ----
+  /** Phase 31: a notable stat (record cost day, spike). Goes through the central gate; the caller limits it to once a day. */
+  statRemark(): boolean {
+    if (!this.toggles.activity || !this.gate.allow('stat')) return false
+    this.speak?.('stat')
+    return true
+  }
+
   /** The user praises the mascot (button / palette). Returns false when switched off or still cooling down. */
   praise(): boolean {
     if (!this.toggles.praise) return false
     if (!this.gate.allow('praise')) return false
+    logInteraction('praise')
     this.touch()
     this.c.dispatch({ type: 'poke' })
     this.interactHold = { state: 'happy', until: this.now() + T.happyHold }
@@ -346,6 +364,7 @@ export class MascotDirector {
   poke(): void {
     if (!this.toggles.interactions) return
     this.touch()
+    logInteraction('poke')
     this.c.dispatch({ type: 'poke' })
     this.interactHold = { state: 'thinking', until: this.now() + T.pokeHold }
     this.say('poke')

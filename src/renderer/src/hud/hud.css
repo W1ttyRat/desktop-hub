@@ -1135,3 +1135,62 @@ input.search:focus {
     will-change: auto;
   }
 }
+
+/* ---- Phase 31: charts and statistics ---- */
+:root {
+  /* series colors: mixes of the theme's two accents and text, so they follow all 3 themes */
+  --c0: var(--primary);
+  --c1: var(--secondary);
+  --c2: color-mix(in srgb, var(--primary) 55%, var(--secondary));
+  --c3: color-mix(in srgb, var(--secondary) 55%, var(--text-dim));
+  --c4: color-mix(in srgb, var(--primary) 50%, var(--text));
+  --c5: color-mix(in srgb, var(--secondary) 45%, var(--primary) 20%);
+}
+.chart { position: relative; width: 100%; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart.donut { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.chart.donut svg { width: 140px; flex: none; }
+.chart.spark svg { height: auto; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--text-dim); margin-top: 4px; }
+.chart.donut .chart-legend { flex-direction: column; margin: 0; }
+.chart-key { display: inline-flex; align-items: center; gap: 5px; }
+.chart-key i { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+.ch-grid { stroke: color-mix(in srgb, var(--text-dim) 28%, transparent); stroke-width: 1; }
+.ch-axis { fill: var(--text-dim); font-size: 10px; }
+.ch-centre { fill: var(--text); font-size: 13px; font-weight: 600; }
+.ch-empty { fill: none; stroke: color-mix(in srgb, var(--text-dim) 40%, transparent); stroke-width: 8; stroke-dasharray: 3 4; }
+.ch-line { fill: none; stroke: var(--primary); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.ch-area { fill: color-mix(in srgb, var(--primary) 18%, transparent); stroke: none; }
+.ch-dot { fill: var(--primary); stroke: var(--bg); stroke-width: 1; }
+.ch-dot.hit { fill: transparent; stroke: none; }
+.ch-dot.last { fill: var(--secondary); }
+.ch-bar, .ch-slice, .ch-dot, .ch-heat { transition: opacity 0.15s, filter 0.15s; outline: none; cursor: default; }
+.chart.calm .ch-bar, .chart.calm .ch-slice, .chart.calm .ch-dot, .chart.calm .ch-heat { transition: none; }
+.ch-bar:hover, .ch-slice:hover, .ch-heat:hover, .ch-dot:hover { opacity: 0.8; }
+.ch-bar:focus-visible, .ch-slice:focus-visible, .ch-dot:focus-visible, .ch-heat:focus-visible { stroke: var(--text); stroke-width: 2; opacity: 1; }
+.ch-dot.hit:focus-visible { stroke: var(--text); fill: var(--primary); }
+.ch-heat.l0 { fill: color-mix(in srgb, var(--text-dim) 14%, transparent); }
+.ch-heat.l1 { fill: color-mix(in srgb, var(--primary) 30%, transparent); }
+.ch-heat.l2 { fill: color-mix(in srgb, var(--primary) 52%, transparent); }
+.ch-heat.l3 { fill: color-mix(in srgb, var(--primary) 76%, transparent); }
+.ch-heat.l4 { fill: var(--primary); }
+.chart-tip {
+  position: absolute; transform: translate(-50%, calc(-100% - 6px)); pointer-events: none; z-index: 5;
+  background: var(--bg); color: var(--text); border: 1px solid var(--primary); border-radius: 4px;
+  padding: 3px 7px; font-size: 11px; white-space: nowrap; box-shadow: 0 0 10px var(--glow);
+}
+.stat-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 8px 0; }
+.stat-tile { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent); border-radius: 4px; background: color-mix(in srgb, var(--primary) 6%, transparent); outline: none; }
+.stat-tile:focus-visible { border-color: var(--text); }
+.stat-label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em; }
+.stat-value { font-size: 22px; line-height: 1.1; color: var(--text); }
+.stat-hint { font-size: 11px; color: var(--text-dim); }
+.stats-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.stat-files { list-style: none; margin: 0; padding: 0; font-size: 12px; }
+.stat-files li { display: flex; justify-content: space-between; gap: 10px; padding: 2px 4px; border-bottom: 1px solid color-mix(in srgb, var(--text-dim) 20%, transparent); outline: none; }
+.stat-files li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stat-files li:focus-visible { background: color-mix(in srgb, var(--primary) 14%, transparent); }
+.mini-panel { display: flex; flex-direction: column; gap: 6px; }
+.usage-charts { margin-bottom: 10px; }
+.dim.small { font-size: 11px; margin: 0 0 4px; }
+.chart.bars svg, .chart.lines svg { max-height: 230px; }

@@ -15,6 +15,7 @@ import { registerVoiceIpc } from './voice/voiceIpc'
 import { registerTerminalIpc } from './terminal/terminalIpc'
 import { registerTasksIpc } from './tasks/tasksIpc'
 import { registerGitIpc } from './git/gitIpc'
+import { logTodoChanges, registerStatsIpc } from './stats/statsIpc'
 import { recordDirect, recordOneShot, registerUsageIpc } from './usage/usageIpc'
 
 const win = (e: Electron.IpcMainEvent | IpcMainInvokeEvent): BrowserWindow | null =>
@@ -37,9 +38,12 @@ export function registerIpc(): void {
 
   const notes = createNotesStore()
   ipcMain.handle(IPC.notesGet, (_e, path: unknown) => notes.get(typeof path === 'string' ? path : null))
-  ipcMain.handle(IPC.notesSet, (_e, path: unknown, doc: unknown) =>
-    notes.set(typeof path === 'string' ? path : null, doc)
-  )
+  ipcMain.handle(IPC.notesSet, (_e, path: unknown, doc: unknown) => {
+    const key = typeof path === 'string' ? path : null
+    const before = notes.get(key)
+    notes.set(key, doc)
+    logTodoChanges(key, before, notes.get(key)) // phase 31: counts only
+  })
 
   const orgs = createSessionOrgStore()
   const orgPath = (p: unknown): string => {
@@ -103,6 +107,7 @@ export function registerIpc(): void {
   registerTasksIpc()
   registerUsageIpc()
   registerGitIpc()
+  registerStatsIpc()
 }
 
 function validateChoice(c: unknown): AuthChoice {

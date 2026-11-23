@@ -1,7 +1,8 @@
 # Status
 Mascot restyled as "Shard", a faceted netrunner girl with a glitch effect (see DECISIONS, post phase 18; brief in docs/mascot-style.md).
 
-**Next up:** phase 31 (graphs and statistics). Phases 0-30 done. Start each in a new session.
+**Next up:** nothing planned. Phases 0-31 done (see docs/phases for later ideas). Start each in a new session.
+Open from phase 31 (1): verified live in an isolated dev instance (Statistics page, 3 themes, keyboard tooltips, dashboard + project panels). By hand: layout editor (drag/resize/hide) on the new panels, empty state on a fresh profile, a live session recording events (busiest hours, run time, tasks), mascot remark on a record day.
 Open from phase 30 (1): not run live. By hand: watch it zap between panels (wind-up, gap, reveal), movement smooth/zap and calm in the Mascot panel, no click blocking at old/new spot, minimize (pet materializes) and restore, pet stroll zaps; CPU in Task Manager idle and roaming.
 Open from phase 29 (1): not run live in Electron (verified by a pose-sheet harness of all 9 poses only). By hand: full body in the HUD panel, roaming layer (feet on panel edges) and pet window on both monitors; size selector small/medium/large; pet hover/drag hit area; CPU in Task Manager vs phase 27.
 Open from phase 28 (1): nothing run live. Subscribe to a topic in the ntfy app, paste it on Home → Notifications → Phone, press "Send test", then let a session finish/ask for permission while the HUD is in the background.
@@ -126,3 +127,6 @@ Decided (phase 4): mode (a) isolates `CLAUDE_CONFIG_DIR` in the public build onl
 
 ## Phase 30 — Zap movement
 - [x] `shared/zap.ts` (hop planner: single / stutter / settle, calm timings and 3-flashes/s cap, `ZapRunner`, `ZapFx`), `Roamer` zap style (default) with smooth fallback, zap painting on the glitch engine (squash, static gap, scanline reveal, shock ring, afterimage), movement-style + calm setting, pet stroll and handoff zaps through main (`pet:move`, `pet:zap`), hit area follows the visible figure (Vitest for sequencing/timings/clamp/rate cap/roamer, typecheck, 394 tests green, electron-vite build). Not run live; CPU not measured
+
+## Phase 31 — Graphs and statistics
+- [x] SVG chart kit (`charts/`: Sparkline, BarChart, StackedBars, LineChart, Donut, Heatmap, StatTile, tested scale helpers), `src/main/stats/` pure aggregation + capped `stats.json` event log (kind/project/time only, whitelisted), Home → Statistics page (7/30/90 days), 3 dashboard panels, project Stats panel, Usage page charts, mascot `stat` remark once a day (Vitest for day buckets across DST, empty input, event sanitizing, run pairs, todo diff, scales; typecheck, 424 tests green, electron-vite build). Verified live over CDP; see the open item above

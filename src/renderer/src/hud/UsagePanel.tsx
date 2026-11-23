@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { UsageData } from '@shared/ipc'
 import { PanelIntro } from './Feat'
+import { useStats } from './useStats'
+import { Donut, LineChart, fmtDay, fmtMoney } from '../charts'
 import { groupUsage, HUB_KEY, sessionsUsage, totalTokens, type GroupBy, type SessionSort } from '@shared/usage'
 
 const money = (n: number): string => `$${n.toFixed(n >= 100 ? 0 : 2)}`
@@ -28,12 +30,24 @@ export function UsagePanel(): React.JSX.Element {
     return window.hub.usage.onChanged(load)
   }, [])
 
+  const { data: stats } = useStats(30, null)
   const groups = useMemo(() => (data ? groupUsage(data.entries, by) : []), [data, by])
   const sessions = useMemo(() => (data ? sessionsUsage(data.entries, sort) : []), [data, sort])
   if (!data) return <p className="dim">Loading…</p>
 
   const label = (key: string): string => (by === 'project' ? (key === HUB_KEY ? 'hub (one-shot calls)' : leaf(key)) : key)
   const max = Math.max(0.0001, ...groups.map((g) => g.costUsd))
+  const charts = stats?.hasData ? (
+    <div className="usage-charts" data-testid="usage-charts">
+      <h2 className="panel-title">Last 30 days</h2>
+      <LineChart title="Cost per day" format={fmtMoney} points={stats.days.map((d) => ({ label: fmtDay(d.day), value: d.costUsd }))} />
+      <Donut
+        title="Cost by project"
+        format={fmtMoney}
+        slices={stats.byProject.filter((s) => s.costUsd > 0).slice(0, 6).map((s) => ({ label: s.key === '' ? 'hub' : leaf(s.key), value: s.costUsd }))}
+      />
+    </div>
+  ) : null
   const total = groups.reduce((a, g) => a + g.costUsd, 0)
 
   const exportCsv = async (): Promise<void> => {
@@ -59,6 +73,7 @@ export function UsagePanel(): React.JSX.Element {
           </button>
         ))}
       </div>
+      {charts}
       {groups.length === 0 ? (
         <p className="dim">Nothing recorded yet. Usage is saved when a session answers.</p>
       ) : (

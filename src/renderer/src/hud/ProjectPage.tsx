@@ -5,6 +5,7 @@ import { SessionList } from './SessionList'
 import { GitPanel } from './GitPanel'
 import { emitWatch } from '../mascot/watchBus'
 import { PanelGrid } from './PanelGrid'
+import { ProjectStatsPanel } from './StatsPanels'
 import type { PanelDef } from '@shared/layout'
 import { displayName, emptyOrg, type SessionOrg } from '@shared/sessionOrg'
 import { dayKey, projectWeek, type UsageNumbers } from '@shared/usage'
@@ -15,7 +16,8 @@ const PROJECT_PANELS: PanelDef[] = [
   { id: 'sessions', title: 'Sessions', x: 0, y: 8, w: 6, h: 10, minW: 3, minH: 4 },
   { id: 'git', title: 'Git', x: 6, y: 8, w: 6, h: 10, minW: 4, minH: 5 },
   { id: 'notes', title: 'Notes / Todo', x: 0, y: 18, w: 6, h: 10, minW: 3, minH: 4 },
-  { id: 'terminal', title: 'Terminal / Scripts', x: 6, y: 18, w: 6, h: 10, minW: 4, minH: 5 }
+  { id: 'terminal', title: 'Terminal / Scripts', x: 6, y: 18, w: 6, h: 10, minW: 4, minH: 5 },
+  { id: 'stats', title: 'Stats', x: 0, y: 28, w: 12, h: 14, minW: 4, minH: 6 }
 ]
 
 interface Props {
@@ -88,6 +90,7 @@ export function ProjectPage({ project, onBack, onOpenSession, onOpenUsage }: Pro
     if (id === 'git') return <GitPanel path={project.path} />
     if (id === 'notes') return <NotesTodo path={project.path} onStart={(d) => open(undefined, d)} />
     if (id === 'terminal') return <TerminalScripts path={project.path} />
+    if (id === 'stats') return <ProjectStatsPanel path={project.path} />
     return (
       <div>
         <div className="row">

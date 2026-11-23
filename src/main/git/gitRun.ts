@@ -169,3 +169,25 @@ export async function run(cwd: string, a: GitAction): Promise<GitActionResult> {
     return { ok: false, error: e instanceof Error ? e.message : String(e) }
   }
 }
+
+/** Phase 31: commit times (ms) of the last `days` days, all branches reachable from HEAD. Empty for non-repos. */
+export async function commitTimes(cwd: string, days: number): Promise<number[]> {
+  try {
+    const out = await git(cwd, ['log', `--since=${Math.max(1, Math.floor(days))}.days`, '--format=%ct'])
+    return out.split(/\r?\n/).map((l) => Number(l.trim()) * 1000).filter((n) => Number.isFinite(n) && n > 0)
+  } catch {
+    return []
+  }
+}
+
+/** Phase 31: files touched most often in the last `days` days (top `limit`). */
+export async function changedFiles(cwd: string, days: number, limit = 8): Promise<Array<{ file: string; count: number }>> {
+  try {
+    const out = await git(cwd, ['log', `--since=${Math.max(1, Math.floor(days))}.days`, '--name-only', '--format='], { timeout: 30_000 })
+    const m = new Map<string, number>()
+    for (const l of out.split(/\r?\n/)) if (l.trim()) m.set(l.trim(), (m.get(l.trim()) ?? 0) + 1)
+    return [...m.entries()].map(([file, count]) => ({ file, count })).sort((a, b) => b.count - a.count || a.file.localeCompare(b.file)).slice(0, limit)
+  } catch {
+    return []
+  }
+}

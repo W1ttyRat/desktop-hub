@@ -10,6 +10,7 @@ import { PcNotifyPanel } from './PcNotifyPanel'
 import { RoutinesPanel } from './RoutinesPanel'
 import { ReportPanel } from './ReportPanel'
 import { UsagePanel } from './UsagePanel'
+import { ActivityPanel, StatsPage, TasksStatPanel, UsageSparkPanel } from './StatsPanels'
 import type { ReportTarget } from '@shared/report'
 import { HomeNav, loadHomeSection, saveHomeSection, type HomeSection } from './HomeNav'
 import { Feat } from './Feat'
@@ -22,7 +23,10 @@ const DASH_PANELS: PanelDef[] = [
   { id: 'report', title: 'Needs your attention', x: 0, y: 0, w: 6, h: 8, minW: 3, minH: 4 },
   { id: 'routines', title: 'Routines', x: 6, y: 0, w: 6, h: 8, minW: 3, minH: 4 },
   { id: 'usage', title: 'Usage', x: 0, y: 8, w: 7, h: 10, minW: 4, minH: 5 },
-  { id: 'scratch', title: 'Scratch list', x: 7, y: 8, w: 5, h: 10, minW: 3, minH: 5 }
+  { id: 'scratch', title: 'Scratch list', x: 7, y: 8, w: 5, h: 10, minW: 3, minH: 5 },
+  { id: 'stat-usage', title: 'Usage trend', x: 0, y: 18, w: 4, h: 8, minW: 3, minH: 5 },
+  { id: 'stat-activity', title: 'Activity', x: 4, y: 18, w: 4, h: 8, minW: 3, minH: 4 },
+  { id: 'stat-tasks', title: 'Tasks summary', x: 8, y: 18, w: 4, h: 8, minW: 3, minH: 5 }
 ]
 
 interface Props {
@@ -84,6 +88,9 @@ export function HudHome({ auth, onResetAuth, onOpenSession, onOpenPage, onOpenTa
                 {id === 'report' && <ReportPanel onJump={jump} />}
                 {id === 'routines' && <RoutinesPanel />}
                 {id === 'usage' && <UsagePanel />}
+                {id === 'stat-usage' && <UsageSparkPanel />}
+                {id === 'stat-activity' && <ActivityPanel />}
+                {id === 'stat-tasks' && <TasksStatPanel />}
                 {id === 'scratch' && <NotesTodo path={null} onStart={(d) => (setStartError(null), setScratchDraft(d))} />}
               </>
             )}
@@ -144,6 +151,12 @@ export function HudHome({ auth, onResetAuth, onOpenSession, onOpenPage, onOpenTa
           <section className="panel">
             <h1 className="panel-title">Usage</h1>
             <UsagePanel />
+          </section>
+        )}
+        {section === 'stats' && (
+          <section className="panel">
+            <h1 className="panel-title">Statistics</h1>
+            <StatsPage />
           </section>
         )}
         {section === 'routines' && (

@@ -64,3 +64,8 @@ Pet: the HUD forwards the `roam` toggle (`pet:roam-flag` to `pet:roam`); the pet
 
 ## Mascot body (phase 29)
 Full-body Shard: `shared/rig.ts` (skeleton, per-pose keyframes, `RigSmoother`, `MASCOT_HEIGHTS`/`MASCOT_ASPECT`) drives `drawShardGirl` limbs; `CanvasMascot` size = character height, `scale` input (small/medium/large) mirrored to the pet; pet window is a fixed square (`PET_WINDOW`), hit-test in `petHit.ts`. Rive Wisp stays a bust.
+
+## Statistics (phase 31)
+- Main: `src/main/stats/` - `aggregate.ts` (pure `buildStats`: usage + event log + commit times -> `StatsData`), `store.ts` (`stats.json` event log, capped), `statsIpc.ts` (`stats:get/log/clear/info`, `stats:changed`; git scan with pool of 3 + 60 s cache). Events are logged from `sessionIpc.broadcast` (turn start/end, tool, permission), `tasksIpc` (task done/failed), the notes IPC (todo add/done) and the mascot director (poke/praise via `stats:log`).
+- Shared: `src/shared/stats.ts` (types, event whitelist/sanitize, request parser).
+- Renderer: `charts/` (SVG kit + `scale.ts`), `hud/useStats.ts` (debounced refresh on `usage:changed` / `stats:changed`), `hud/StatsPanels.tsx` (Statistics page, dashboard panels, project Stats panel).

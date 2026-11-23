@@ -11,6 +11,7 @@ import type { PhoneSettings, PhoneState } from './phone'
 import type { NotifySettings, Task } from './tasks'
 import type { Briefing, RoutineSettings, RoutinesState } from './routines'
 import type { UsageEntry } from './usage'
+import type { StatKind, StatsData, StatsRequest } from './stats'
 import type { GitAction, GitActionResult, GitBranch, GitLogEntry, GitMessageResult, GitStash, GitStatus } from './git'
 import type { Report, ReportSettings, ReportState } from './report'
 import type { PcNotifySettings, PcNotifySource, PcNotifyState } from './pcnotify'
@@ -344,6 +345,16 @@ export interface HubApi {
     exportCsv(): Promise<string | null>
     onChanged(cb: () => void): () => void
   }
+  stats: {
+    /** Aggregated series for the charts (phase 31). */
+    get(req: StatsRequest): Promise<StatsData>
+    /** Log a mascot interaction (only 'poke' / 'praise' are accepted from the renderer). */
+    log(kind: StatKind): Promise<void>
+    /** Delete the event log (usage and git stay). */
+    clear(): Promise<void>
+    info(): Promise<{ events: number; today: string }>
+    onChanged(cb: () => void): () => void
+  }
   sessions: {
     open(req: OpenSessionRequest): Promise<OpenSessionResult>
     send(tabId: string, text: string): Promise<void>
@@ -376,6 +387,11 @@ export const IPC = {
   usageClear: 'usage:clear',
   usageExport: 'usage:export',
   usageChanged: 'usage:changed',
+  statsGet: 'stats:get',
+  statsLog: 'stats:log',
+  statsClear: 'stats:clear',
+  statsInfo: 'stats:info',
+  statsChanged: 'stats:changed',
   winMinimize: 'win:minimize',
   winToggleMax: 'win:toggle-max',
   winClose: 'win:close',

@@ -4,6 +4,7 @@ import { sanitizeNotify, shouldToast, summarize, toastText, type NotifySettings,
 import { taskMessage } from '@shared/phone'
 import { notifyPhone } from '../phone/phoneIpc'
 import { settings } from '../store/settings'
+import { logStat } from '../stats/statsIpc'
 import { TaskTracker, type TaskChange } from './tracker'
 
 /** The one tracker: sessionIpc and terminalIpc feed it, the HUD reads it over IPC. */
@@ -60,6 +61,10 @@ export function startTaskAlerts(d: TaskAlertDeps): void {
   tracker.onChange((c) => {
     broadcast(IPC.tasksChanged, c.tasks)
     d.onSummary(summarize(c.tasks))
-    if (c.toast) toast(c.toast)
+    if (c.toast) {
+      if (c.toast.kind === 'finished') logStat('task-done', c.toast.task.path)
+      else if (c.toast.kind === 'failed') logStat('task-failed', c.toast.task.path)
+      toast(c.toast)
+    }
   })
 }

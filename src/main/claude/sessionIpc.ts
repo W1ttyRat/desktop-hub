@@ -13,6 +13,7 @@ import { createPermissionStore } from '../store/permissions'
 import { createSessionIndex } from '../store/sessions'
 import { createSessionOrgStore } from '../store/sessionOrg'
 import { pathKey } from '../projects/scanner'
+import { logStat } from '../stats/statsIpc'
 import { listKnownProjectPaths } from '../projects/service'
 import { childEnvForCurrentAuth } from './auth'
 import { mapMessageBody } from './mapMessage'
@@ -26,7 +27,15 @@ let manager: SessionManager | null = null
 const sessionIndex = (): ReturnType<typeof createSessionIndex> =>
   createSessionIndex(() => createSessionOrgStore().allProtected())
 
+/** Phase 31: the light event log (kind + project only; no text or tool input is read). */
+function logSessionStat(e: SessionEvent): void {
+  const kind =
+    e.kind === 'user' ? 'turn-start' : e.kind === 'result' ? 'turn-end' : e.kind === 'tool_use' ? 'tool' : e.kind === 'permission_request' ? 'permission' : null
+  if (kind) logStat(kind, tracker.list().find((t) => t.id === e.tabId)?.path ?? null)
+}
+
 function broadcast(e: SessionEvent): void {
+  logSessionStat(e)
   tracker.onSessionEvent(e)
   for (const w of BrowserWindow.getAllWindows()) w.webContents.send(IPC.sessionEvent, e)
 }

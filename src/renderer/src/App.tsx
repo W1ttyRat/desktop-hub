@@ -17,6 +17,8 @@ import { useVoiceReplies } from './hud/useVoiceReplies'
 import { CommandPalette } from './hud/CommandPalette'
 import { TasksDrawer } from './hud/TasksDrawer'
 import { RoamLayer } from './mascot/RoamLayer'
+import { mascotDirector } from './mascot/director'
+import { dayKey } from '@shared/usage'
 import { emitWatch, roamGoTo } from './mascot/watchBus'
 import type { AskAction } from '@shared/ask'
 import { pathKey, type Task } from '@shared/tasks'
@@ -98,6 +100,23 @@ export function App(): React.JSX.Element {
     setPage(project)
   }, [])
   useEffect(() => window.hub.tasks.onFocus((f) => void openTask(f)), [openTask])
+
+  // Phase 31: the mascot may mention a record / spike cost day, at most once a day (after usage changes).
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const check = (): void => {
+      void window.hub.stats.get({ days: 30, project: null }).then((s) => {
+        if (!s.notable) return
+        const today = dayKey(Date.now())
+        let last: string | null = null
+        try { last = localStorage.getItem('stats.notableDay') } catch { /* no storage */ }
+        if (last === today || !mascotDirector.statRemark()) return
+        try { localStorage.setItem('stats.notableDay', today) } catch { /* no storage */ }
+      }).catch(() => undefined)
+    }
+    const off = window.hub.usage.onChanged(() => { clearTimeout(timer); timer = setTimeout(check, 5000) })
+    return () => { clearTimeout(timer); off() }
+  }, [])
 
   // Report toast click: go Home and show the report.
   useEffect(

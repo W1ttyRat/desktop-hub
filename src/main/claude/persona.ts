@@ -22,6 +22,7 @@ const SITUATION: Record<PersonaEvent, string> = {
   todo: 'the user just added a todo item to their list',
   dirty: 'the project the user is looking at has many uncommitted git changes',
   remark: 'you are wandering around the app window and feel like making a tiny idle remark',
+  stat: 'today is a record or unusually busy day in the usage statistics; comment on the busy day',
   sleepy: 'nothing has happened for a long while and you are getting sleepy'
 }
 
