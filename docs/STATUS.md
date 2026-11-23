@@ -1,7 +1,7 @@
 # Status
 Mascot restyled as "Shard", a faceted netrunner girl with a glitch effect (see DECISIONS, post phase 18; brief in docs/mascot-style.md).
 
-**Next up:** nothing planned — phase 25 was the last phase.
+**Next up:** phase 26 (`docs/phases/phase-26-fixes-clarity-browser.md`), then 27 (living mascot), then 28 (phone notifications). Written from the user's test notes on 2026-11-23. Start each in a new session.
 Open from phase 25 (1): edit the project-page layout by eye once (verified live on Home Dashboard; project page only checked that it renders).
 Open from phase 24 (1): not run live — look at the pet by hand on both monitors (eyes follow, hover/click/wake lines), and check Task Manager CPU with the pet idle.
 Open from phase 23 (1): the toolbar was verified live against a scratch repo + local bare remote; force push and branch delete confirms were seen/coded but a real remote (auth prompts disabled via `GIT_TERMINAL_PROMPT=0`) was not tried.
