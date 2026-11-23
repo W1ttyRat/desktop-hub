@@ -1052,3 +1052,69 @@ input.search:focus {
 .browser-view { flex: 1; min-height: 0; border: 1px solid var(--glow); border-radius: 4px; }
 .browser-error { margin: 4px 0; }
 .tab-kind { opacity: 0.6; margin-right: 4px; font-size: 11px; }
+
+/* Phase 27: roaming mascot. The layer never takes clicks; only the standing character and an open question do. */
+.roam-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  overflow: hidden;
+}
+.roam-char {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+  pointer-events: none;
+}
+.roam-char .mascot-canvas {
+  pointer-events: none;
+}
+.roam-hit {
+  position: absolute;
+  left: 22%;
+  top: 25%;
+  width: 56%;
+  height: 70%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.roam-bubble {
+  position: absolute;
+  bottom: 100%;
+  width: max-content;
+  max-width: 240px;
+  margin-bottom: 2px;
+}
+.roam-bubble.r {
+  left: 30%;
+}
+.roam-bubble.l {
+  right: 30%;
+}
+.roam-line {
+  display: inline-block;
+}
+.roam-ask {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--primary);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bg, #0b0912) 88%, var(--primary));
+  pointer-events: auto;
+}
+.roam-ask-buttons {
+  display: flex;
+  gap: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .roam-char {
+    will-change: auto;
+  }
+}

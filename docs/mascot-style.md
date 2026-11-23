@@ -23,3 +23,6 @@ Style inspiration only (faceted low-poly cel look, black vs. neon, glitch effect
 
 ## Expressions
 neutral, happy (^ eyes, triangle smile), curious (one eye bigger, raised brow, stronger tilt), worried / sad (inner brows up), thinking (eyes up, fin glows, diamonds orbit), sleeping (flat lids, z's), talking (mouth from visemes 0–7).
+
+## Poses (phase 27)
+walk (bob + slight lean), run (faster, more lean), sit (squash), sleep (tilt + breathe), wave (rock), think (head tilt), surprised (hop, stretched), stretch (slow grow). All are a canvas transform on the same drawing, anchored at the feet; `facing` mirrors it.

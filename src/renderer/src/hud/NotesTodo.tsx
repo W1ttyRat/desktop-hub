@@ -1,5 +1,6 @@
 import { Feat } from './Feat'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { emitWatch } from '../mascot/watchBus'
 import { addTodo, moveTodo, removeTodo, toggleTodo, type NoteDoc, type TodoItem } from '@shared/notes'
 import { notesPrompt, todoPrompt, todosAsMarkdown } from '@shared/notesPrompt'
 
@@ -86,6 +87,7 @@ export function NotesTodo({ path, onStart }: Props): React.JSX.Element {
   if (!doc) return <p className="dim">Loading…</p>
   const submit = (): void => {
     update((d) => ({ ...d, todos: addTodo(d.todos, draft, crypto.randomUUID()) }))
+    if (path !== null && draft.trim()) emitWatch({ type: 'todo', projectPath: path, text: draft.trim() })
     setDraft('')
   }
   const togglePick = (id: string): void =>

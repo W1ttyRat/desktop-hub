@@ -16,6 +16,9 @@ import { useMascotHost } from './mascot/useMascotHost'
 import { useVoiceReplies } from './hud/useVoiceReplies'
 import { CommandPalette } from './hud/CommandPalette'
 import { TasksDrawer } from './hud/TasksDrawer'
+import { RoamLayer } from './mascot/RoamLayer'
+import { emitWatch, roamGoTo } from './mascot/watchBus'
+import type { AskAction } from '@shared/ask'
 import { pathKey, type Task } from '@shared/tasks'
 
 export function App(): React.JSX.Element {
@@ -129,6 +132,27 @@ export function App(): React.JSX.Element {
   const signedIn = auth !== null && auth.mode !== null
   const browserShown = browser.active !== null && sessions.active === null
 
+  // The roaming mascot notices which page is open (the kind of page only, nothing about its content).
+  const pageKind = sessions.active !== null ? 'session' : browserShown ? 'browser' : page ? 'project' : 'home'
+  useEffect(() => {
+    if (signedIn) emitWatch({ type: 'page', page: pageKind })
+  }, [pageKind, signedIn])
+
+  // Buttons on the mascot's questions.
+  const onMascotAction = useCallback(async (a: AskAction): Promise<void> => {
+    if (a.id === 'dismiss') return
+    const project = (await window.hub.projects.list()).find((p) => pathKey(p.path) === pathKey(a.projectPath))
+    if (a.id === 'start-session') {
+      setPage(null)
+      await onQuickPrompt(a.projectPath, a.text)
+      return
+    }
+    if (!project) return
+    live.current.setActive(null)
+    setPage(project)
+    roamGoTo(a.panel)
+  }, [onQuickPrompt])
+
   return (
     <div className="hud">
       <div className="hud-grid" aria-hidden />
@@ -209,6 +233,7 @@ export function App(): React.JSX.Element {
           }}
         />
       )}
+      {signedIn && <RoamLayer onAction={(a) => void onMascotAction(a)} />}
     </div>
   )
 }

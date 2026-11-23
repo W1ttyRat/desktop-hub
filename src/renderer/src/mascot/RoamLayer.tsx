@@ -1,0 +1,223 @@
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { ASK_TIMEOUT, REMARK_CHANCE, reactTo, type AskAction, type AskQuestion } from '@shared/ask'
+import type { Pose } from '@shared/pose'
+import { CHAR_SIZE, Roamer, perchesFrom, type Perch, type Surface } from '@shared/roam'
+import { mascotController } from './MascotController'
+import { mascotDirector } from './director'
+import { CanvasMascot } from './CanvasMascot'
+import { personaSpeaker } from './useMascotHost'
+import { askGate } from './roamSettings'
+import { onRoamGoTo, onWatch } from './watchBus'
+
+const FPS = 30
+const MEASURE_MS = 400
+/** Gaze is only used while the pointer moved recently. */
+const CURSOR_FRESH_MS = 8000
+/** Page changes make it walk over at most this often. */
+const PAGE_GAP_MS = 4000
+
+function measure(): { perches: Perch[]; vp: { w: number; h: number } } {
+  const vp = { w: window.innerWidth, h: window.innerHeight }
+  const surfaces: Surface[] = []
+  const add = (id: string, kind: Surface['kind'], el: Element): void => {
+    const r = el.getBoundingClientRect()
+    if (r.width > 0 && r.height > 0) surfaces.push({ id, kind, rect: { x: r.x, y: r.y, w: r.width, h: r.height } })
+  }
+  const title = document.querySelector('.titlebar')
+  if (title) add('titlebar', 'bar', title)
+  const tabs = document.querySelector('.tabs')
+  if (tabs) add('tabs', 'bar', tabs)
+  document.querySelectorAll('[data-panel]').forEach((el) => add(el.getAttribute('data-panel') ?? 'panel', 'panel', el))
+  document.querySelectorAll('.hud-body > section.panel').forEach((el, i) => add(`panel-${i}`, 'panel', el))
+  return { perches: perchesFrom(surfaces, vp), vp }
+}
+
+/**
+ * Phase 27: the mascot as a character that lives on top of the HUD. The layer is click-through; only the character
+ * (while it stands still) and an open question take the pointer. Position is written straight to the DOM at a capped
+ * frame rate; React renders only for bubbles and questions. Everything stays in memory.
+ */
+export function RoamLayer({ onAction }: { onAction: (a: AskAction) => void }): React.JSX.Element {
+  const box = useRef<HTMLDivElement>(null)
+  const [ask, setAsk] = useState<AskQuestion | null>(null)
+  const [side, setSide] = useState<'l' | 'r'>('r')
+  const [settled, setSettled] = useState(true)
+  const line = useSyncExternalStore(personaSpeaker.subscribe, personaSpeaker.getLine)
+  const askTimer = useRef<number | null>(null)
+  const closeAsk = useRef<(accepted: boolean) => void>(() => undefined)
+
+  closeAsk.current = (accepted: boolean): void => {
+    if (askTimer.current) window.clearTimeout(askTimer.current)
+    askTimer.current = null
+    setAsk((q) => {
+      if (q) askGate.closed(accepted)
+      return null
+    })
+  }
+
+  useEffect(() => {
+    const roamer = new Roamer({ x: 0, y: 0 })
+    let { perches, vp } = measure()
+    roamer.placeAt(Math.max(40, vp.w - 140), vp.h - 6, 'floor')
+    let cursor: { x: number; y: number; at: number } | null = null
+    let lastPage = -Infinity
+    let wasOn = true
+    let lastSettled = true
+    let lastSide: 'l' | 'r' = 'r'
+    let last = performance.now()
+    let raf = 0
+
+    roamer.onBegin = (): void => {
+      if (askGate.level === 'quiet' || Math.random() >= REMARK_CHANCE[askGate.level]) return
+      mascotDirector.remark('remark')
+    }
+
+    const remeasure = (): void => {
+      if (document.hidden) return
+      const m = measure()
+      perches = m.perches
+      vp = m.vp
+    }
+    const onPointer = (e: PointerEvent): void => {
+      cursor = { x: e.clientX, y: e.clientY, at: performance.now() }
+    }
+    const goto = (targets: string[] | undefined, pose: Pose, hold: number): boolean => {
+      for (const id of targets ?? []) if (roamer.goTo(perches, id, pose, hold)) return true
+      return false
+    }
+
+    const offWatch = onWatch((ev) => {
+      if (!mascotDirector.toggles.roam) return
+      const r = reactTo(ev)
+      if (!r) return
+      const now = performance.now()
+      if (ev.type === 'page') {
+        if (now - lastPage < PAGE_GAP_MS) return
+        lastPage = now
+      }
+      // A new page needs a moment to lay out before its panels can be measured.
+      window.setTimeout(
+        () => {
+          remeasure()
+          if (!goto(r.targets, r.pose ?? 'think', 3.5) && r.pose) roamer.react(r.pose, 1.5)
+        },
+        ev.type === 'page' ? 350 : 0
+      )
+      if (askGate.level === 'quiet') return
+      if (r.line) mascotDirector.remark(r.line)
+      if (r.ask && askGate.allow(r.ask.key)) {
+        setAsk(r.ask)
+        if (askTimer.current) window.clearTimeout(askTimer.current)
+        askTimer.current = window.setTimeout(() => closeAsk.current(false), ASK_TIMEOUT)
+      }
+    })
+    const offGoto = onRoamGoTo((panel) => {
+      window.setTimeout(() => {
+        remeasure()
+        roamer.goTo(perches, panel, 'wave', 4)
+      }, 600)
+    })
+    const offSession = window.hub.sessions.onEvent((e) => {
+      if (e.kind !== 'result' || !mascotDirector.toggles.roam) return
+      const r = reactTo({ type: 'session', phase: e.isError ? 'error' : 'done' })
+      if (r?.pose) roamer.react(r.pose, 1.6)
+    })
+
+    const loop = (now: number): void => {
+      raf = requestAnimationFrame(loop)
+      if (document.hidden || now - last < 1000 / FPS - 2) return
+      const dt = (now - last) / 1000
+      last = now
+      const el = box.current
+      if (!el) return
+      if (!mascotDirector.toggles.roam) {
+        if (wasOn) {
+          el.style.display = 'none'
+          mascotController.dispatch({ type: 'pose', pose: 'stand', facing: 1 })
+          wasOn = false
+        }
+        return
+      }
+      if (!wasOn) {
+        el.style.display = ''
+        wasOn = true
+      }
+      const s = mascotController.getInputs()
+      const fresh = cursor && now - cursor.at < CURSOR_FRESH_MS ? cursor : null
+      roamer.tick(dt, {
+        perches,
+        viewport: vp,
+        cursor: fresh,
+        state: s.state,
+        busy: s.state === 'thinking' || s.state === 'worried' || s.state === 'talking'
+      })
+      el.style.transform = `translate(${Math.round(roamer.x - CHAR_SIZE / 2)}px, ${Math.round(roamer.y - CHAR_SIZE)}px)`
+      mascotController.dispatch({ type: 'pose', pose: roamer.pose, facing: roamer.facing })
+      const st = !roamer.moving
+      if (st !== lastSettled) {
+        lastSettled = st
+        setSettled(st)
+      }
+      const sd = roamer.x > vp.w - 260 ? 'l' : 'r'
+      if (sd !== lastSide) {
+        lastSide = sd
+        setSide(sd)
+      }
+    }
+    raf = requestAnimationFrame(loop)
+    const timer = window.setInterval(remeasure, MEASURE_MS)
+    window.addEventListener('pointermove', onPointer, { passive: true })
+    window.addEventListener('resize', remeasure)
+    return () => {
+      cancelAnimationFrame(raf)
+      window.clearInterval(timer)
+      window.removeEventListener('pointermove', onPointer)
+      window.removeEventListener('resize', remeasure)
+      offWatch()
+      offGoto()
+      offSession()
+      if (askTimer.current) window.clearTimeout(askTimer.current)
+    }
+  }, [])
+
+  const act = (a: AskAction): void => {
+    closeAsk.current(a.id !== 'dismiss')
+    if (a.id !== 'dismiss') onAction(a)
+  }
+
+  return (
+    <div className="roam-layer" data-testid="roam-layer">
+      <div className="roam-char" ref={box} style={{ width: CHAR_SIZE, height: CHAR_SIZE }}>
+        <CanvasMascot size={CHAR_SIZE} fps={FPS} pet />
+        {settled && (
+          <button
+            type="button"
+            className="roam-hit"
+            tabIndex={-1}
+            aria-label="Poke the mascot"
+            data-testid="roam-hit"
+            onClick={() => mascotDirector.poke()}
+          />
+        )}
+        {(ask || line) && (
+          <div className={`roam-bubble ${side}`}>
+            {ask ? (
+              <div className="roam-ask" role="dialog" aria-label="Mascot question" data-testid="roam-ask">
+                <span>{ask.text}</span>
+                <span className="roam-ask-buttons">
+                  {ask.buttons.map((b) => (
+                    <button key={b.label} className={`btn small${b.action.id === 'dismiss' ? '' : ' primary'}`} onClick={() => act(b.action)}>
+                      {b.label}
+                    </button>
+                  ))}
+                </span>
+              </div>
+            ) : (
+              <span className="speech-bubble roam-line">{line?.text}</span>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

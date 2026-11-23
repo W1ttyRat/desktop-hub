@@ -19,7 +19,8 @@ export function loadToggles(): MascotToggles {
       petHover: raw.petHover ?? defaultToggles.petHover,
       petClick: raw.petClick ?? defaultToggles.petClick,
       petWake: raw.petWake ?? defaultToggles.petWake,
-      praise: raw.praise ?? defaultToggles.praise
+      praise: raw.praise ?? defaultToggles.praise,
+      roam: raw.roam ?? defaultToggles.roam
     }
   } catch {
     return { ...defaultToggles }
@@ -28,6 +29,7 @@ export function loadToggles(): MascotToggles {
 
 export function saveToggle(k: keyof MascotToggles, v: boolean): void {
   mascotDirector.setToggle(k, v)
+  if (k === 'roam') window.hub.pet.setRoam(v)
   try {
     localStorage.setItem(KEY, JSON.stringify(mascotDirector.toggles))
   } catch {
@@ -108,6 +110,7 @@ export function useMascotHost(): void {
     const saved = loadToggles()
     for (const k of Object.keys(saved) as (keyof MascotToggles)[]) mascotDirector.setToggle(k, saved[k])
     mascotDirector.setLevel(loadLevel())
+    window.hub.pet.setRoam(saved.roam)
     mascotDirector.setBreakMode(loadBreakMode())
     personaSpeaker.configure(loadPersonaSettings())
     if (!navigator.onLine) mascotDirector.onSystem({ type: 'online', value: false })

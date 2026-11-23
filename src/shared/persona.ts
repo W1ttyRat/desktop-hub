@@ -15,7 +15,10 @@ export const PERSONA_EVENTS = [
   'hover',
   'wake',
   'praise',
-  'break'
+  'break',
+  'todo',
+  'dirty',
+  'remark'
 ] as const
 export type PersonaEvent = (typeof PERSONA_EVENTS)[number]
 
@@ -82,6 +85,9 @@ export const LINE_BANK: Record<PersonaEvent, readonly string[]> = {
     'Break! Walk around. Your chair will still be here.',
     'Roll your shoulders. Yes, now. I am watching.'
   ],
+  todo: ['A new todo. Ambitious.', 'Added to the list. Doing it is a separate step.', 'Noted. I will pretend it is urgent.'],
+  dirty: ['Lots of uncommitted changes over here.', 'That working tree is looking busy.', 'Unsaved work in git. Just saying.'],
+  remark: ['Nice view from up here.', 'Just patrolling.', 'All quiet on the panel front.', 'I live here now. Hope that is fine.'],
   sleepy: ['I am just resting my eyes.', 'Wake me when something breaks.', 'Zzz. Pretend you did not see that.']
 }
 

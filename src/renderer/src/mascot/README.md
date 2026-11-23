@@ -21,3 +21,5 @@ Rive (phase 9): `Mascot.tsx` picks `CanvasMascot` or `RiveMascot` (`riveAsset.ts
 `RiveMascot` needs `resources/mascot.riv` with state machine `Wisp` and a bound view model with properties `state`, `emotion` (numbers = index in
 `MASCOT_STATES`/`MASCOT_EMOTIONS`), `isTalking` (bool), `lookX`, `lookY`, `visemeIndex` (numbers), `blink`, `poke` (triggers).
 Without the file it falls back to the canvas renderer.
+
+Roaming (phase 27): `RoamLayer.tsx` is a click-through overlay where the character walks/jumps between panel edges (`shared/roam.ts`), reacts to `watchBus` events and asks buttoned questions (`shared/ask.ts`, throttled by `askGate`). Poses are `shared/pose.ts` transforms applied in `CanvasMascot`. Details in docs/DECISIONS.md "Phase 27".

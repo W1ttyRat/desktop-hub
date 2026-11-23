@@ -111,6 +111,18 @@ const api: HubApi = {
       const listener = (): void => cb()
       ipcRenderer.on(IPC.petClicked, listener)
       return () => ipcRenderer.removeListener(IPC.petClicked, listener)
+    },
+    setRoam: (on) => ipcRenderer.send(IPC.petRoamFlag, on),
+    onRoam: (cb) => {
+      const listener = (_e: Electron.IpcRendererEvent, on: boolean): void => cb(on)
+      ipcRenderer.on(IPC.petRoam, listener)
+      return () => ipcRenderer.removeListener(IPC.petRoam, listener)
+    },
+    walk: () => ipcRenderer.send(IPC.petWalk),
+    onWalking: (cb) => {
+      const listener = (_e: Electron.IpcRendererEvent, w: { moving: boolean; dir: 1 | -1 }): void => cb(w)
+      ipcRenderer.on(IPC.petWalking, listener)
+      return () => ipcRenderer.removeListener(IPC.petWalking, listener)
     }
   },
   persona: {

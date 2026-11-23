@@ -5,6 +5,8 @@ import { applyTheme } from './theme/themes'
 import { Mascot } from './mascot/Mascot'
 import { MascotController } from './mascot/MascotController'
 import { isOverMascot } from './mascot/petHit'
+import { initialMascot, type MascotInputs } from '@shared/mascot'
+import type { Facing, Pose } from '@shared/pose'
 
 const SIZE = 200
 /** Same pixels as the pet window; its own controller, fed by the HUD over IPC. */
@@ -16,13 +18,50 @@ function Pet(): React.JSX.Element {
   useEffect(() => {
     const syncTheme = (): void => void window.hub.theme.get().then(applyTheme)
     syncTheme()
-    const offInputs = window.hub.pet.onInputs((i) => petController.set(i))
+    // Phase 27: the HUD's mood is mirrored as is; body pose is the pet's own (wave on arrival, walk while strolling, sleep).
+    let lastIn: MascotInputs = initialMascot
+    let walking = false
+    let facing: Facing = 1
+    let waveUntil = 0
+    let roam = true
+    let waveTimer = 0
+    const render = (): void => {
+      const pose: Pose = walking ? 'walk' : performance.now() < waveUntil ? 'wave' : lastIn.state === 'sleeping' ? 'sleep' : 'stand'
+      petController.set({ ...lastIn, pose, facing })
+    }
+    const offInputs = window.hub.pet.onInputs((i) => {
+      lastIn = i
+      render()
+    })
+    const offRoam = window.hub.pet.onRoam((on) => (roam = on))
+    const offWalking = window.hub.pet.onWalking((w) => {
+      walking = w.moving
+      if (w.moving) facing = w.dir
+      render()
+    })
+    let strollTimer = 0
+    const scheduleStroll = (): void => {
+      strollTimer = window.setTimeout(
+        () => {
+          const calm = lastIn.state === 'idle' || lastIn.state === 'happy'
+          if (roam && calm && !walking && !press && !interactive && document.visibilityState === 'visible') window.hub.pet.walk()
+          scheduleStroll()
+        },
+        7000 + Math.random() * 9000
+      )
+    }
+    scheduleStroll()
     let interactive = false
     let press: { x: number; y: number; dragging: boolean } | null = null
     // Main resets the window to click-through on every show; forget any stale hover/press state too.
     const offShown = window.hub.pet.onShown(() => {
       interactive = false
       press = null
+      walking = false
+      waveUntil = performance.now() + 1800 // arrives with a wave, like it just walked out of the HUD
+      window.clearTimeout(waveTimer)
+      waveTimer = window.setTimeout(render, 1900)
+      render()
       syncTheme()
     })
     const setInteractive = (on: boolean): void => {
@@ -57,6 +96,10 @@ function Pet(): React.JSX.Element {
     window.addEventListener('mouseup', onUp)
     return () => {
       offInputs()
+      offRoam()
+      offWalking()
+      window.clearTimeout(strollTimer)
+      window.clearTimeout(waveTimer)
       offShown()
       window.removeEventListener('mousemove', onMove)
       window.removeEventListener('mousedown', onDown)

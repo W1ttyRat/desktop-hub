@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clampPetPosition, defaultPetPosition } from './petPosition'
+import { clampPetPosition, defaultPetPosition, strollTarget, STROLL_MAX } from './petPosition'
 
 const A = { x: 0, y: 0, width: 1920, height: 1040 }
 const B = { x: 1920, y: 0, width: 1280, height: 720 }
@@ -20,5 +20,25 @@ describe('clampPetPosition', () => {
   })
   it('falls back to the default corner with no displays', () => {
     expect(clampPetPosition({ x: 1, y: 1 }, S, [], A)).toEqual(defaultPetPosition(A, S))
+  })
+})
+
+describe('strollTarget', () => {
+  it('stays on the same height and inside the work area it is on', () => {
+    for (let r1 = 0; r1 < 1; r1 += 0.1) {
+      for (let r2 = 0; r2 < 1; r2 += 0.25) {
+        const t = strollTarget({ x: 2100, y: 400 }, S, [A, B], A, r1, r2)
+        expect(t.y).toBe(400)
+        expect(t.x).toBeGreaterThanOrEqual(B.x)
+        expect(t.x).toBeLessThanOrEqual(B.x + B.width - S)
+        expect(Math.abs(t.x - 2100)).toBeLessThanOrEqual(STROLL_MAX)
+      }
+    }
+  })
+  it('turns around at a wall and always moves', () => {
+    const right = strollTarget({ x: A.width - S, y: 800 }, S, [A], A, 0.9, 0.5)
+    expect(right.x).toBeLessThan(A.width - S)
+    const left = strollTarget({ x: 0, y: 800 }, S, [A], A, 0.1, 0.5)
+    expect(left.x).toBeGreaterThan(0)
   })
 })

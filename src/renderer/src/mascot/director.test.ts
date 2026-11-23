@@ -442,3 +442,16 @@ describe('phase 26 praise + break reminders', () => {
     expect(said).toContain('break')
   })
 })
+
+describe('phase 27 remarks', () => {
+  it('go through the gate and the roam toggle', () => {
+    const said: string[] = []
+    d.speak = (e) => said.push(e)
+    expect(d.remark('remark')).toBe(true)
+    expect(d.remark('remark')).toBe(false) // cooldown
+    d.setToggle('roam', false)
+    time += 10 * 60_000
+    expect(d.remark('remark')).toBe(false)
+    expect(said).toEqual(['remark'])
+  })
+})

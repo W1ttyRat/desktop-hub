@@ -3,6 +3,7 @@ import { NotesTodo } from './NotesTodo'
 import { TerminalScripts } from './TerminalScripts'
 import { SessionList } from './SessionList'
 import { GitPanel } from './GitPanel'
+import { emitWatch } from '../mascot/watchBus'
 import { PanelGrid } from './PanelGrid'
 import type { PanelDef } from '@shared/layout'
 import { displayName, emptyOrg, type SessionOrg } from '@shared/sessionOrg'
@@ -60,7 +61,11 @@ export function ProjectPage({ project, onBack, onOpenSession, onOpenUsage }: Pro
       .catch(() => undefined)
     window.hub.projects
       .gitInfo(project.path)
-      .then((g) => live && setGit(g))
+      .then((g) => {
+        if (!live) return
+        setGit(g)
+        if (g.isRepo) emitWatch({ type: 'git', projectPath: project.path, dirty: g.dirtyCount })
+      })
       .catch(() => live && setGit(null))
     window.hub.sessions
       .list(project.path)

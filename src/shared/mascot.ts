@@ -8,6 +8,8 @@ export type MascotEmotion = (typeof MASCOT_EMOTIONS)[number]
 
 export const VISEME_COUNT = 8
 
+import type { Facing, Pose } from './pose'
+
 /** Independent switches for the four reaction groups of phase 6. */
 export interface MascotToggles {
   /** 6a: Claude activity (thinking, streaming, permission, done, error). */
@@ -26,9 +28,11 @@ export interface MascotToggles {
   petWake: boolean
   /** Phase 26: the praise button / palette entry makes the mascot react. */
   praise: boolean
+  /** Phase 27: the mascot walks around the HUD, notices what you do and may ask questions. */
+  roam: boolean
 }
 
-export const defaultToggles: MascotToggles = { activity: true, interactions: true, idle: true, system: true, petHover: true, petClick: true, petWake: true, praise: true }
+export const defaultToggles: MascotToggles = { activity: true, interactions: true, idle: true, system: true, petHover: true, petClick: true, petWake: true, praise: true, roam: true }
 
 /** Things the OS or app can tell the mascot about (6d). */
 export type MascotSystemEvent = { type: 'notification' } | { type: 'briefing' } | { type: 'online'; value: boolean }
@@ -45,6 +49,9 @@ export interface MascotInputs {
   poke: number
   /** Mouth shape 0..VISEME_COUNT-1; 0 = closed. */
   visemeIndex: number
+  /** Phase 27: body pose and facing (Rive ignores them). */
+  pose: Pose
+  facing: Facing
 }
 
 export type MascotAction =
@@ -55,6 +62,7 @@ export type MascotAction =
   | { type: 'blink' }
   | { type: 'poke' }
   | { type: 'viseme'; index: number }
+  | { type: 'pose'; pose: Pose; facing?: Facing }
 
 export const initialMascot: MascotInputs = {
   state: 'idle',
@@ -64,7 +72,9 @@ export const initialMascot: MascotInputs = {
   lookY: 0,
   blink: 0,
   poke: 0,
-  visemeIndex: 0
+  visemeIndex: 0,
+  pose: 'stand',
+  facing: 1
 }
 
 /** The emotion a state implies when it is set directly. */
@@ -106,6 +116,9 @@ export function reduceMascot(s: MascotInputs, a: MascotAction): MascotInputs {
       return { ...s, blink: s.blink + 1 }
     case 'poke':
       return { ...s, poke: s.poke + 1 }
+    case 'pose':
+      if (s.pose === a.pose && s.facing === (a.facing ?? s.facing)) return s
+      return { ...s, pose: a.pose, facing: a.facing ?? s.facing }
     case 'viseme':
       return { ...s, visemeIndex: Math.round(clamp(a.index, 0, VISEME_COUNT - 1)) }
   }

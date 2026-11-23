@@ -184,6 +184,14 @@ export interface HubApi {
     onCursor(cb: (g: { x: number; y: number; dist: number } | null) => void): () => void
     /** HUD side: the pet was clicked (the HUD is about to come back). */
     onClicked(cb: () => void): () => void
+    /** HUD → pet (phase 27): the "roam" toggle, so the pet only strolls along the desktop edge while it is on. */
+    setRoam(on: boolean): void
+    /** Pet side: receive the roam toggle. */
+    onRoam(cb: (on: boolean) => void): () => void
+    /** Pet side: ask main for a short stroll along the desktop edge. */
+    walk(): void
+    /** Pet side: stroll progress; `dir` is the walking direction. */
+    onWalking(cb: (w: { moving: boolean; dir: 1 | -1 }) => void): () => void
   }
   persona: {
     /** One fresh line from Claude for `event`, or null (failure/timeout/not signed in): use the bank then. */
@@ -404,6 +412,10 @@ export const IPC = {
   petClick: 'pet:click',
   petCursor: 'pet:cursor',
   petClicked: 'pet:clicked',
+  petRoamFlag: 'pet:roam-flag',
+  petRoam: 'pet:roam',
+  petWalk: 'pet:walk',
+  petWalking: 'pet:walking',
   voiceWarm: 'voice:warm',
   voiceListenStart: 'voice:listen-start',
   voiceListenStop: 'voice:listen-stop',

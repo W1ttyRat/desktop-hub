@@ -40,7 +40,10 @@ const SPECS: Record<PersonaEvent, ReactionSpec> = {
   hover: { cooldown: 25_000, priority: 'normal' },
   wake: { cooldown: 15_000, priority: 'normal' },
   praise: { cooldown: 3000, priority: 'important' },
-  break: { cooldown: 0, priority: 'normal' }
+  break: { cooldown: 0, priority: 'normal' },
+  todo: { cooldown: 20_000, priority: 'normal' },
+  dirty: { cooldown: 120_000, priority: 'normal' },
+  remark: { cooldown: 60_000, priority: 'normal' }
 }
 
 /** Gaze distance (in reach units) below which the cursor counts as "close", and above which it is "away" again. */
@@ -119,6 +122,13 @@ export class MascotDirector {
     this.interactHold = { state: 'happy', until: this.now() + T.happyHold }
     this.speak?.('praise')
     this.apply()
+    return true
+  }
+
+  /** Phase 27: a remark from the roaming layer. Off with the roam toggle; still goes through the central gate. */
+  remark(e: PersonaEvent): boolean {
+    if (!this.toggles.roam || !this.gate.allow(e)) return false
+    this.speak?.(e)
     return true
   }
 

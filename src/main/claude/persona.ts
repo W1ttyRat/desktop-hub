@@ -19,6 +19,9 @@ const SITUATION: Record<PersonaEvent, string> = {
   wake: 'the user came back after a long time away and you just woke up',
   praise: 'the user just complimented you or gave you a treat, and you are pleased',
   break: 'the user has been working for a long time without a pause; gently suggest a short break, a stretch or a glass of water',
+  todo: 'the user just added a todo item to their list',
+  dirty: 'the project the user is looking at has many uncommitted git changes',
+  remark: 'you are wandering around the app window and feel like making a tiny idle remark',
   sleepy: 'nothing has happened for a long while and you are getting sleepy'
 }
 

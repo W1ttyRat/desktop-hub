@@ -6,6 +6,8 @@ import { REACTION_LEVELS, type ReactionLevel } from '@shared/reactions'
 import { BREAK_MODES, type BreakMode } from '@shared/breaks'
 import { loadBreakMode, saveBreakMode, loadLevel, loadPersonaSettings, saveLevel, personaSpeaker, savePersonaSettings, saveToggle } from './useMascotHost'
 import { SpeechBubble } from './SpeechBubble'
+import { CHATTINESS, type Chattiness } from '@shared/ask'
+import { askGate, saveChattiness } from './roamSettings'
 
 const TOGGLES: [keyof MascotToggles, string][] = [
   ['activity', '6a Claude activity'],
@@ -15,7 +17,8 @@ const TOGGLES: [keyof MascotToggles, string][] = [
   ['petHover', 'pet: hover'],
   ['petClick', 'pet: click'],
   ['petWake', 'pet: wake-up'],
-  ['praise', 'praise']
+  ['praise', 'praise'],
+  ['roam', 'roams the HUD']
 ]
 import { mascotController, useMascotInputs } from './MascotController'
 import { Mascot, loadMascotRenderer, saveMascotRenderer, type MascotRenderer } from './Mascot'
@@ -29,6 +32,7 @@ export function MascotDebugPanel(): React.JSX.Element {
   const [level, setLevel] = useState<ReactionLevel>(loadLevel)
   const [breakMode, setBreakMode] = useState<BreakMode>(loadBreakMode)
   const [snoozed, setSnoozed] = useState(() => mascotDirector.breaksSnoozed)
+  const [chat, setChat] = useState<Chattiness>(askGate.level)
   const [toggles, setToggles] = useState(() => ({ ...mascotDirector.toggles }))
   return (
     <section className="panel mascot-panel">
@@ -110,6 +114,22 @@ export function MascotDebugPanel(): React.JSX.Element {
               >
                 {REACTION_LEVELS.map((l) => (
                   <option key={l}>{l}</option>
+                ))}
+              </select>
+            </label>
+            <label className="dim">
+              chattiness{' '}
+              <select
+                data-testid="chattiness"
+                value={chat}
+                onChange={(e) => {
+                  const c = e.target.value as Chattiness
+                  saveChattiness(c)
+                  setChat(c)
+                }}
+              >
+                {CHATTINESS.map((c) => (
+                  <option key={c}>{c}</option>
                 ))}
               </select>
             </label>

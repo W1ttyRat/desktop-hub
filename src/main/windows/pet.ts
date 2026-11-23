@@ -4,7 +4,7 @@ import { IPC } from '@shared/ipc'
 import type { MascotInputs } from '@shared/mascot'
 import { settings } from '../store/settings'
 import { gazeFromCursor, quantizeGaze, sameGaze, type Gaze } from '@shared/gaze'
-import { clampPetPosition, defaultPetPosition } from './petPosition'
+import { clampPetPosition, defaultPetPosition, strollTarget } from './petPosition'
 
 /** Cursor poll period (ms): ~20 Hz, only while the pet is visible. */
 const GAZE_POLL_MS = 50
@@ -64,6 +64,46 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
     toHud(null)
   }
 
+  // Phase 27: a short stroll along the desktop edge, only while the roam toggle (sent by the HUD) is on.
+  let roam = true
+  let walk: ReturnType<typeof setInterval> | null = null
+  const toPet = (ch: string, payload: unknown): void => {
+    if (win && !win.isDestroyed()) win.webContents.send(ch, payload)
+  }
+  const stopWalk = (): void => {
+    if (!walk) return
+    clearInterval(walk)
+    walk = null
+    toPet(IPC.petWalking, { moving: false, dir: 1 })
+  }
+  const startWalk = (): void => {
+    if (!win || win.isDestroyed() || !win.isVisible() || drag || walk || !roam) return
+    const [x, y] = win.getPosition()
+    const target = strollTarget({ x, y }, PET_SIZE, screen.getAllDisplays().map((d) => d.workArea), primaryArea(), Math.random(), Math.random())
+    const dir: 1 | -1 = target.x >= x ? 1 : -1
+    const STEP = 2
+    toPet(IPC.petWalking, { moving: true, dir })
+    walk = setInterval(() => {
+      if (!win || win.isDestroyed() || !win.isVisible() || drag) return stopWalk()
+      const [cx, cy] = win.getPosition()
+      const left = target.x - cx
+      if (Math.abs(left) <= STEP) {
+        win.setBounds({ x: target.x, y: cy, width: PET_SIZE, height: PET_SIZE })
+        return stopWalk()
+      }
+      win.setBounds({ x: cx + Math.sign(left) * STEP, y: cy, width: PET_SIZE, height: PET_SIZE })
+    }, 33)
+  }
+  ipcMain.on(IPC.petRoamFlag, (e, on: unknown) => {
+    if (e.sender !== getHud()?.webContents) return
+    roam = on === true
+    if (!roam) stopWalk()
+    toPet(IPC.petRoam, roam)
+  })
+  ipcMain.on(IPC.petWalk, (e) => {
+    if (own(e)) startWalk()
+  })
+
   const own = (e: Electron.IpcMainEvent): boolean => win !== null && e.sender === win.webContents
   const place = (pos: { x: number; y: number }): void => {
     // setBounds with an explicit size: setPosition alone can resize the window when crossing DPI boundaries.
@@ -83,6 +123,7 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
   })
   ipcMain.on(IPC.petDragStart, (e) => {
     if (!own(e) || !win) return
+    stopWalk()
     const [x, y] = win.getPosition()
     drag = { cursor: screen.getCursorScreenPoint(), origin: { x, y } }
   })
@@ -143,6 +184,7 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
     w.webContents.on('will-navigate', (e) => e.preventDefault())
     w.webContents.on('did-finish-load', () => {
       if (lastInputs) w.webContents.send(IPC.petInputs, lastInputs)
+      w.webContents.send(IPC.petRoam, roam)
     })
     w.on('closed', () => {
       if (win === w) win = null
@@ -159,6 +201,7 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
   return {
     show() {
       const w = ensure()
+      stopWalk()
       place(currentPosition())
       w.setIgnoreMouseEvents(true, { forward: true })
       w.showInactive()
@@ -167,11 +210,13 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
     },
     hide() {
       drag = null
+      stopWalk()
       stopPolling()
       if (win && !win.isDestroyed()) win.hide()
     },
     destroy() {
       stopPolling()
+      stopWalk()
       if (win && !win.isDestroyed()) win.destroy()
       win = null
     }

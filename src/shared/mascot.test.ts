@@ -36,3 +36,13 @@ describe('reduceMascot', () => {
     expect(reduceMascot(sad, { type: 'setState', state: 'sleeping' }).emotion).toBe('sad')
   })
 })
+
+describe('pose', () => {
+  it('sets pose and facing, keeps facing when omitted, and is a no-op when unchanged', () => {
+    const a = reduceMascot(initialMascot, { type: 'pose', pose: 'walk', facing: -1 })
+    expect(a).toMatchObject({ pose: 'walk', facing: -1 })
+    const b = reduceMascot(a, { type: 'pose', pose: 'sit' })
+    expect(b).toMatchObject({ pose: 'sit', facing: -1 })
+    expect(reduceMascot(b, { type: 'pose', pose: 'sit' })).toBe(b)
+  })
+})

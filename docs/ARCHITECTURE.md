@@ -56,3 +56,8 @@ CSS custom properties on `:root[data-theme=…]`: `--bg`, `--bg-panel`, `--prima
 ## Security
 contextIsolation + sandbox, nodeIntegration off, strict CSP, sanitized Markdown with raw HTML off,
 `shell.openExternal` only for checked `http(s)` URLs.
+
+## Roaming mascot (phase 27)
+`shared/roam.ts` (perches, behavior weights, `Roamer` walker), `shared/pose.ts` (pose to canvas transform), `shared/ask.ts` (watch events to reaction, `AskGate`).
+Renderer: `mascot/RoamLayer.tsx` (overlay, measures the DOM, drives `Roamer`, dispatches `pose`/`facing` to the shared controller), `watchBus.ts` (in-memory events from App/ProjectPage/NotesTodo), `roamSettings.ts` (chattiness + `askGate`).
+Pet: the HUD forwards the `roam` toggle (`pet:roam-flag` to `pet:roam`); the pet asks for strolls (`pet:walk`), main moves the window and reports `pet:walking`.

@@ -1,7 +1,8 @@
 # Status
 Mascot restyled as "Shard", a faceted netrunner girl with a glitch effect (see DECISIONS, post phase 18; brief in docs/mascot-style.md).
 
-**Next up:** phase 27 (`docs/phases/phase-27-living-mascot.md`, living mascot), then 28 (phone notifications). Start each in a new session.
+**Next up:** phase 28 (`docs/phases/phase-28-phone-notifications.md`). Start it in a new session.
+Open from phase 27 (1): nothing was run live (code + Vitest + typecheck + build only). By hand in the dev app: watch the mascot walk/jump between panels and not block clicks; open a project page (it walks over), add a todo (question with buttons), open a dirty repo; chattiness quiet/normal/chatty; minimize: the pet waves and strolls, restore; measure CPU idle and roaming in Task Manager (frame cap 30 fps).
 Open from phase 26 (1): nothing was run live (code + Vitest + typecheck + build only). By hand in the dev app: run a saved command then type in its terminal; stop a reply ("Stopped"); open the browser tab (palette → Open browser), try back/forward/reload and `file:///x`; press Praise; use "remind me now"; dev-only Claude tags visible, gone in a build.
 Open from phase 25 (1): edit the project-page layout by eye once (verified live on Home Dashboard; project page only checked that it renders).
 Open from phase 24 (1): not run live — look at the pet by hand on both monitors (eyes follow, hover/click/wake lines), and check Task Manager CPU with the pet idle.
@@ -110,3 +111,6 @@ Decided (phase 4): mode (a) isolates `CLAUDE_CONFIG_DIR` in the public build onl
 
 ## Phase 26 — Fixes, clarity, browser tab, small mascot touches
 - [x] saved command runs in a `-NoExit` shell with a hidden done-marker, pane stays typeable; interrupt shows "Stopped" (`classifyResult`); "what is this" lines on Routines / Attention / Usage / Notifications / PC notifications; `usesClaude` registry + dev-only colored labels, audit in DECISIONS (routines + report use no Claude); in-app browser tab (`WebContentsView`, http(s) only, palette "Open browser", optional setting for reply links); Praise button + palette entry + toggle; break reminders (off/normal/often, snooze, debug trigger) (Vitest for markers, result mapping, registry, URLs, break timing, director; typecheck, 315 tests green, electron-vite build). Not run live
+
+## Phase 27 — Living mascot
+- [x] click-through roaming layer with perches from the DOM panels, behavior weights + non-teleporting walker/jumps, 9 poses as canvas transforms, in-memory watcher (page / git dirty / todo / session result), buttoned questions throttled by `AskGate` + quiet/normal/chatty setting + `roam` toggle, remarks through `ReactionGate`, pet arrives waving and strolls the desktop edge (Vitest for roam/pose/ask/stroll/director/reducer, typecheck, 344 tests green, electron-vite build). Not run live; CPU not measured

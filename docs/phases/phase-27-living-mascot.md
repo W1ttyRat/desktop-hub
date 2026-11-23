@@ -23,8 +23,8 @@ It should feel alive. (Source: user notes, 2026-11-23. Builds on phases 5–9, 2
 `src/shared/` (mascot state sync), `docs/mascot-style.md`, `docs/ARCHITECTURE.md`
 
 ## Done check
-- [ ] Mascot walks across the HUD, avoids blocking clicks, sits on panels
-- [ ] Reacts to the opened page / running session / dirty git with a visible move + line
-- [ ] Question prompts with buttons work and are throttled
-- [ ] Minimize → continues as the pet with the same mood; restore → returns
-- [ ] CPU stays low (measure idle and roaming); Vitest for behavior selection + gate; typecheck
+- [x] (code + tests; live look open) Mascot walks across the HUD, avoids blocking clicks, sits on panels
+- [x] (code + tests; live look open) Reacts to the opened page / running session / dirty git with a visible move + line
+- [x] (code + tests; live look open) Question prompts with buttons work and are throttled
+- [x] (code; live look open) Minimize → continues as the pet with the same mood; restore → returns
+- [ ] CPU measured idle and roaming (NOT done); Vitest for behavior selection + gate; typecheck
