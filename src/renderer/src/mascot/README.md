@@ -1,12 +1,13 @@
 # mascot
 
-Original holographic mascot: an anime/manga-styled girl (`drawAnimeGirl.ts`; the Rive file still holds the older "Wisp" art). Code-drawn; no assets.
+Original holographic mascot "Shard": a faceted netrunner girl built from flat two-tone polygon shards (`drawShardGirl.ts`, style brief in `docs/mascot-style.md`; the Rive file still holds the older "Wisp" art). Code-drawn; no assets.
 
 - `src/shared/mascot.ts` — input types (Rive-compatible: state, emotion, isTalking, lookX/lookY, blink/poke counters,
   visemeIndex) and the pure `reduceMascot` reducer (tested).
 - `MascotController.ts` — holds inputs, `dispatch(action)`, `subscribe`; `useMascotInputs` hook. Later phases feed it
   from the session bus; a future `RiveMascot` reads the same inputs.
-- `CanvasMascot.tsx` — rAF canvas renderer (`drawAnimeGirl`), mouse look + click poke, reads colors from theme tokens.
+- `CanvasMascot.tsx` — rAF canvas renderer (`drawShardGirl`), mouse look + click poke, reads colors from theme tokens.
+- `glitch.ts` (pure, tested) + `glitchPaint.ts` — RGB-split + sliced-band glitch on poke, mood change and rare idle bursts; offscreen buffers only while active.
 - `HologramLayer.ts` — particles, scanlines, scan sweep, projector rings.
 - `MascotDebugPanel.tsx` — buttons for every state/emotion/trigger (on the HUD home screen).
 

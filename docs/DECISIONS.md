@@ -178,3 +178,9 @@ Short entries, newest at the bottom. Format: date — decision — why.
 ## Home split into subpages + anime mascot (post phase 18)
 - Home is now a left icon rail (`HomeNav.tsx`) with one subpage at a time: Projects (default), Scratch, Quick prompt, Alerts, Routines, Mascot, Settings (link status). Last section is remembered in localStorage (`hub.homeSection`).
 - Canvas mascot redrawn as an original anime/manga-styled girl (`drawAnimeGirl.ts`, theme colours for hair/eyes). The Rive file still holds the old "Wisp" art; the canvas renderer is the default.
+
+## Mascot restyle: "Shard" (post phase 18)
+- Canvas mascot replaced by `drawShardGirl.ts`: flat two-tone polygon shards, swept blade crest with floating fragments, cat-eye liner, cheek glyphs, ear fin. `drawAnimeGirl.ts` removed.
+- Inspired by a faceted cyberpunk-anime look the user shared; only the style vocabulary is used. Face plate, ringed round eyes, zigzag mouth, full mane and pink/mint palette of the references were deliberately not used. Colours stay on theme tokens (no hardcoded pink).
+- Glitch pass (`glitch.ts` pure + tested, `glitchPaint.ts`): fires on poke, state/emotion change, idle every 6-14 s; offscreen buffers are created lazily and used only while active, so the always-on pet costs nothing extra at rest.
+- Pet hit ellipse widened (`petHit.ts`) for the larger crest. `curious` now has its own look (bigger right eye, raised brow, extra tilt).

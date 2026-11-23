@@ -1,5 +1,5 @@
 # Status
-Home split into icon-rail subpages and mascot redrawn as an anime girl (see DECISIONS, post phase 18).
+Mascot restyled as "Shard", a faceted netrunner girl with a glitch effect (see DECISIONS, post phase 18; brief in docs/mascot-style.md).
 
 **Next up:** nothing planned (phases 0-18 done); pick the next goal with the user.
 Open from phase 17 (1): see the briefing toast on screen and click it by hand (toast was logged live; the click → show HUD path is code-only).
