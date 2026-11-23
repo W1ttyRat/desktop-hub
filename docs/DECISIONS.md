@@ -174,3 +174,7 @@ Short entries, newest at the bottom. Format: date — decision — why.
 - Runs in main (`routines/routinesIpc.ts`): checked every 60 s and 5 s after launch. Due = enabled, today's slot passed, `lastRun` before the slot, weekday if weekdays-only. So a PC that was off at 08:00 catches up on next launch; a manual run before the slot does not suppress it. A run always stamps `lastRun` (even on failure) so it cannot loop; overlapping runs are ignored.
 - Window = since `lastRun`, max 7 days, 24 h when never run. git is asked with an ISO `--since` (a bare unix number was misparsed by git). Projects: visible, not missing; scanned 4 at a time; only subjects (max 5/project) and counts are stored in `settings.json` (`routinesLast`).
 - `lastRun` is owned by main; the renderer cannot set it. Toast follows the phase-15 rule (only when the HUD is not focused), click shows the HUD. Mascot: new `MascotSystemEvent` `briefing` -> happy + persona `morning` line, under the existing "system events" toggle.
+
+## Home split into subpages + anime mascot (post phase 18)
+- Home is now a left icon rail (`HomeNav.tsx`) with one subpage at a time: Projects (default), Scratch, Quick prompt, Alerts, Routines, Mascot, Settings (link status). Last section is remembered in localStorage (`hub.homeSection`).
+- Canvas mascot redrawn as an original anime/manga-styled girl (`drawAnimeGirl.ts`, theme colours for hair/eyes). The Rive file still holds the old "Wisp" art; the canvas renderer is the default.

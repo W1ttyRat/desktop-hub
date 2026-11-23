@@ -1,0 +1,101 @@
+export type HomeSection = 'projects' | 'scratch' | 'prompt' | 'alerts' | 'routines' | 'mascot' | 'settings'
+
+const STORAGE_KEY = 'hub.homeSection'
+
+export function loadHomeSection(): HomeSection {
+  try {
+    const v = localStorage.getItem(STORAGE_KEY)
+    return ITEMS.some((i) => i.id === v) ? (v as HomeSection) : 'projects'
+  } catch {
+    return 'projects'
+  }
+}
+
+export function saveHomeSection(s: HomeSection): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, s)
+  } catch {
+    /* ignore */
+  }
+}
+
+/** 24x24 line icons, stroke = currentColor so they follow the theme. */
+const P: Record<HomeSection, React.JSX.Element> = {
+  projects: (
+    <>
+      <rect x="3" y="3" width="7" height="7" rx="1.5" />
+      <rect x="14" y="3" width="7" height="7" rx="1.5" />
+      <rect x="3" y="14" width="7" height="7" rx="1.5" />
+      <rect x="14" y="14" width="7" height="7" rx="1.5" />
+    </>
+  ),
+  scratch: (
+    <>
+      <path d="M4 20h4L19 9l-4-4L4 16z" />
+      <path d="M13.5 6.5l4 4" />
+    </>
+  ),
+  prompt: (
+    <>
+      <path d="M4 5h16v11H9l-5 4z" />
+      <path d="M8 9.5l2.5 2L8 13.5M12.5 13.5H16" />
+    </>
+  ),
+  alerts: (
+    <>
+      <path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15z" />
+      <path d="M10 20.5a2 2 0 004 0" />
+    </>
+  ),
+  routines: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3.5 2" />
+    </>
+  ),
+  mascot: (
+    <>
+      <circle cx="12" cy="11" r="7" />
+      <path d="M8.5 11.5h.01M15.5 11.5h.01M10 14.5q2 1.5 4 0" />
+      <path d="M12 4c-1-2 1.5-3 2.5-1.5" />
+    </>
+  ),
+  settings: (
+    <>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1" />
+    </>
+  )
+}
+
+const ITEMS: { id: HomeSection; label: string }[] = [
+  { id: 'projects', label: 'Projects' },
+  { id: 'scratch', label: 'Scratch' },
+  { id: 'prompt', label: 'Quick prompt' },
+  { id: 'alerts', label: 'Alerts' },
+  { id: 'routines', label: 'Routines' },
+  { id: 'mascot', label: 'Mascot' },
+  { id: 'settings', label: 'Settings' }
+]
+
+/** Vertical icon rail on the left of Home. Labels show on hover/focus (tooltip) and as the page title. */
+export function HomeNav({ active, onSelect }: { active: HomeSection; onSelect: (s: HomeSection) => void }): React.JSX.Element {
+  return (
+    <nav className="home-nav" aria-label="Home sections">
+      {ITEMS.map((i) => (
+        <button
+          key={i.id}
+          className={`home-nav-btn${active === i.id ? ' active' : ''}`}
+          aria-label={i.label}
+          aria-current={active === i.id ? 'page' : undefined}
+          data-label={i.label}
+          onClick={() => onSelect(i.id)}
+        >
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            {P[i.id]}
+          </svg>
+        </button>
+      ))}
+    </nav>
+  )
+}

@@ -6,6 +6,7 @@ import { HotkeySettings } from './HotkeySettings'
 import { NotifySettingsPanel } from './NotifySettingsPanel'
 import { PcNotifyPanel } from './PcNotifyPanel'
 import { RoutinesPanel } from './RoutinesPanel'
+import { HomeNav, loadHomeSection, saveHomeSection, type HomeSection } from './HomeNav'
 import { MascotDebugPanel } from '../mascot/MascotDebugPanel'
 
 interface Props {
@@ -15,10 +16,16 @@ interface Props {
   onOpenSession: (project: { name: string; path: string }, resumeSessionId?: string) => Promise<void>
 }
 
-/** Home: connection status + test, and the project grid. */
+/** Home: an icon rail on the left and one focused subpage on the right (projects first, since that is where prompting starts). */
 export function HudHome({ auth, onResetAuth, onOpenSession, onOpenPage }: Props): React.JSX.Element {
+  const [section, setSection] = useState<HomeSection>(loadHomeSection)
   const [ping, setPing] = useState<PingResult | null>(null)
   const [busy, setBusy] = useState(false)
+
+  const select = (s: HomeSection): void => {
+    saveHomeSection(s)
+    setSection(s)
+  }
 
   const test = async (): Promise<void> => {
     setBusy(true)
@@ -29,44 +36,57 @@ export function HudHome({ auth, onResetAuth, onOpenSession, onOpenPage }: Props)
 
   return (
     <div className="home">
-      <section className="panel">
-        <h1 className="panel-title">Link status</h1>
-        <p>
-          Signed in with: <strong>{auth.mode === 'api-key' ? 'API key' : 'this PC\'s Claude Code login'}</strong>
-        </p>
-        <div className="row">
-          <button className="btn primary" disabled={busy} onClick={() => void test()}>
-            {busy ? 'Pinging Claude…' : 'Test connection'}
-          </button>
-          <button className="btn" onClick={onResetAuth}>
-            Change sign-in
-          </button>
-        </div>
-        {ping && (
-          <p className={ping.ok ? 'ok' : 'error'}>{ping.ok ? `Claude says: ${ping.text}` : `Failed: ${ping.error}`}</p>
+      <HomeNav active={section} onSelect={select} />
+      <div className="home-page">
+        {section === 'projects' && <ProjectGrid onOpenSession={onOpenSession} onOpenPage={onOpenPage} />}
+        {section === 'scratch' && (
+          <section className="panel">
+            <h1 className="panel-title">Scratch list</h1>
+            <NotesTodo path={null} />
+          </section>
         )}
-      </section>
-      <section className="panel">
-        <h1 className="panel-title">Scratch list</h1>
-        <NotesTodo path={null} />
-      </section>
-      <section className="panel">
-        <h1 className="panel-title">Quick prompt hotkey</h1>
-        <p className="dim">Ctrl+K opens the command palette inside the hub.</p>
-        <HotkeySettings />
-      </section>
-      <section className="panel">
-        <h1 className="panel-title">Notifications</h1>
-        <NotifySettingsPanel />
-        <h2 className="panel-title">PC notifications</h2>
-        <PcNotifyPanel />
-      </section>
-      <section className="panel">
-        <h1 className="panel-title">Routines</h1>
-        <RoutinesPanel />
-      </section>
-      <MascotDebugPanel />
-      <ProjectGrid onOpenSession={onOpenSession} onOpenPage={onOpenPage} />
+        {section === 'prompt' && (
+          <section className="panel">
+            <h1 className="panel-title">Quick prompt hotkey</h1>
+            <p className="dim">Ctrl+K opens the command palette inside the hub.</p>
+            <HotkeySettings />
+          </section>
+        )}
+        {section === 'alerts' && (
+          <section className="panel">
+            <h1 className="panel-title">Notifications</h1>
+            <NotifySettingsPanel />
+            <h2 className="panel-title">PC notifications</h2>
+            <PcNotifyPanel />
+          </section>
+        )}
+        {section === 'routines' && (
+          <section className="panel">
+            <h1 className="panel-title">Routines</h1>
+            <RoutinesPanel />
+          </section>
+        )}
+        {section === 'mascot' && <MascotDebugPanel />}
+        {section === 'settings' && (
+          <section className="panel">
+            <h1 className="panel-title">Link status</h1>
+            <p>
+              Signed in with: <strong>{auth.mode === 'api-key' ? 'API key' : 'this PC\'s Claude Code login'}</strong>
+            </p>
+            <div className="row">
+              <button className="btn primary" disabled={busy} onClick={() => void test()}>
+                {busy ? 'Pinging Claude…' : 'Test connection'}
+              </button>
+              <button className="btn" onClick={onResetAuth}>
+                Change sign-in
+              </button>
+            </div>
+            {ping && (
+              <p className={ping.ok ? 'ok' : 'error'}>{ping.ok ? `Claude says: ${ping.text}` : `Failed: ${ping.error}`}</p>
+            )}
+          </section>
+        )}
+      </div>
     </div>
   )
 }

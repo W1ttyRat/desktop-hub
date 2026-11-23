@@ -1,4 +1,5 @@
 # Status
+Home split into icon-rail subpages and mascot redrawn as an anime girl (see DECISIONS, post phase 18).
 
 **Next up:** nothing planned (phases 0-18 done); pick the next goal with the user.
 Open from phase 17 (1): see the briefing toast on screen and click it by hand (toast was logged live; the click → show HUD path is code-only).

@@ -1,12 +1,12 @@
 # mascot
 
-Original holographic mascot "Wisp" (droplet spirit, visor eyes, two orbs). Code-drawn; no assets.
+Original holographic mascot: an anime/manga-styled girl (`drawAnimeGirl.ts`; the Rive file still holds the older "Wisp" art). Code-drawn; no assets.
 
 - `src/shared/mascot.ts` — input types (Rive-compatible: state, emotion, isTalking, lookX/lookY, blink/poke counters,
   visemeIndex) and the pure `reduceMascot` reducer (tested).
 - `MascotController.ts` — holds inputs, `dispatch(action)`, `subscribe`; `useMascotInputs` hook. Later phases feed it
   from the session bus; a future `RiveMascot` reads the same inputs.
-- `CanvasMascot.tsx` — rAF canvas renderer (`drawWisp`), mouse look + click poke, reads colors from theme tokens.
+- `CanvasMascot.tsx` — rAF canvas renderer (`drawAnimeGirl`), mouse look + click poke, reads colors from theme tokens.
 - `HologramLayer.ts` — particles, scanlines, scan sweep, projector rings.
 - `MascotDebugPanel.tsx` — buttons for every state/emotion/trigger (on the HUD home screen).
 
