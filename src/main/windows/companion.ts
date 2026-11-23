@@ -1,0 +1,476 @@
+import { powerMonitor, screen, type BrowserWindow } from 'electron'
+import { DEFAULT_COMPANION, fullscreenOnTop, sanitizeCompanion, shouldDance, shouldNap, toWinRects, type CompanionSettings } from '@shared/desktop'
+import { PerchRider, canPerchOn, freeSpans, pickPerch, type Area, type Perch, type WinRect } from '@shared/perch'
+import { releaseVelocity, startBody, stepToss, type Body, type Sample, type Surface } from '@shared/toss'
+import { PET_WINDOW, MASCOT_HEIGHTS, type MascotScale } from '@shared/rig'
+import { petGeo, specOf } from '@shared/sprites'
+import type { Pose } from '@shared/pose'
+import { sanitizeNotify } from '@shared/tasks'
+import { settings } from '../store/settings'
+import { DesktopHost } from '../desktop/host'
+
+type Mode = 'free' | 'perched' | 'dragging' | 'flying' | 'landing' | 'napping'
+type Pt = { x: number; y: number }
+
+export interface CompanionDeps {
+  win(): BrowserWindow | null
+  scale(): MascotScale
+  /** Tell the pet renderer which pose to force (null = its normal pose) and optionally a facing. */
+  setPose(pose: Pose | null, facing?: 1 | -1 | null): void
+  /** Glitch-jump the window to `pos` (top-left); calls `done` when the pet is visible again. Returns false when it cannot. */
+  zapTo(pos: Pt, done: () => void): boolean
+  /** Is the pet window shown (not hidden by a full-screen app)? */
+  visible(): boolean
+  hideForFullscreen(hide: boolean): void
+  calm(): boolean
+}
+
+const FOLLOW_MS = 30
+const FLY_MS = 16
+const NAP_CHECK_MS = 5000
+const LAND_MS = (specOf('land').frames / specOf('land').fps) * 1000 + 60
+const LAYDOWN_MS = (specOf('laydown').frames / specOf('laydown').fps) * 1000
+
+/**
+ * Phase 34: the pet's own behaviour on the desktop: perch on window edges, dangle / toss / land, nap, dance.
+ * The decisions are pure (`@shared/perch`, `@shared/toss`, `@shared/desktop`); this owns the timers, the window moves
+ * and the PowerShell host. It only reads window rects: no titles or names are stored, logged or sent.
+ */
+export class Companion {
+  private cfg: CompanionSettings = DEFAULT_COMPANION
+  private host: DesktopHost
+  private mode: Mode = 'free'
+  private wins: WinRect[] = []
+  private rider: PerchRider | null = null
+  private playing = false
+  private shown = false
+  private hz = -1
+  private target: Pt | null = null
+  private follow: ReturnType<typeof setInterval> | null = null
+  private fly: ReturnType<typeof setInterval> | null = null
+  private napTimer: ReturnType<typeof setInterval> | null = null
+  private timers: ReturnType<typeof setTimeout>[] = []
+  private samples: Sample[] = []
+  private body: Body | null = null
+  private lastFly = 0
+  private lastMoveAt = 0
+  private napSince = 0
+  private moving = false
+
+  constructor(private d: CompanionDeps) {
+    this.host = new DesktopHost({ onWins: (l) => this.onWins(l), onMedia: (p) => this.onMedia(p) })
+  }
+
+  // ---- settings and lifecycle -------------------------------------------------------------------------------
+
+  setSettings(raw: unknown): void {
+    this.cfg = sanitizeCompanion(raw)
+    if (!this.cfg.perch && this.mode === 'perched') this.dropFromPerch()
+    if (!this.cfg.nap && this.mode === 'napping') this.wake()
+    this.applyRates()
+    this.applyPose()
+  }
+
+  /** Re-evaluate rates and pose after calm / style changed. */
+  refresh(): void {
+    this.applyRates()
+    this.applyPose()
+  }
+
+  onShow(): void {
+    this.shown = true
+    this.applyRates()
+    this.napTimer ??= setInterval(() => this.napCheck(), NAP_CHECK_MS)
+    this.applyPose()
+  }
+
+  onHide(): void {
+    this.shown = false
+    this.stopAll()
+    this.mode = 'free'
+    this.rider = null
+    this.host.stop()
+    this.hz = -1
+    if (this.napTimer) clearInterval(this.napTimer)
+    this.napTimer = null
+  }
+
+  destroy(): void {
+    this.onHide()
+  }
+
+  // ---- window and media events ------------------------------------------------------------------------------
+
+  private areas(): Area[] {
+    return screen.getAllDisplays().map((d) => d.workArea)
+  }
+  private figureH(): number {
+    return MASCOT_HEIGHTS.pet[this.d.scale()]
+  }
+  private geo(facing: 1 | -1 = 1): ReturnType<typeof petGeo> {
+    return petGeo(PET_WINDOW, this.figureH(), facing)
+  }
+
+  private onWins(raw: Array<{ id: number; x: number; y: number; w: number; h: number; max: boolean }>): void {
+    if (!this.shown) return
+    const list = raw.map((r) => {
+      const b = screen.screenToDipRect(null, { x: r.x, y: r.y, width: r.w, height: r.h })
+      return { id: r.id, x: b.x, y: b.y, w: b.width, h: b.height, max: r.max }
+    })
+    this.wins = toWinRects(list)
+    // A full-screen app on top: the pet steps aside until it is gone.
+    const full = fullscreenOnTop(this.wins, screen.getAllDisplays().map((d) => d.bounds))
+    this.d.hideForFullscreen(full)
+    if (this.mode === 'perched' && this.rider) this.ride()
+  }
+
+  private onMedia(p: boolean): void {
+    this.playing = p
+    this.applyPose()
+  }
+
+  private applyRates(): void {
+    const hz = !this.shown ? 0 : this.mode === 'perched' ? (this.moving ? 10 : 4) : 1
+    if (hz !== this.hz) {
+      this.hz = hz
+      this.host.setRate(hz)
+    }
+    this.host.setMedia(this.shown && this.cfg.dance && !this.d.calm())
+  }
+
+  // ---- pose -------------------------------------------------------------------------------------------------
+
+  private dancing(): boolean {
+    return shouldDance(this.cfg, this.playing, this.d.calm())
+  }
+
+  private applyPose(): void {
+    switch (this.mode) {
+      case 'dragging':
+        return this.d.setPose('dangle')
+      case 'flying':
+        return this.d.setPose(this.d.calm() ? null : 'tossed')
+      case 'landing':
+        return this.d.setPose('land')
+      case 'napping':
+        return this.d.setPose(Date.now() - this.napSince >= LAYDOWN_MS ? 'laydown_sleep' : 'laydown')
+      case 'perched':
+        return this.d.setPose(this.dancing() ? 'perch_music' : 'perch')
+      default:
+        return this.d.setPose(this.dancing() ? 'dance' : null)
+    }
+  }
+
+  // ---- window placement ---------------------------------------------------------------------------------------
+
+  private facing(): 1 | -1 {
+    return 1
+  }
+
+  private winPos(): Pt | null {
+    const w = this.d.win()
+    if (!w || w.isDestroyed()) return null
+    const [x, y] = w.getPosition()
+    return { x, y }
+  }
+
+  private place(p: Pt): void {
+    const w = this.d.win()
+    if (w && !w.isDestroyed()) w.setBounds({ x: Math.round(p.x), y: Math.round(p.y), width: PET_WINDOW, height: PET_WINDOW })
+  }
+
+  private feetOf(p: Pt): Pt {
+    const g = this.geo(this.facing())
+    return { x: p.x + g.feet.x, y: p.y + g.feet.y }
+  }
+  private fromFeet(f: Pt): Pt {
+    const g = this.geo(this.facing())
+    return { x: f.x - g.feet.x, y: f.y - g.feet.y }
+  }
+  private fromSeat(s: Pt): Pt {
+    const g = this.geo(this.facing())
+    return { x: s.x - g.seat.x, y: s.y - g.seat.y }
+  }
+
+  private clearTimers(): void {
+    this.timers.forEach(clearTimeout)
+    this.timers = []
+  }
+  private stopFollow(): void {
+    if (this.follow) clearInterval(this.follow)
+    this.follow = null
+  }
+  private stopFly(): void {
+    if (this.fly) clearInterval(this.fly)
+    this.fly = null
+    this.body = null
+  }
+  private stopAll(): void {
+    this.clearTimers()
+    this.stopFollow()
+    this.stopFly()
+  }
+
+  /** Glide the window to `target` (the seat moves at ~4-10 Hz, the pet should not jerk). */
+  private glideTo(target: Pt): void {
+    this.target = target
+    if (this.follow) return
+    this.follow = setInterval(() => {
+      const cur = this.winPos()
+      if (!cur || !this.target || this.mode !== 'perched') return this.stopFollow()
+      const dx = this.target.x - cur.x
+      const dy = this.target.y - cur.y
+      if (Math.abs(dx) < 0.6 && Math.abs(dy) < 0.6) {
+        this.place(this.target)
+        return this.stopFollow()
+      }
+      this.place({ x: cur.x + dx * 0.4, y: cur.y + dy * 0.4 })
+    }, FOLLOW_MS)
+  }
+
+  // ---- perching -----------------------------------------------------------------------------------------------
+
+  private opts(): { figureH: number } {
+    return { figureH: this.figureH() }
+  }
+
+  private ride(): void {
+    if (!this.rider) return
+    const r = this.rider.update(this.wins, this.areas(), this.opts(), Date.now())
+    if (r.kind === 'fall') {
+      this.rider = null
+      if (r.reason === 'maximized') return this.zapAway()
+      return this.dropFromPerch()
+    }
+    const t = this.fromSeat(r.seat)
+    const cur = this.winPos()
+    const moved = !cur || Math.hypot(cur.x - t.x, cur.y - t.y) > 1.5
+    if (moved) this.lastMoveAt = Date.now()
+    const wasMoving = this.moving
+    this.moving = Date.now() - this.lastMoveAt < 1500
+    if (wasMoving !== this.moving) this.applyRates()
+    if (this.mode === 'napping') return
+    this.glideTo(t)
+  }
+
+  private startPerch(p: Perch): void {
+    this.rider = new PerchRider(p)
+    this.mode = 'perched'
+    this.lastMoveAt = Date.now()
+    this.applyRates()
+    this.applyPose()
+    this.ride()
+  }
+
+  /** Called by the pet's periodic stroll request. Returns true when the companion handled it (perched somewhere). */
+  onWalkRequest(): boolean {
+    if (this.mode === 'napping' || this.mode === 'dragging' || this.mode === 'flying' || this.mode === 'landing') return true
+    if (!this.cfg.perch) return false
+    const calm = this.d.calm()
+    if (this.mode === 'perched') {
+      const r = Math.random()
+      if (r < 0.35) {
+        const id = this.rider?.perch.id
+        // another window if there is one, else a new spot along the same edge
+        return this.hopToWindow(id) || this.hopToWindow(undefined, id) || true
+      }
+      if (r < 0.5) {
+        this.dropFromPerch()
+        return true
+      }
+      return true // stays put
+    }
+    if (Math.random() < (calm ? 0.35 : 0.6)) return this.hopToWindow()
+    return false
+  }
+
+  private hopToWindow(avoid?: number, only?: number): boolean {
+    const p = pickPerch(this.wins, this.areas(), this.opts(), Math.random(), Math.random(), avoid, only)
+    if (!p) return false
+    const win = this.wins.find((w) => w.id === p.id)
+    if (!win) return false
+    const target = this.fromSeat({ x: win.x + p.offset, y: win.y })
+    const prev = this.mode
+    this.rider = null
+    this.mode = 'free'
+    this.stopFollow()
+    const ok = this.d.zapTo(target, () => {
+      if (this.mode === 'free' && prev !== 'dragging') this.startPerch(p)
+    })
+    if (!ok) {
+      this.mode = prev
+      return false
+    }
+    this.applyPose()
+    return true
+  }
+
+  private zapAway(): void {
+    // Maximized window: jump to the taskbar (bottom of the work area under the current spot).
+    const cur = this.winPos()
+    const area = this.areaAt(cur ? this.feetOf(cur) : { x: 0, y: 0 })
+    if (!cur || !area) return this.dropFromPerch()
+    const f = this.feetOf(cur)
+    this.mode = 'free'
+    this.stopFollow()
+    const ok = this.d.zapTo(this.fromFeet({ x: f.x, y: area.y + area.height }), () => this.applyPose())
+    if (!ok) this.dropFromPerch()
+    this.applyRates()
+    this.applyPose()
+  }
+
+  private areaAt(p: Pt): Area | null {
+    const as = this.areas()
+    return as.find((a) => p.x >= a.x && p.x <= a.x + a.width) ?? as[0] ?? null
+  }
+
+  private dropFromPerch(): void {
+    this.rider = null
+    const cur = this.winPos()
+    if (!cur) return
+    this.startFlight(this.feetOf(cur), { vx: 0, vy: 0 })
+  }
+
+  // ---- drag, toss, land ---------------------------------------------------------------------------------------
+
+  onDragStart(): void {
+    this.stopAll()
+    this.rider = null
+    this.mode = 'dragging'
+    this.samples = []
+    this.moving = false
+    this.applyRates()
+    this.applyPose()
+  }
+
+  onDragMove(): void {
+    if (this.mode !== 'dragging') return
+    const c = screen.getCursorScreenPoint()
+    this.samples.push({ x: c.x, y: c.y, t: Date.now() })
+    if (this.samples.length > 12) this.samples.shift()
+  }
+
+  /** Release: the pet flies with the measured velocity. */
+  onDragEnd(): void {
+    if (this.mode !== 'dragging') return
+    const cur = this.winPos()
+    if (!cur) return
+    this.startFlight(this.feetOf(cur), releaseVelocity(this.samples))
+  }
+
+  private surfaces(): Surface[] {
+    const out: Surface[] = this.areas().map((a) => ({ y: a.y + a.height, x0: a.x, x1: a.x + a.width }))
+    if (this.cfg.perch) {
+      for (const w of this.wins) {
+        if (!canPerchOn(w, this.areas(), this.opts())) continue
+        for (const [s, e] of freeSpans(w, this.wins)) out.push({ winId: w.id, y: w.y, x0: s, x1: e })
+      }
+    }
+    return out
+  }
+
+  private startFlight(feet: Pt, v: { vx: number; vy: number }): void {
+    this.stopAll()
+    this.mode = 'flying'
+    const calm = this.d.calm()
+    this.body = startBody(feet, v, calm)
+    this.lastFly = Date.now()
+    const as = this.areas()
+    const bounds = {
+      x0: Math.min(...as.map((a) => a.x)),
+      x1: Math.max(...as.map((a) => a.x + a.width)),
+      top: Math.min(...as.map((a) => a.y)) + this.figureH() * 0.9
+    }
+    const surfaces = this.surfaces()
+    this.applyRates()
+    this.applyPose()
+    this.fly = setInterval(() => {
+      if (!this.body) return this.stopFly()
+      const now = Date.now()
+      const dt = Math.min(0.05, (now - this.lastFly) / 1000)
+      this.lastFly = now
+      const r = stepToss(this.body, dt, { bounds, surfaces, calm })
+      this.body = r.body
+      this.place(this.fromFeet({ x: r.body.x, y: r.body.y }))
+      if (r.landed) {
+        const s = r.landed
+        this.stopFly()
+        this.land(s)
+      }
+    }, FLY_MS)
+  }
+
+  private land(s: Surface): void {
+    this.mode = 'landing'
+    this.applyPose()
+    this.timers.push(
+      setTimeout(() => {
+        if (this.mode !== 'landing') return
+        const w = this.winPos()
+        if (w) settings().set('petPosition', { x: Math.round(w.x), y: Math.round(w.y) })
+        const win = s.winId !== undefined ? this.wins.find((x) => x.id === s.winId) : undefined
+        if (win && this.cfg.perch) {
+          const f = this.winPos() ? this.feetOf(this.winPos() as Pt) : null
+          if (f) return this.startPerch({ id: win.id, offset: Math.round(f.x - win.x) })
+        }
+        this.mode = 'free'
+        this.applyRates()
+        this.applyPose()
+      }, LAND_MS)
+    )
+  }
+
+  // ---- nap ----------------------------------------------------------------------------------------------------
+
+  private napCheck(): void {
+    if (!this.shown || !this.d.visible()) return
+    const idle = powerMonitor.getSystemIdleTime()
+    if (this.mode === 'napping') {
+      if (idle < 2 && Date.now() - this.napSince > 2500) this.wake()
+      else if (this.mode === 'napping') this.applyPose() // laydown → laydown_sleep once the clip is over
+      return
+    }
+    if (this.mode !== 'free' && this.mode !== 'perched') return
+    const now = new Date()
+    const quiet = sanitizeNotify(settings().get('notify')).quiet
+    if (!shouldNap(this.cfg, idle, now.getHours() * 60 + now.getMinutes(), quiet)) return
+    this.lieDown()
+  }
+
+  private lieDown(): void {
+    const cur = this.winPos()
+    if (!cur) return
+    if (this.mode === 'perched' && this.rider) {
+      // lie along the window edge: the feet line sits on the edge where the seat was
+      const seat = { x: cur.x + this.geo().seat.x, y: cur.y + this.geo().seat.y }
+      this.stopFollow()
+      this.place(this.fromFeet(seat))
+    }
+    this.mode = 'napping'
+    this.napSince = Date.now()
+    this.applyPose()
+  }
+
+  private wake(): void {
+    if (this.mode !== 'napping') return
+    const perch = this.rider
+    this.mode = 'free'
+    this.applyPose()
+    if (perch) {
+      this.mode = 'perched'
+      this.ride()
+    } else this.applyRates()
+    this.applyPose()
+  }
+
+  /** A click on the pet while she sleeps wakes her without restoring anything else. */
+  wakeIfNapping(): boolean {
+    if (this.mode !== 'napping') return false
+    this.wake()
+    return true
+  }
+
+  isBusy(): boolean {
+    return this.mode !== 'free' && this.mode !== 'perched'
+  }
+}

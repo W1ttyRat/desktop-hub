@@ -1,5 +1,6 @@
 import { AskGate, isChattiness, type Chattiness } from '@shared/ask'
 import { isMoveStyle, type MoveStyle } from '@shared/zap'
+import { DEFAULT_COMPANION, sanitizeCompanion, type CompanionSettings } from '@shared/desktop'
 
 const KEY = 'mascot.chattiness'
 
@@ -77,4 +78,39 @@ export function saveCalm(c: boolean): void {
   pushMove()
 }
 
-export const syncMoveToPet = pushMove
+// Phase 34: perch on windows / nap when away / dance to music. Main owns the behaviour; this is the saved choice.
+const COMPANION_KEY = 'mascot.companion'
+
+function loadCompanion(): CompanionSettings {
+  try {
+    const raw = localStorage.getItem(COMPANION_KEY)
+    return raw ? sanitizeCompanion(JSON.parse(raw)) : DEFAULT_COMPANION
+  } catch {
+    return DEFAULT_COMPANION
+  }
+}
+
+export const companionSettings: CompanionSettings = loadCompanion()
+
+function pushCompanion(): void {
+  try {
+    window.hub?.pet.setCompanion({ ...companionSettings })
+  } catch {
+    /* pet window not up yet; sent again on startup */
+  }
+}
+
+export function saveCompanion(patch: Partial<CompanionSettings>): void {
+  Object.assign(companionSettings, sanitizeCompanion({ ...companionSettings, ...patch }))
+  try {
+    localStorage.setItem(COMPANION_KEY, JSON.stringify(companionSettings))
+  } catch {
+    /* applies for this run only */
+  }
+  pushCompanion()
+}
+
+export const syncMoveToPet = (): void => {
+  pushMove()
+  pushCompanion()
+}

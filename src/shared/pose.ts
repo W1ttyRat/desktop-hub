@@ -1,6 +1,9 @@
 /** Body poses of the roaming mascot (phase 27) and the canvas transform each one implies. Pure and tested. */
 
-export const POSES = ['stand', 'walk', 'run', 'sit', 'sleep', 'wave', 'think', 'surprised', 'stretch'] as const
+export const POSES = ['stand', 'walk', 'run', 'sit', 'sleep', 'wave', 'think', 'surprised', 'stretch',
+  // phase 34: pet-only poses; each is also the name of its sprite clip
+  'perch', 'perch_music', 'dangle', 'tossed', 'land', 'laydown', 'laydown_sleep', 'dance', 'arrive', 'leave'
+] as const
 export type Pose = (typeof POSES)[number]
 
 export type Facing = 1 | -1
@@ -39,6 +42,21 @@ export function poseTransform(pose: Pose, t: number): PoseTransform {
       const k = (Math.sin(t * 2.2) + 1) / 2
       return { dx: 0, dy: 0, rot: 0, sx: 1 - 0.06 * k, sy: 1 + 0.1 * k }
     }
+    case 'dangle':
+      return { dx: 0, dy: 0, rot: Math.sin(t * 6) * 0.08, sx: 1, sy: 1 }
+    case 'tossed':
+      return { dx: 0, dy: 0, rot: t * 9, sx: 1, sy: 1 }
+    case 'dance':
+      return { dx: Math.sin(t * 5) * 0.02, dy: -Math.abs(Math.sin(t * 5)) * 0.03, rot: Math.sin(t * 5) * 0.06, sx: 1, sy: 1 }
+    case 'perch_music':
+      return { dx: 0, dy: 0, rot: Math.sin(t * 3.2) * 0.05, sx: 1, sy: 1 }
+    case 'laydown':
+    case 'laydown_sleep':
+      return { dx: 0, dy: 0.06, rot: Math.PI / 2, sx: 0.7, sy: 0.7 }
+    case 'perch':
+    case 'land':
+    case 'arrive':
+    case 'leave':
     case 'stand':
       return { dx: 0, dy: 0, rot: 0, sx: 1, sy: 1 }
   }

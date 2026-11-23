@@ -28,6 +28,9 @@ export const PET_WINDOW = MASCOT_HEIGHTS.pet.large
 /** Fraction of the canvas height where the soles are, so the canvas bottom edge is just below the feet. */
 export const GROUND = 0.985
 
+/** Hip height (u above the seat's legs-end line) of the perch pose: constant, so the seat point never bobs. */
+export const PERCH_HIP = 1.7
+
 /** Bone lengths in head units `u` (phase 32: u = head width = `SHARD_DIMS.unit` * canvas width). */
 export const BONES = { torso: 1.3, armUp: 0.62, armLo: 0.55, thigh: 0.8, shin: 0.74, boot: 0.24 } as const
 /** Shoulder joints sit this far (u) from the torso axis and below the shoulder line. */
@@ -104,6 +107,79 @@ export function rigFor(pose: Pose, t: number): Rig {
   switch (pose) {
     case 'stand':
       return base
+    case 'arrive':
+    case 'leave':
+    case 'land':
+      return base
+    case 'perch':
+    case 'perch_music': {
+      // Sitting on a window edge, legs dangling and swinging; the hip stays at PERCH_HIP whatever the legs do.
+      const music = pose === 'perch_music'
+      const sw = Math.sin(t * (music ? 2 : 1.8))
+      const r: Rig = {
+        ...base,
+        lean: music ? Math.sin(t) * 0.07 : 0.02,
+        head: music ? Math.sin(t + 0.6) * 0.1 : 0,
+        armL: limb(music ? -0.5 + Math.sin(t * 2) * 0.5 : -0.3, music ? 0.5 : 0.1),
+        armR: limb(music ? 0.5 + Math.sin(t * 2 + 1) * 0.5 : 0.3, music ? -0.5 : -0.1),
+        legL: limb(-0.08 + sw * 0.22, -0.55 - Math.max(0, sw) * 0.5),
+        legR: limb(0.08 - sw * 0.22, -0.55 - Math.max(0, -sw) * 0.5)
+      }
+      return { ...r, lift: PERCH_HIP - hipHeight(r) }
+    }
+    case 'dangle': {
+      // Held by the collar: arms flail upward, legs kick, the whole body hangs a little off the ground.
+      const s = Math.sin(t * 9)
+      const c = Math.cos(t * 9)
+      return {
+        ...base,
+        lift: 0.35,
+        lean: s * 0.05,
+        head: -0.1,
+        coat: s,
+        armL: limb(-1.9 - c * 0.5, -0.5 * s),
+        armR: limb(1.9 + s * 0.5, 0.5 * c),
+        legL: limb(-0.2 + s * 0.45, -0.7 - Math.max(0, c) * 0.4),
+        legR: limb(0.2 + c * 0.45, -0.7 - Math.max(0, s) * 0.4)
+      }
+    }
+    case 'tossed': {
+      const s = Math.sin(t * 9)
+      return {
+        ...base,
+        lift: 0.2,
+        coat: s,
+        armL: limb(-2.6, 0.3 * s),
+        armR: limb(2.6, -0.3 * s),
+        legL: limb(-0.5, -0.6),
+        legR: limb(0.5, -0.6)
+      }
+    }
+    case 'laydown':
+    case 'laydown_sleep':
+      return {
+        ...base,
+        head: 0.05,
+        armL: limb(-0.3, 0.3),
+        armR: limb(0.3, -0.3),
+        legL: limb(-0.1, 0.05),
+        legR: limb(0.1, -0.05)
+      }
+    case 'dance': {
+      const beat = Math.sin(t * 5)
+      const half = Math.sin(t * 2.5)
+      return {
+        ...base,
+        lean: half * 0.12,
+        head: half * 0.12,
+        lift: Math.abs(beat) * 0.08,
+        coat: beat,
+        armL: limb(-1.0 - beat * 1.2, -0.6),
+        armR: limb(1.0 - beat * 1.2, 0.6),
+        legL: limb(-0.12 + half * 0.2, Math.max(0, -beat) * -0.5),
+        legR: limb(0.12 + half * 0.2, Math.max(0, beat) * -0.5)
+      }
+    }
     case 'walk':
     case 'run': {
       const run = pose === 'run'

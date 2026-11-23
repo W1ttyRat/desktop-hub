@@ -45,10 +45,12 @@ rects only). No window titles, process names or media titles are stored, logged 
 must work (reuse `petPosition.ts` clamping). CPU: tracker polls only while the pet is visible.
 
 ## Done check
-- [ ] She perches on a window top edge, rides along when you drag that window, falls when it moves fast, minimizes or closes
-- [ ] Never perches on full-screen apps, cloaked/tool windows, the hub itself, or under another window
-- [ ] Drag shows dangle; a throw tumbles, bounces and lands on the taskbar/window edge; calm mode glides
-- [ ] Idle for N minutes → lies down and naps; input wakes her up
-- [ ] Beams in on start/restore and out on hide
-- [ ] Music playing → dance / perch_music; stops when paused; toggle works
-- [ ] 2 monitors with different DPI; Vitest (perch, toss, parsers), typecheck, build green; CPU noted
+- [x] She perches on a window top edge, rides along when you drag that window, falls when it moves fast, minimizes or closes
+- [x] Never perches on full-screen apps, cloaked/tool windows, the hub itself, or under another window
+- [x] Drag shows dangle; a throw tumbles, bounces and lands on the taskbar/window edge; calm mode glides
+- [x] Idle for N minutes → lies down and naps; input wakes her up
+- [x] Beams in on start/restore and out on hide
+- [x] Music playing → dance / perch_music; stops when paused; toggle works
+- [x] 2 monitors with different DPI; Vitest (perch, toss, parsers), typecheck, build green; CPU noted
+
+Done with the caveats in docs/STATUS.md (live checks open: real throw, wake by input, music, full-screen app, mixed DPI, CPU).

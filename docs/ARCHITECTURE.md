@@ -72,3 +72,8 @@ Shard is not drawn live. `npm run bake:mascot` renders `art/drawShard.ts` throug
 - Main: `src/main/stats/` - `aggregate.ts` (pure `buildStats`: usage + event log + commit times -> `StatsData`), `store.ts` (`stats.json` event log, capped), `statsIpc.ts` (`stats:get/log/clear/info`, `stats:changed`; git scan with pool of 3 + 60 s cache). Events are logged from `sessionIpc.broadcast` (turn start/end, tool, permission), `tasksIpc` (task done/failed), the notes IPC (todo add/done) and the mascot director (poke/praise via `stats:log`).
 - Shared: `src/shared/stats.ts` (types, event whitelist/sanitize, request parser).
 - Renderer: `charts/` (SVG kit + `scale.ts`), `hud/useStats.ts` (debounced refresh on `usage:changed` / `stats:changed`), `hud/StatsPanels.tsx` (Statistics page, dashboard panels, project Stats panel).
+
+## Desktop companion (phase 34)
+- `src/main/desktop/` owns one PowerShell host (`hostScript.ts`, `host.ts`): window rects (EnumWindows + DWM bounds, physical px) and a "media is playing" flag. JSON lines in `shared/desktop.ts` (`parseDesktopLine`); commands in: `hz`, `media`, `quit`.
+- `src/main/windows/companion.ts` (`Companion`) is created by `pet.ts` and drives perch / drag-dangle / toss / land / nap / dance with the pure `shared/perch.ts` (`PerchRider`, `pickPerch`, `freeSpans`), `shared/toss.ts` (`releaseVelocity`, `stepToss`) and `shared/desktop.ts` (`shouldNap`, `shouldDance`, settings).
+- IPC (`src/shared/ipc.ts`): `pet:companion` (HUD to main: perch / nap / dance settings), `pet:pose` (main to pet: forced pose or null). The forced pose name is the clip name (`shared/sprites.ts` `clipFor`).

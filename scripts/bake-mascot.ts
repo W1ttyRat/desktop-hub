@@ -45,8 +45,19 @@ function mulberry32(seed: number): () => number {
   }
 }
 
-const PERIOD: Partial<Record<Pose, number>> = { walk: TAU / 7, wave: TAU / 4.5, surprised: Math.PI / 8, stretch: TAU / 2.2, sleep: TAU / 0.8 }
-const BREATHING: readonly Pose[] = ['stand', 'sit', 'think', 'sleep']
+const PERIOD: Partial<Record<Pose, number>> = {
+  walk: TAU / 7,
+  wave: TAU / 4.5,
+  surprised: Math.PI / 8,
+  stretch: TAU / 2.2,
+  sleep: TAU / 0.8,
+  perch: TAU / 1.8,
+  perch_music: TAU,
+  dangle: TAU / 9,
+  tossed: TAU / 9,
+  dance: TAU / 2.5
+}
+const BREATHING: readonly Pose[] = ['stand', 'sit', 'think', 'sleep', 'perch', 'laydown_sleep']
 
 /** The pose of frame `i` of `n` of a body clip; every loop closes seamlessly. */
 function bodyPose(spec: ClipSpec, i: number, n: number): ShardPose {
@@ -79,6 +90,9 @@ function bodyPose(spec: ClipSpec, i: number, n: number): ShardPose {
       expression = i < 2 ? 'sleep' : 'open'
       break
     }
+    case 'laydown':
+      rig = lerpRig(rigFor('stand', 0), rigFor('laydown', 0), k)
+      break
     default:
   }
   return { rig, expression, tilt, sway: Math.sin(phi + 1) * 0.8, z: spec.name === 'sleep' ? i / n : undefined }
@@ -94,6 +108,61 @@ function begin(w: number, h: number, mode: DrawMode): { canvas: Canvas; ctx: Ctx
     ctx.fillRect(0, 0, w, h)
   }
   return { canvas, ctx }
+}
+
+/** A whole-body transform: p' = to + R(rot) * diag(sx, sy) * (p - from). */
+interface Xf {
+  from: [number, number]
+  to: [number, number]
+  rot: number
+  sx: number
+  sy: number
+}
+const FIG_H = 4.4 // figure height in head units (u), roughly
+
+/** Phase 34: tumble, lie down, landing squash. Same transform for art and mask so the tint lines up. */
+function xformFor(spec: ClipSpec, i: number, n: number, w: number, h: number): Xf | null {
+  if (!spec.xform) return null
+  const u = w * UNIT_FRAC
+  const ax = w * AXIS_FRAC
+  const ground = h * GROUND
+  const phi = (i / n) * TAU
+  switch (spec.xform) {
+    case 'spin': {
+      const s = 0.62
+      return { from: [ax, ground - 0.5 * FIG_H * u], to: [ax, h * 0.58], rot: phi, sx: s, sy: s }
+    }
+    case 'squash': {
+      const sy = [0.74, 0.84, 1.07, 0.98, 1][i] ?? 1
+      const sx = [1.18, 1.1, 0.95, 1.01, 1][i] ?? 1
+      return { from: [ax, ground], to: [ax, ground], rot: 0, sx, sy }
+    }
+    case 'lay': {
+      const k0 = spec.name === 'laydown' ? i / Math.max(1, n - 1) : 1
+      const k = k0 * k0 * (3 - 2 * k0)
+      const breathe = spec.name === 'laydown_sleep' ? 1 + 0.015 * Math.sin(phi) : 1
+      const s = (1 - 0.4 * k) * breathe
+      const c: [number, number] = [ax, ground - 0.5 * FIG_H * u]
+      return { from: c, to: [ax - 0.4 * u * k, c[1] + (ground - 0.6 * u - c[1]) * k], rot: k * (Math.PI / 2), sx: s, sy: s }
+    }
+  }
+}
+
+function applyXform(src: Canvas, w: number, h: number, x: Xf, mode: DrawMode): Canvas {
+  const { canvas } = begin(w, h, mode)
+  const c = canvas.getContext('2d')
+  c.translate(x.to[0], x.to[1])
+  c.rotate(x.rot)
+  c.scale(x.sx, x.sy)
+  c.translate(-x.from[0], -x.from[1])
+  c.drawImage(src, 0, 0)
+  return canvas
+}
+
+function xformPoint(x: Xf, px: number, py: number): [number, number] {
+  const dx = (px - x.from[0]) * x.sx
+  const dy = (py - x.from[1]) * x.sy
+  return [x.to[0] + dx * Math.cos(x.rot) - dy * Math.sin(x.rot), x.to[1] + dx * Math.sin(x.rot) + dy * Math.cos(x.rot)]
 }
 
 /** Glitch: horizontal bands shifted sideways. The same offsets are used for art and mask. */
@@ -158,9 +227,14 @@ function renderBody(spec: ClipSpec, style: ArtStyle): Rendered {
     for (const mode of modes) {
       const { canvas, ctx } = begin(w, h, mode)
       const r = drawShard(ctx, w, h, pose, mode, bold)
-      let frame = canvas
-      if (spec.effect === 'glitch') frame = glitch(canvas, w, h, i, mode)
-      if (spec.effect === 'arrive' || spec.effect === 'leave') frame = beam(canvas, w, h, i / (spec.frames - 1), spec.effect === 'arrive', mode, bold)
+      const xf = xformFor(spec, i, spec.frames, w, h)
+      let frame = xf ? applyXform(canvas, w, h, xf, mode) : canvas
+      if (xf) {
+        const [fx, fy] = xformPoint(xf, r.face.x, r.face.y)
+        r.face = { x: fx, y: fy, rot: r.face.rot + xf.rot }
+      }
+      if (spec.effect === 'glitch') frame = glitch(frame, w, h, i, mode)
+      if (spec.effect === 'arrive' || spec.effect === 'leave') frame = beam(frame, w, h, i / (spec.frames - 1), spec.effect === 'arrive', mode, bold)
       if (mode === 'art') {
         out.art.push(frame)
         // faces are stored in Smooth px whichever style renders (pixel faces scale by STYLE_DIV)

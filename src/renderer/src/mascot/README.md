@@ -22,3 +22,6 @@ Persona bubble (phase 7): `director.speak` → `PersonaSpeaker` (`speaker.ts`: r
 `window.hub.persona.freshLine`) → `SpeechBubble.tsx`. Lines/limiter live in `src/shared/persona.ts`; fresh-line calls in `src/main/claude/persona.ts`.
 
 Roaming (phase 27): `RoamLayer.tsx` is a click-through overlay where the character walks/jumps between panel edges (`shared/roam.ts`), reacts to `watchBus` events and asks buttoned questions (`shared/ask.ts`, throttled by `askGate`). Poses are `shared/pose.ts` transforms applied in `CanvasMascot`. Details in docs/DECISIONS.md "Phase 27".
+
+## Phase 34 clips
+New body clips (see `CLIP_SPECS`): `perch` / `perch_music` (seated, legs dangling; the hip is at `PERCH_SEAT_FRAC` of the cell, the anchor is the feet line as for every clip), `dangle`, `tossed` (whole-body spin + glitch), `land` (squash), `laydown` (once) / `laydown_sleep` (loop), `dance`, and the wired `arrive` / `leave`. Tumble, lying and squash are whole-body transforms in `scripts/bake-mascot.ts` (`ClipSpec.xform`); each frame's face anchor goes through the same transform, so the blink / mouth overlays still line up. Eyes and mouth overlays are shared by all body clips (no per-clip blink or talk art). In the pet window main forces the pose (`pet:pose`); in the HUD these poses are never used.

@@ -4,6 +4,8 @@ import type { Layout } from './layout'
 // IPC contracts shared by main, preload and renderer. Keep every channel typed here.
 import type { MascotInputs } from './mascot'
 import type { MoveStyle } from './zap'
+import type { CompanionSettings } from './desktop'
+import type { Pose } from './pose'
 import type { PersonaEvent } from './persona'
 import type { VoiceEvent } from './voice'
 import type { HotkeySettings, HotkeyState, QuickPromptRequest } from './hotkey'
@@ -199,6 +201,10 @@ export interface HubApi {
     setMove(m: { style: MoveStyle; calm: boolean }): void
     /** Pet side: a zap beat to play. `out`/`in` last `ms`; `end` means the zap is over (hit area back on). */
     onZap(cb: (z: { phase: 'out' | 'in' | 'end'; ms: number; calm: boolean }) => void): () => void
+    /** HUD → pet (phase 34): perch / nap / dance settings; main owns the behaviour. */
+    setCompanion(c: CompanionSettings): void
+    /** Pet side (phase 34): main forces a body pose (perch, dangle, tossed, land, laydown, dance, arrive, leave); null = normal. */
+    onPose(cb: (p: { pose: Pose | null; facing: 1 | -1 | null }) => void): () => void
   }
   persona: {
     /** One fresh line from Claude for `event`, or null (failure/timeout/not signed in): use the bank then. */
@@ -449,6 +455,8 @@ export const IPC = {
   petWalking: 'pet:walking',
   petMove: 'pet:move',
   petZap: 'pet:zap',
+  petCompanion: 'pet:companion',
+  petPose: 'pet:pose',
   voiceWarm: 'voice:warm',
   voiceListenStart: 'voice:listen-start',
   voiceListenStop: 'voice:listen-stop',

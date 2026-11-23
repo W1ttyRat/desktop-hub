@@ -13,7 +13,8 @@ import { applyScale } from './scaleSetting'
 import { getCharacter, setCharacter, subscribeCharacter } from './characters'
 import { CHARACTER_LABELS, MASCOT_CHARACTERS, type MascotCharacter } from './pictureLayout'
 import { MOVE_STYLES, type MoveStyle } from '@shared/zap'
-import { moveSettings, saveCalm, saveMoveStyle } from './roamSettings'
+import { companionSettings, moveSettings, saveCalm, saveCompanion, saveMoveStyle } from './roamSettings'
+import { NAP_MINUTES_RANGE } from '@shared/desktop'
 
 const TOGGLES: [keyof MascotToggles, string][] = [
   ['activity', '6a Claude activity'],
@@ -43,6 +44,7 @@ export function MascotDebugPanel(): React.JSX.Element {
   const [snoozed, setSnoozed] = useState(() => mascotDirector.breaksSnoozed)
   const [chat, setChat] = useState<Chattiness>(askGate.level)
   const [move, setMove] = useState(() => ({ ...moveSettings }))
+  const [comp, setComp] = useState(() => ({ ...companionSettings }))
   const [toggles, setToggles] = useState(() => ({ ...mascotDirector.toggles }))
   return (
     <section className="panel mascot-panel">
@@ -165,6 +167,57 @@ export function MascotDebugPanel(): React.JSX.Element {
                 }}
               />{' '}
               calm
+            </label>
+            <label className="dim" title="She sits on the top edge of your other windows (only window positions are read; titles never are)">
+              <input
+                type="checkbox"
+                data-testid="companion-perch"
+                checked={comp.perch}
+                onChange={(e) => {
+                  saveCompanion({ perch: e.target.checked })
+                  setComp({ ...companionSettings })
+                }}
+              />{' '}
+              perch on windows
+            </label>
+            <label className="dim" title="After a while without keyboard or mouse input (or at night, in your quiet hours) she lies down and sleeps">
+              <input
+                type="checkbox"
+                data-testid="companion-nap"
+                checked={comp.nap}
+                onChange={(e) => {
+                  saveCompanion({ nap: e.target.checked })
+                  setComp({ ...companionSettings })
+                }}
+              />{' '}
+              nap when I'm away
+              <input
+                type="number"
+                data-testid="companion-nap-minutes"
+                min={NAP_MINUTES_RANGE.min}
+                max={NAP_MINUTES_RANGE.max}
+                value={comp.napMinutes}
+                disabled={!comp.nap}
+                style={{ width: 52, marginLeft: 6 }}
+                onChange={(e) => {
+                  saveCompanion({ napMinutes: Number(e.target.value) })
+                  setComp({ ...companionSettings })
+                }}
+              />{' '}
+              min
+            </label>
+            <label className="dim" title="Only whether something is playing is read, never what. Off in calm mode">
+              <input
+                type="checkbox"
+                data-testid="companion-dance"
+                checked={comp.dance}
+                disabled={move.calm}
+                onChange={(e) => {
+                  saveCompanion({ dance: e.target.checked })
+                  setComp({ ...companionSettings })
+                }}
+              />{' '}
+              dance when music plays
             </label>
             <label className="dim">
               chattiness{' '}

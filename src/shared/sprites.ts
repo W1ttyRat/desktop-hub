@@ -7,6 +7,7 @@
  */
 import type { MascotEmotion, MascotState } from './mascot'
 import type { Pose } from './pose'
+import { GROUND, MASCOT_ASPECT, PERCH_HIP } from './rig'
 
 export type ArtStyle = 'smooth' | 'pixel'
 export const ART_STYLES: readonly ArtStyle[] = ['smooth', 'pixel']
@@ -45,11 +46,22 @@ export type ClipName =
   | 'wake'
   | 'arrive'
   | 'leave'
+  | 'perch'
+  | 'perch_music'
+  | 'dangle'
+  | 'tossed'
+  | 'land'
+  | 'laydown'
+  | 'laydown_sleep'
+  | 'dance'
 
 /** Face drawn in a body clip. */
 export type Expression = 'open' | 'happy' | 'worried' | 'sad' | 'sleep' | 'think' | 'surprised'
 
 export type ClipEffect = 'glitch' | 'wake' | 'arrive' | 'leave'
+
+/** Whole-body transform the bake applies to the posed figure (phase 34): tumble, lie down, landing squash. */
+export type ClipXform = 'spin' | 'lay' | 'squash'
 
 /** What the bake draws for a clip (static); the manifest adds anchors and faces. */
 export interface ClipSpec {
@@ -64,6 +76,7 @@ export interface ClipSpec {
   pose?: Pose
   expression?: Expression
   effect?: ClipEffect
+  xform?: ClipXform
   /** Body clips: which overlays may run on top. Happy / sleeping faces already hold their own eyes or mouth. */
   overlays?: { eyes: boolean; mouth: boolean }
 }
@@ -95,7 +108,16 @@ export const CLIP_SPECS: readonly ClipSpec[] = [
   body('sleep', 6, 3, true, { pose: 'sleep', expression: 'sleep', overlays: { eyes: false, mouth: false }, lazy: true }),
   body('wake', 6, 8, false, { pose: 'stand', expression: 'open', effect: 'wake', lazy: true, overlays: { eyes: false, mouth: false } }),
   body('arrive', 6, 12, false, { pose: 'stand', expression: 'open', effect: 'arrive', lazy: true, overlays: { eyes: false, mouth: false } }),
-  body('leave', 6, 12, false, { pose: 'stand', expression: 'open', effect: 'leave', lazy: true, overlays: { eyes: false, mouth: false } })
+  body('leave', 6, 12, false, { pose: 'stand', expression: 'open', effect: 'leave', lazy: true, overlays: { eyes: false, mouth: false } }),
+  // Phase 34. Blink / mouth overlays follow the per-frame face anchors, so perch_blink / perch_talk are not separate art.
+  body('perch', 8, 6, true, { pose: 'perch', expression: 'open', lazy: true }),
+  body('perch_music', 8, 8, true, { pose: 'perch_music', expression: 'happy', lazy: true, overlays: { eyes: false, mouth: false } }),
+  body('dangle', 8, 12, true, { pose: 'dangle', expression: 'worried', lazy: true, overlays: { eyes: true, mouth: false } }),
+  body('tossed', 8, 14, true, { pose: 'tossed', expression: 'surprised', effect: 'glitch', xform: 'spin', lazy: true, overlays: { eyes: false, mouth: false } }),
+  body('land', 5, 14, false, { pose: 'land', expression: 'surprised', xform: 'squash', lazy: true, overlays: { eyes: false, mouth: false } }),
+  body('laydown', 8, 8, false, { pose: 'laydown', expression: 'open', xform: 'lay', lazy: true, overlays: { eyes: false, mouth: false } }),
+  body('laydown_sleep', 6, 3, true, { pose: 'laydown_sleep', expression: 'sleep', xform: 'lay', lazy: true, overlays: { eyes: false, mouth: false } }),
+  body('dance', 8, 10, true, { pose: 'dance', expression: 'happy', lazy: true, overlays: { eyes: false, mouth: false } })
 ]
 
 export const specOf = (name: ClipName): ClipSpec => CLIP_SPECS.find((c) => c.name === name) as ClipSpec
@@ -141,8 +163,13 @@ export function clipEnded(clip: Pick<ClipSpec, 'frames' | 'fps' | 'loop'>, elaps
   return !clip.loop && elapsed >= clip.frames / Math.max(1, clip.fps)
 }
 
+const PET_CLIPS = ['perch', 'perch_music', 'dangle', 'tossed', 'land', 'laydown', 'laydown_sleep', 'dance', 'arrive', 'leave'] as const
+type PetClip = (typeof PET_CLIPS)[number]
+const isPetClip = (p: Pose): p is PetClip => (PET_CLIPS as readonly string[]).includes(p)
+
 /** The body clip for the current inputs, and a playback-rate factor (running is a faster walk). */
 export function clipFor(state: MascotState, emotion: MascotEmotion, pose: Pose): { clip: ClipName; rate: number } {
+  if (isPetClip(pose)) return { clip: pose, rate: 1 } // phase 34 pet poses beat the mood: she can dance while "sleeping" HUD state
   if (pose === 'sleep' || state === 'sleeping') return { clip: 'sleep', rate: 1 }
   switch (pose) {
     case 'walk':
@@ -159,7 +186,7 @@ export function clipFor(state: MascotState, emotion: MascotEmotion, pose: Pose):
       return { clip: 'stretch', rate: 1 }
     default:
   }
-  // stand, and sit until the phase 34 perch clip exists
+  // stand, and sit
   if (state === 'thinking') return { clip: 'think', rate: 1 }
   if (state === 'worried' || emotion === 'worried') return { clip: 'worried', rate: 1 }
   if (state === 'sad' || emotion === 'sad') return { clip: 'sad', rate: 1 }
@@ -208,7 +235,7 @@ export class ClipPlayback {
       this.rate = rate
       return
     }
-    if (this.clip === 'sleep' && target !== 'sleep') {
+    if ((this.clip === 'sleep' || this.clip === 'laydown_sleep') && target !== this.clip) {
       this.after = target
       this.clip = 'wake'
       this.rate = 1
@@ -233,4 +260,23 @@ export class ClipPlayback {
     const s = specOf(this.clip)
     return { frames: s.frames, fps: s.fps * this.rate, loop: s.loop }
   }
+}
+
+/** Head unit as a fraction of the cell width (a copy of `UNIT_FRAC` in art/drawShard.ts; a test keeps them equal). */
+export const SHARD_UNIT_FRAC = 0.23
+/** Phase 34: where the seat (hip) of the perch clips is, as a fraction of the cell height from its top. */
+export const PERCH_SEAT_FRAC = GROUND - (PERCH_HIP * SHARD_UNIT_FRAC) / MASCOT_ASPECT
+
+/** Torso axis as a fraction of the cell width (a copy of `AXIS_FRAC` in art/drawShard.ts; a test keeps them equal). */
+export const SHARD_AXIS_FRAC = 0.46
+
+/**
+ * Where the figure's key points are inside the square pet window (offsets from its top-left, DIPs): the feet on the
+ * ground line and the perch seat (hip). The canvas stands at the window's bottom centre and mirrors with `facing`.
+ */
+export function petGeo(windowSize: number, figureH: number, facing: 1 | -1): { feet: { x: number; y: number }; seat: { x: number; y: number } } {
+  const cw = figureH / MASCOT_ASPECT
+  const x = (windowSize - cw) / 2 + (facing === 1 ? SHARD_AXIS_FRAC : 1 - SHARD_AXIS_FRAC) * cw
+  const top = windowSize - figureH
+  return { feet: { x, y: top + GROUND * figureH }, seat: { x, y: top + PERCH_SEAT_FRAC * figureH } }
 }

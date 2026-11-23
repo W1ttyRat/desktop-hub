@@ -1,0 +1,135 @@
+/**
+ * The PowerShell program behind phase 34: one long-lived child that (1) lists the visible top-level windows as
+ * rects (EnumWindows + DWM extended frame bounds, physical pixels, top-most first) and (2) reports whether any
+ * media session is playing (GlobalSystemMediaTransportControlsSessionManager, playback status only).
+ *
+ * Privacy: it never reads window titles (only whether one exists), process names or media titles. The only filter
+ * that identifies something is "this window belongs to the hub's own process id", passed as `$ownPid`.
+ * Protocol (JSON lines out, see `DesktopEvent` in src/shared/desktop.ts; lines in):
+ *   in:  {"c":"hz","value":4}   window poll rate in Hz (0 = pause), {"c":"media","on":true}, {"c":"quit"}
+ *   out: {"t":"ready"} {"t":"wins","list":[...]} (only when the list changed) {"t":"media","playing":bool} (only on change)
+ * Passed as `-EncodedCommand` like the voice host.
+ */
+export const hostScript = (ownPid: number): string => String.raw`
+$ErrorActionPreference = 'Stop'
+$ownPid = ${Math.trunc(ownPid)}
+$enc = New-Object System.Text.UTF8Encoding $false
+[Console]::OutputEncoding = $enc
+[Console]::InputEncoding = $enc
+function Emit($o) { [Console]::Out.WriteLine(($o | ConvertTo-Json -Compress -Depth 5)); [Console]::Out.Flush() }
+
+Add-Type -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Text;
+public static class WinList {
+  delegate bool EnumProc(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc p, IntPtr l);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+  [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr h);
+  [DllImport("user32.dll")] static extern int GetWindowTextLength(IntPtr h);
+  [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+  [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int n);
+  [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out RECT v, int n);
+  [StructLayout(LayoutKind.Sequential)] struct RECT { public int L, T, R, B; }
+  public static void Init() { SetProcessDPIAware(); }
+  public static string Json(uint own) {
+    var sb = new StringBuilder("[");
+    var cls = new StringBuilder(64);
+    bool first = true;
+    EnumWindows((h, l) => {
+      if (!IsWindowVisible(h) || IsIconic(h)) return true;
+      int ex = GetWindowLong(h, -20);
+      if ((ex & 0x80) != 0 || (ex & 0x08000000) != 0) return true; // tool window, no-activate
+      if (GetWindowTextLength(h) == 0) return true;
+      uint pid; GetWindowThreadProcessId(h, out pid);
+      if (pid == own) return true;
+      int cloaked; if (DwmGetWindowAttribute(h, 14, out cloaked, 4) == 0 && cloaked != 0) return true;
+      cls.Clear(); GetClassName(h, cls, 64);
+      string c = cls.ToString();
+      if (c == "Shell_TrayWnd" || c == "Shell_SecondaryTrayWnd" || c == "Progman" || c == "WorkerW") return true;
+      RECT r; if (DwmGetWindowAttribute(h, 9, out r, 16) != 0) return true;
+      int w = r.R - r.L, hh = r.B - r.T;
+      if (w < 120 || hh < 60) return true;
+      if (!first) sb.Append(',');
+      first = false;
+      sb.Append("{\"id\":").Append(h.ToInt64()).Append(",\"x\":").Append(r.L).Append(",\"y\":").Append(r.T)
+        .Append(",\"w\":").Append(w).Append(",\"h\":").Append(hh).Append(",\"max\":").Append(IsZoomed(h) ? "true" : "false").Append('}');
+      return true;
+    }, IntPtr.Zero);
+    return sb.Append(']').ToString();
+  }
+}
+'@
+[WinList]::Init()
+
+# stdin is read on a background runspace so the loop keeps polling.
+$q = New-Object 'System.Collections.Concurrent.ConcurrentQueue[string]'
+$rs = [runspacefactory]::CreateRunspace(); $rs.Open()
+$reader = [powershell]::Create(); $reader.Runspace = $rs
+$null = $reader.AddScript({
+  param($queue)
+  while ($true) { $l = [Console]::In.ReadLine(); if ($null -eq $l) { break }; $queue.Enqueue($l) }
+  $queue.Enqueue('{"c":"quit"}')
+}).AddArgument($q)
+$null = $reader.BeginInvoke()
+
+$mgr = $null
+$mediaOn = $false
+$asTask = $null
+try {
+  Add-Type -AssemblyName System.Runtime.WindowsRuntime
+  $null = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager, Windows.Media.Control, ContentType = WindowsRuntime]
+  $asTask = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
+    $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -like 'IAsyncOperation*' })[0]
+  $x = $asTask.MakeGenericMethod([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager]).Invoke($null, @([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager]::RequestAsync()))
+  $null = $x.Wait(5000)
+  $mgr = $x.Result
+} catch { $mgr = $null }
+
+function IsPlaying {
+  if (-not $mgr) { return $false }
+  try {
+    foreach ($s in $mgr.GetSessions()) { if ([string]$s.GetPlaybackInfo().PlaybackStatus -eq 'Playing') { return $true } }
+  } catch { }
+  return $false
+}
+
+Emit @{ t = 'ready' }
+$hz = 1.0
+$lastWins = ''
+$lastPlaying = $null
+$nextWins = 0
+$nextMedia = 0
+$clock = [System.Diagnostics.Stopwatch]::StartNew()
+while ($true) {
+  $line = $null
+  while ($q.TryDequeue([ref]$line)) {
+    try { $cmd = $line | ConvertFrom-Json } catch { continue }
+    switch ($cmd.c) {
+      'hz' { $hz = [double]$cmd.value; $nextWins = 0; $lastWins = '' }
+      'media' { $mediaOn = [bool]$cmd.on; $nextMedia = 0; $lastPlaying = $null }
+      'quit' { [Environment]::Exit(0) }
+    }
+  }
+  $now = $clock.ElapsedMilliseconds
+  if ($hz -gt 0 -and $now -ge $nextWins) {
+    $nextWins = $now + [int](1000 / $hz)
+    $json = [WinList]::Json([uint32]$ownPid)
+    if ($json -ne $lastWins) { $lastWins = $json; [Console]::Out.WriteLine('{"t":"wins","list":' + $json + '}'); [Console]::Out.Flush() }
+  }
+  if ($mediaOn -and $now -ge $nextMedia) {
+    $nextMedia = $now + 2000
+    $p = IsPlaying
+    if ($p -ne $lastPlaying) { $lastPlaying = $p; Emit @{ t = 'media'; playing = $p } }
+  }
+  Start-Sleep -Milliseconds 40
+}
+`
+
+export const encodedHostScript = (ownPid: number): string => Buffer.from(hostScript(ownPid), 'utf16le').toString('base64')

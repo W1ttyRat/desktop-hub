@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { IPC, type HubApi, type Project, type SessionEvent } from '@shared/ipc'
 import type { MascotInputs } from '@shared/mascot'
+import type { Pose } from '@shared/pose'
 import type { VoiceEvent } from '@shared/voice'
 import type { TermEvent } from '@shared/terminal'
 import type { BrowserState } from '@shared/browser'
@@ -130,6 +131,12 @@ const api: HubApi = {
       const listener = (_e: Electron.IpcRendererEvent, z: { phase: 'out' | 'in' | 'end'; ms: number; calm: boolean }): void => cb(z)
       ipcRenderer.on(IPC.petZap, listener)
       return () => ipcRenderer.removeListener(IPC.petZap, listener)
+    },
+    setCompanion: (c) => ipcRenderer.send(IPC.petCompanion, c),
+    onPose: (cb) => {
+      const listener = (_e: Electron.IpcRendererEvent, p: { pose: Pose | null; facing: 1 | -1 | null }): void => cb(p)
+      ipcRenderer.on(IPC.petPose, listener)
+      return () => ipcRenderer.removeListener(IPC.petPose, listener)
     }
   },
   persona: {

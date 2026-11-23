@@ -43,12 +43,22 @@ function Pet(): React.JSX.Element {
     let waveUntil = 0
     let roam = true
     let waveTimer = 0
+    // Phase 34: main forces a body pose (perch, dangle, tossed, land, laydown, dance, arrive, leave); null = the pet's own.
+    let forced: { pose: Pose | null; facing: Facing | null } = { pose: null, facing: null }
     const render = (): void => {
+      if (forced.pose) {
+        petController.set({ ...lastIn, pose: forced.pose, facing: forced.facing ?? facing })
+        return
+      }
       const pose: Pose = walking ? 'walk' : performance.now() < waveUntil ? 'wave' : lastIn.state === 'sleeping' ? 'sleep' : 'stand'
       petController.set({ ...lastIn, pose, facing })
     }
     const offInputs = window.hub.pet.onInputs((i) => {
       lastIn = i
+      render()
+    })
+    const offPose = window.hub.pet.onPose((p) => {
+      forced = p
       render()
     })
     const offRoam = window.hub.pet.onRoam((on) => (roam = on))
@@ -125,6 +135,7 @@ function Pet(): React.JSX.Element {
     return () => {
       offInputs()
       offRoam()
+      offPose()
       offWalking()
       offZap()
       window.clearTimeout(strollTimer)

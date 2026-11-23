@@ -7,9 +7,14 @@ import { settings } from '../store/settings'
 import { gazeFromCursor, quantizeGaze, sameGaze, type Gaze } from '@shared/gaze'
 import { MOVE_STYLES, isMoveStyle, timingFor, type MoveStyle } from '@shared/zap'
 import { clampPetPosition, defaultPetPosition, strollTarget } from './petPosition'
+import { Companion } from './companion'
+import { specOf } from '@shared/sprites'
 
 /** Cursor poll period (ms): ~20 Hz, only while the pet is visible. */
 const GAZE_POLL_MS = 50
+
+/** How long the beam in / out clips play (the `arrive` / `leave` strips). */
+const BEAM_MS = (specOf('arrive').frames / specOf('arrive').fps) * 1000 + 40
 
 /** Pet window edge in DIPs (square, transparent). Fits the large character; smaller ones stand at its bottom centre. */
 export const PET_SIZE = PET_WINDOW
@@ -40,6 +45,7 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
   let lastInputs: MascotInputs | null = null
   let drag: { cursor: Electron.Point; origin: { x: number; y: number } } | null = null
 
+  let beamTimer: ReturnType<typeof setTimeout> | null = null
   let pollTimer: ReturnType<typeof setInterval> | null = null
   let lastGaze: Gaze | null = null
   const toHud = (g: Gaze | null): void => {
@@ -72,6 +78,26 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
   const toPet = (ch: string, payload: unknown): void => {
     if (win && !win.isDestroyed()) win.webContents.send(ch, payload)
   }
+  // Phase 34: perch / toss / nap / dance. Created here so the zap helpers below can be handed to it.
+  let fsHidden = false
+  const companion: Companion = new Companion({
+    win: () => win,
+    scale: () => lastInputs?.scale ?? 'medium',
+    setPose: (pose, facing) => toPet(IPC.petPose, { pose, facing: facing ?? null }),
+    zapTo: (pos, done) => zapTo(pos, done),
+    visible: () => !!win && !win.isDestroyed() && (win.isVisible() || fsHidden),
+    hideForFullscreen: (hide) => {
+      if (!win || win.isDestroyed()) return
+      if (hide && win.isVisible() && !fsHidden) {
+        fsHidden = true
+        win.hide()
+      } else if (!hide && fsHidden) {
+        fsHidden = false
+        win.showInactive()
+      }
+    },
+    calm: () => move.calm
+  })
   // Phase 30: movement style. `zap` (default) glitches out, jumps the window while it is invisible, then reveals it.
   let move: { style: MoveStyle; calm: boolean } = { style: MOVE_STYLES[0], calm: false }
   let zapTimers: ReturnType<typeof setTimeout>[] = []
@@ -84,11 +110,9 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
     toPet(IPC.petZap, { phase: 'end', ms: 0, calm: move.calm })
   }
   const areas = (): Electron.Rectangle[] => screen.getAllDisplays().map((d) => d.workArea)
-  const startZap = (): void => {
-    if (!win || win.isDestroyed()) return
-    const [x, y] = win.getPosition()
-    const raw = strollTarget({ x, y }, PET_SIZE, areas(), primaryArea(), Math.random(), Math.random())
-    const target = clampPetPosition(raw, PET_SIZE, areas(), primaryArea()) // never leaves a monitor work area
+  /** Glitch-jump the window to `target` (top-left) while it is invisible; `done` runs once it is visible again. */
+  const zapTo = (target: { x: number; y: number }, done?: () => void): boolean => {
+    if (!win || win.isDestroyed() || zapping || drag) return false
     const t = timingFor(move.calm)
     const outMs = t.out * 1000
     const inMs = t.in * 1000
@@ -102,8 +126,18 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
         win.setBounds({ x: Math.round(target.x), y: Math.round(target.y), width: PET_SIZE, height: PET_SIZE })
         toPet(IPC.petZap, { phase: 'in', ms: inMs, calm: move.calm })
       }, outMs + gapMs),
-      setTimeout(stopZap, outMs + gapMs + inMs)
+      setTimeout(() => {
+        stopZap()
+        done?.()
+      }, outMs + gapMs + inMs)
     )
+    return true
+  }
+  const startZap = (): void => {
+    if (!win || win.isDestroyed()) return
+    const [x, y] = win.getPosition()
+    const raw = strollTarget({ x, y }, PET_SIZE, areas(), primaryArea(), Math.random(), Math.random())
+    zapTo(clampPetPosition(raw, PET_SIZE, areas(), primaryArea())) // never leaves a monitor work area
   }
   const stopWalk = (): void => {
     stopZap()
@@ -113,7 +147,7 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
     toPet(IPC.petWalking, { moving: false, dir: 1 })
   }
   const startWalk = (): void => {
-    if (!win || win.isDestroyed() || !win.isVisible() || drag || walk || zapping || !roam) return
+    if (!win || win.isDestroyed() || !win.isVisible() || drag || walk || zapping || !roam || companion.isBusy()) return
     if (move.style === 'zap') return startZap()
     const [x, y] = win.getPosition()
     const target = strollTarget({ x, y }, PET_SIZE, screen.getAllDisplays().map((d) => d.workArea), primaryArea(), Math.random(), Math.random())
@@ -143,9 +177,15 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
     if (!o || !isMoveStyle(o.style)) return
     move = { style: o.style, calm: o.calm === true }
     if (move.style !== 'zap') stopZap()
+    companion.refresh()
   })
   ipcMain.on(IPC.petWalk, (e) => {
-    if (own(e)) startWalk()
+    if (!own(e) || zapping || walk || !roam) return
+    if (companion.onWalkRequest()) return
+    startWalk()
+  })
+  ipcMain.on(IPC.petCompanion, (e, c: unknown) => {
+    if (e.sender === getHud()?.webContents) companion.setSettings(c)
   })
 
   const own = (e: Electron.IpcMainEvent): boolean => win !== null && e.sender === win.webContents
@@ -168,6 +208,7 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
   ipcMain.on(IPC.petDragStart, (e) => {
     if (!own(e) || !win) return
     stopWalk()
+    companion.onDragStart()
     const [x, y] = win.getPosition()
     drag = { cursor: screen.getCursorScreenPoint(), origin: { x, y } }
   })
@@ -175,17 +216,16 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
     if (!own(e) || !drag) return
     const c = screen.getCursorScreenPoint()
     place({ x: drag.origin.x + c.x - drag.cursor.x, y: drag.origin.y + c.y - drag.cursor.y })
+    companion.onDragMove()
   })
   ipcMain.on(IPC.petDragEnd, (e) => {
     if (!own(e) || !win || !drag) return
     drag = null
-    const [x, y] = win.getPosition()
-    const fixed = clampPetPosition({ x, y }, PET_SIZE, screen.getAllDisplays().map((d) => d.workArea), primaryArea())
-    place(fixed)
-    settings().set('petPosition', fixed)
+    companion.onDragEnd() // she flies on with the throw velocity and lands (position saved there)
   })
   ipcMain.on(IPC.petClick, (e) => {
     if (!own(e)) return
+    companion.wakeIfNapping()
     const hud = getHud()
     if (hud && !hud.isDestroyed()) hud.webContents.send(IPC.petClicked)
     onRestore()
@@ -250,17 +290,31 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
       w.setIgnoreMouseEvents(true, { forward: true })
       w.showInactive()
       w.webContents.send(IPC.petShown)
-      // Phase 30: handoff from the HUD: the pet materializes (shock ring + reveal) instead of just appearing.
-      if (move.style === 'zap') toPet(IPC.petZap, { phase: 'in', ms: timingFor(move.calm).in * 1000, calm: move.calm })
+      // Phase 34: she beams in (the baked `arrive` clip: scanline reveal + light column).
+      fsHidden = false
+      if (beamTimer) clearTimeout(beamTimer)
+      toPet(IPC.petPose, { pose: 'arrive', facing: null })
+      beamTimer = setTimeout(() => companion.onShow(), BEAM_MS)
       startPolling()
     },
     hide() {
       drag = null
       stopWalk()
       stopPolling()
-      if (win && !win.isDestroyed()) win.hide()
+      companion.onHide()
+      if (beamTimer) clearTimeout(beamTimer)
+      fsHidden = false
+      if (!win || win.isDestroyed() || !win.isVisible()) return
+      // Phase 34: she beams out first (the `leave` clip), then the window goes.
+      toPet(IPC.petPose, { pose: 'leave', facing: null })
+      const w = win
+      beamTimer = setTimeout(() => {
+        if (!w.isDestroyed()) w.hide()
+      }, BEAM_MS)
     },
     destroy() {
+      companion.destroy()
+      if (beamTimer) clearTimeout(beamTimer)
       stopPolling()
       stopWalk()
       if (win && !win.isDestroyed()) win.destroy()

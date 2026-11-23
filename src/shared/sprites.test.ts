@@ -132,3 +132,31 @@ describe('pixelart', () => {
     expect(quantizeFrame(data, w, 3, 128, PIXEL_PALETTE, false)[(0 * w + 1) * 4 + 3]).toBe(0)
   })
 })
+
+describe('phase 34 clips', () => {
+  it('pet poses play the clip of the same name, even while the HUD mood is sleeping', async () => {
+    const sp = await import('./sprites')
+    for (const p of ['perch', 'perch_music', 'dangle', 'tossed', 'land', 'laydown', 'laydown_sleep', 'dance', 'arrive', 'leave'] as const) {
+      expect(sp.clipFor('sleeping', 'sad', p)).toEqual({ clip: p, rate: 1 })
+    }
+  })
+  it('lying asleep wakes with the wake clip, like sleeping', () => {
+    const pb = new ClipPlayback()
+    pb.set('laydown_sleep', 1, 0)
+    pb.set('idle', 1, 1)
+    expect(pb.at(1).clip).toBe('wake')
+  })
+  it('geometry: feet on the ground line and the seat above them; mirroring moves the axis', async () => {
+    const sp = await import('./sprites')
+    const a = sp.petGeo(360, 280, 1)
+    const b = sp.petGeo(360, 280, -1)
+    expect(a.seat.y).toBeLessThan(a.feet.y)
+    expect(a.feet.y).toBeLessThan(360)
+    expect(a.feet.x + b.feet.x).toBeCloseTo(360, 5)
+  })
+  it('every clip file named by the specs exists in the bake', async () => {
+    const m = (await import('../../resources/mascot/manifest.json')).default as { clips: Array<{ name: string }> }
+    const spx = await import('./sprites')
+    expect(m.clips.map((c) => c.name).sort()).toEqual(spx.CLIP_SPECS.map((c) => c.name).sort())
+  })
+})
