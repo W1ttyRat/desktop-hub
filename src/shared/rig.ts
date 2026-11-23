@@ -31,9 +31,9 @@ export const GROUND = 0.985
 /** Bone lengths in head units `u` (u = 0.15 * canvas width). */
 export const BONES = { torso: 2.3, armUp: 1.5, armLo: 1.4, thigh: 1.8, shin: 1.7, boot: 0.5 } as const
 /** Shoulder joints sit this far (u) from the torso axis and below the shoulder line. */
-export const SHOULDER = { x: 1.45, y: 0.35 } as const
+export const SHOULDER = { x: 1.0, y: 0.35 } as const
 /** Hip joints sit this far (u) from the pelvis centre. */
-export const HIP_X = 0.55
+export const HIP_X = 0.38
 
 export interface Limb {
   a: number

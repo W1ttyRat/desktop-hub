@@ -149,29 +149,29 @@ function segment(ctx: Ctx, a: Pt, b: Pt, w0: number, w1: number, fill: string, e
 
 /** Leg: thigh + shin as shards, a knee pad and a boot. All joint positions are in px relative to the pelvis. */
 function drawLeg(ctx: Ctx, hip: Pt, knee: Pt, ankle: Pt, u: number, S: string, edge: number): void {
-  segment(ctx, hip, knee, u * 0.52, u * 0.4, INK_LIT, edge)
-  segment(ctx, knee, ankle, u * 0.4, u * 0.28, INK, edge)
-  const kr = u * 0.17
+  segment(ctx, hip, knee, u * 0.3, u * 0.22, INK_LIT, edge)
+  segment(ctx, knee, ankle, u * 0.22, u * 0.16, INK, edge)
+  const kr = u * 0.13
   poly(ctx, [[knee[0], knee[1] - kr], [knee[0] + kr * 0.8, knee[1]], [knee[0], knee[1] + kr], [knee[0] - kr * 0.8, knee[1]]], S, edge * 0.7)
   const [x, y] = ankle
   const bt = BONES.boot * u
-  poly(ctx, [[x - u * 0.3, y - u * 0.12], [x + u * 0.3, y - u * 0.12], [x + u * 0.34, y + bt - u * 0.12], [x + u * 0.74, y + bt], [x - u * 0.36, y + bt]], INK, edge)
-  poly(ctx, [[x - u * 0.3, y - u * 0.12], [x + u * 0.3, y - u * 0.12], [x + u * 0.31, y + u * 0.06], [x - u * 0.31, y + u * 0.06]], S)
-  poly(ctx, [[x + u * 0.34, y + bt - u * 0.12], [x + u * 0.74, y + bt], [x - u * 0.36, y + bt]], SHADE)
+  poly(ctx, [[x - u * 0.2, y - u * 0.12], [x + u * 0.2, y - u * 0.12], [x + u * 0.22, y + bt - u * 0.12], [x + u * 0.55, y + bt], [x - u * 0.24, y + bt]], INK, edge)
+  poly(ctx, [[x - u * 0.2, y - u * 0.12], [x + u * 0.2, y - u * 0.12], [x + u * 0.21, y + u * 0.06], [x - u * 0.21, y + u * 0.06]], S)
+  poly(ctx, [[x + u * 0.22, y + bt - u * 0.12], [x + u * 0.55, y + bt], [x - u * 0.24, y + bt]], SHADE)
 }
 
 /** Arm: sleeve + forearm with a cuff stripe and a pale diamond hand. Positions in px in the torso frame. */
 function drawArm(ctx: Ctx, sh: Pt, elbow: Pt, hand: Pt, u: number, S: string, edge: number): void {
-  segment(ctx, sh, elbow, u * 0.4, u * 0.32, INK_LIT, edge)
-  segment(ctx, elbow, hand, u * 0.32, u * 0.24, INK, edge)
+  segment(ctx, sh, elbow, u * 0.2, u * 0.16, INK_LIT, edge)
+  segment(ctx, elbow, hand, u * 0.16, u * 0.13, INK, edge)
   const dx = hand[0] - elbow[0]
   const dy = hand[1] - elbow[1]
   const len = Math.hypot(dx, dy) || 1
   const ux = dx / len
   const uy = dy / len
   const cuff: Pt = [hand[0] - ux * u * 0.12, hand[1] - uy * u * 0.12]
-  segment(ctx, [cuff[0] - ux * u * 0.12, cuff[1] - uy * u * 0.12], cuff, u * 0.26, u * 0.26, S, edge * 0.6)
-  const r = u * 0.26
+  segment(ctx, [cuff[0] - ux * u * 0.12, cuff[1] - uy * u * 0.12], cuff, u * 0.15, u * 0.15, S, edge * 0.6)
+  const r = u * 0.19
   poly(ctx, [[hand[0] + ux * r * 1.1, hand[1] + uy * r * 1.1], [hand[0] - uy * r * 0.8, hand[1] + ux * r * 0.8], [hand[0] - ux * r * 0.2, hand[1] - uy * r * 0.2], [hand[0] + uy * r * 0.8, hand[1] - ux * r * 0.8]], FACE, edge * 0.7)
 }
 
@@ -226,9 +226,9 @@ export function drawShardGirl(
   const tail = Math.min(2.1, hh - 0.35) * u
   both((side) => {
     const swing = (rig.coat * 0.35 + Math.sin(t * 1.9 + side) * 0.05) * u
-    const tip: Pt = [side * 1.12 * u + swing, tail]
-    shard(ctx, [side * 0.45 * u, -0.35 * u], [side * 1.05 * u, -0.3 * u], tip, INK, edge)
-    poly(ctx, [[side * 1.05 * u, -0.3 * u], [tip[0], tip[1]], [side * 1.05 * u - side * 0.1 * u + swing * 0.9, tail - 0.5 * u]], P)
+    const tip: Pt = [side * 0.8 * u + swing, tail]
+    shard(ctx, [side * 0.3 * u, -0.35 * u], [side * 0.75 * u, -0.3 * u], tip, INK, edge)
+    poly(ctx, [[side * 0.75 * u, -0.3 * u], [tip[0], tip[1]], [side * 0.75 * u - side * 0.1 * u + swing * 0.9, tail - 0.5 * u]], P)
   })
   ctx.restore()
 
@@ -239,16 +239,16 @@ export function drawShardGirl(
 
   // ---- torso ----
   const W = T
-  poly(ctx, [[-1.3 * u, 0], [-0.35 * u, -0.12 * u], [0.35 * u, -0.12 * u], [1.3 * u, 0], [1.15 * u, 0.9 * u], [0.85 * u, W], [-0.85 * u, W], [-1.15 * u, 0.9 * u]], INK, edge)
-  poly(ctx, [[-1.3 * u, 0], [-0.35 * u, -0.12 * u], [-0.5 * u, W], [-0.85 * u, W], [-1.15 * u, 0.9 * u]], INK_LIT)
+  poly(ctx, [[-0.884 * u, 0], [-0.238 * u, -0.12 * u], [0.238 * u, -0.12 * u], [0.884 * u, 0], [0.782 * u, 0.9 * u], [0.578 * u, W], [-0.578 * u, W], [-0.782 * u, 0.9 * u]], INK, edge)
+  poly(ctx, [[-0.884 * u, 0], [-0.238 * u, -0.12 * u], [-0.34 * u, W], [-0.578 * u, W], [-0.782 * u, 0.9 * u]], INK_LIT)
   // diagonal chest panel
-  poly(ctx, [[-1.1 * u, 0.05 * u], [-0.65 * u, -0.02 * u], [0.75 * u, W], [0.15 * u, W]], P, edge)
-  poly(ctx, [[-0.65 * u, -0.02 * u], [0.75 * u, W], [0.45 * u, W], [-0.85 * u, 0.02 * u]], SHADE)
-  poly(ctx, [[0.72 * u, 0.5 * u], [1.12 * u, 0.62 * u], [0.78 * u, 0.64 * u]], S)
-  poly(ctx, [[0.66 * u, 0.95 * u], [1.04 * u, 1.07 * u], [0.7 * u, 1.09 * u]], S)
+  poly(ctx, [[-0.748 * u, 0.05 * u], [-0.442 * u, -0.02 * u], [0.51 * u, W], [0.102 * u, W]], P, edge)
+  poly(ctx, [[-0.442 * u, -0.02 * u], [0.51 * u, W], [0.306 * u, W], [-0.578 * u, 0.02 * u]], SHADE)
+  poly(ctx, [[0.49 * u, 0.5 * u], [0.762 * u, 0.62 * u], [0.53 * u, 0.64 * u]], S)
+  poly(ctx, [[0.449 * u, 0.95 * u], [0.707 * u, 1.07 * u], [0.476 * u, 1.09 * u]], S)
   // waist / hip shard line
-  poly(ctx, [[-0.9 * u, W - 0.3 * u], [0.9 * u, W - 0.36 * u], [0.85 * u, W + 0.02 * u], [-0.85 * u, W + 0.06 * u]], INK, edge)
-  poly(ctx, [[-0.9 * u, W - 0.3 * u], [-0.1 * u, W - 0.32 * u], [-0.2 * u, W - 0.1 * u], [-0.88 * u, W - 0.08 * u]], S)
+  poly(ctx, [[-0.612 * u, W - 0.3 * u], [0.612 * u, W - 0.36 * u], [0.578 * u, W + 0.02 * u], [-0.578 * u, W + 0.06 * u]], INK, edge)
+  poly(ctx, [[-0.612 * u, W - 0.3 * u], [-0.068 * u, W - 0.32 * u], [-0.136 * u, W - 0.1 * u], [-0.598 * u, W - 0.08 * u]], S)
   // neck + high collar
   poly(ctx, [[cx - u * 0.24, fy + u * 0.9], [cx + u * 0.24, fy + u * 0.9], [cx + u * 0.3, sy], [cx - u * 0.3, sy]], FACE_SHADE)
   both((side) => {
@@ -264,8 +264,8 @@ export function drawShardGirl(
     drawArm(ctx, toPx(sh), toPx(mid), toPx(end), u, S, edge)
   })
   // pauldrons (asymmetric)
-  shard(ctx, [-u * 2.1, u * 0.5], [-u * 1.15, u * 0.02], [-u * 2.35, -u * 0.5], P, edge)
-  shard(ctx, [u * 1.2, u * 0.05], [u * 2.05, u * 0.5], [u * 2.15, -u * 0.15], P, edge)
+  shard(ctx, [-u * 1.5, u * 0.45], [-u * 0.85, u * 0.02], [-u * 1.7, -u * 0.45], P, edge)
+  shard(ctx, [u * 0.9, u * 0.05], [u * 1.5, u * 0.45], [u * 1.6, -u * 0.15], P, edge)
 
   // ---- head (tilts around the neck) ----
   ctx.save()
