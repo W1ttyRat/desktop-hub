@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { ASK_TIMEOUT, REMARK_CHANCE, reactTo, type AskAction, type AskQuestion } from '@shared/ask'
 import type { Pose } from '@shared/pose'
 import { MASCOT_ASPECT, MASCOT_HEIGHTS, GROUND } from '@shared/rig'
@@ -7,7 +7,9 @@ import { mascotController } from './MascotController'
 import { mascotDirector } from './director'
 import { CanvasMascot } from './CanvasMascot'
 import { personaSpeaker } from './useMascotHost'
-import { askGate } from './roamSettings'
+import { askGate, moveSettings, syncMoveToPet } from './roamSettings'
+import { ZapFx, timingFor, type ZapView } from '@shared/zap'
+import type { ZapSource } from './zapPaint'
 import { onRoamGoTo, onWatch } from './watchBus'
 
 const FPS = 30
@@ -50,6 +52,19 @@ export function RoamLayer({ onAction }: { onAction: (a: AskAction) => void }): R
   const dims = useRef({ w: charW, h: charH })
   dims.current = { w: charW, h: charH }
   const line = useSyncExternalStore(personaSpeaker.subscribe, personaSpeaker.getLine)
+  const ghost = useRef<HTMLDivElement>(null)
+  // Phase 30: where the canvas reads the zap beat from: the roamer's running zap, else a one-shot (coming back from the pet).
+  const zapState = useMemo(() => {
+    const fx = new ZapFx()
+    const st = { fx, runner: null as { view: ZapView | null } | null }
+    const source: ZapSource = {
+      get calm() {
+        return moveSettings.calm
+      },
+      view: () => st.runner?.view ?? fx.view
+    }
+    return { st, source }
+  }, [])
   const askTimer = useRef<number | null>(null)
   const closeAsk = useRef<(accepted: boolean) => void>(() => undefined)
 
@@ -73,6 +88,16 @@ export function RoamLayer({ onAction }: { onAction: (a: AskAction) => void }): R
     let lastSide: 'l' | 'r' = 'r'
     let last = performance.now()
     let raf = 0
+    const { fx } = zapState.st
+    syncMoveToPet()
+
+    // The HUD comes back from the pet (minimize / restore): it materializes where it stands instead of just appearing.
+    const onVisible = (): void => {
+      if (document.hidden || moveSettings.style !== 'zap') return
+      fx.play('in', timingFor(moveSettings.calm).in)
+      last = performance.now()
+    }
+    document.addEventListener('visibilitychange', onVisible)
 
     roamer.onBegin = (): void => {
       if (askGate.level === 'quiet' || Math.random() >= REMARK_CHANCE[askGate.level]) return
@@ -151,6 +176,9 @@ export function RoamLayer({ onAction }: { onAction: (a: AskAction) => void }): R
       }
       const s = mascotController.getInputs()
       const fresh = cursor && now - cursor.at < CURSOR_FRESH_MS ? cursor : null
+      roamer.style = moveSettings.style
+      roamer.calm = moveSettings.calm
+      fx.update(dt)
       roamer.tick(dt, {
         perches,
         viewport: vp,
@@ -158,9 +186,20 @@ export function RoamLayer({ onAction }: { onAction: (a: AskAction) => void }): R
         state: s.state,
         busy: s.state === 'thinking' || s.state === 'worried' || s.state === 'talking'
       })
+      zapState.st.runner = roamer.zap
+      // Faint afterimage at the spot it just left, fading in ~300 ms (skipped in calm mode, and costs nothing otherwise).
+      const gone = roamer.zap?.left
+      const gh = ghost.current
+      if (gone && gh && !moveSettings.calm) {
+        gh.style.transform = `translate(${Math.round(gone.x - dims.current.w / 2)}px, ${Math.round(gone.y - dims.current.h * GROUND)}px)`
+        gh.style.width = `${dims.current.w}px`
+        gh.style.height = `${dims.current.h}px`
+        gh.animate([{ opacity: 0.45 }, { opacity: 0 }], { duration: 300, easing: 'ease-out' })
+      }
       el.style.transform = `translate(${Math.round(roamer.x - dims.current.w / 2)}px, ${Math.round(roamer.y - dims.current.h * GROUND)}px)`
       mascotController.dispatch({ type: 'pose', pose: roamer.pose, facing: roamer.facing })
-      const st = !roamer.moving
+      // The hit area exists only while the visible figure stands still: nothing is clickable at the old spot or mid-zap.
+      const st = !roamer.moving && fx.view === null
       if (st !== lastSettled) {
         lastSettled = st
         setSettled(st)
@@ -183,6 +222,7 @@ export function RoamLayer({ onAction }: { onAction: (a: AskAction) => void }): R
       offWatch()
       offGoto()
       offSession()
+      document.removeEventListener('visibilitychange', onVisible)
       if (askTimer.current) window.clearTimeout(askTimer.current)
     }
   }, [])
@@ -194,8 +234,9 @@ export function RoamLayer({ onAction }: { onAction: (a: AskAction) => void }): R
 
   return (
     <div className="roam-layer" data-testid="roam-layer">
+      <div className="roam-ghost" ref={ghost} aria-hidden />
       <div className="roam-char" ref={box} style={{ width: charW, height: charH }}>
-        <CanvasMascot size={charH} fps={FPS} pet />
+        <CanvasMascot size={charH} fps={FPS} pet zap={zapState.source} />
         {settled && (
           <button
             type="button"

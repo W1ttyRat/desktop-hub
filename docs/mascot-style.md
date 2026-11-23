@@ -21,6 +21,7 @@ Style inspiration only (faceted low-poly cel look, black vs. neon, glitch effect
 ## Motion
 - Hair tips sway; head tilts with gaze and wobbles on poke.
 - Glitch: RGB-split ghosts in primary/secondary + sliced horizontal offsets. Fires on poke, on state/emotion change, and rarely while idle. Costs nothing when inactive.
+- **Zap travel (phase 30, default):** it never slides. Three beats: wind-up (RGB split, sliced bands, shrinks to a thin line, ~160 ms), a blank gap with a few static scanlines (60-150 ms, nothing drawn), then a scanline reveal from the top with a bright edge and a floor shock ring (~240 ms). Long hops may stutter through 2-3 micro-teleports, or land short and settle with a tiny hop. A faint afterimage fades at the old spot in ~300 ms. **Calm** mode: single, slower zaps, softer glitch, no static, no afterimage, never more than ~3 flashes per second. Setting `smooth` brings back the phase-27 walk/jump.
 
 ## Expressions
 neutral, happy (^ eyes, triangle smile), curious (one eye bigger, raised brow, stronger tilt), worried / sad (inner brows up), thinking (eyes up, fin glows, diamonds orbit), sleeping (flat lids, z's), talking (mouth from visemes 0–7).

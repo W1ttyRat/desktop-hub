@@ -4,6 +4,7 @@
  */
 import type { MascotState } from './mascot'
 import type { Facing, Pose } from './pose'
+import { ZapRunner, pickPattern, planHops, type MoveStyle } from './zap'
 
 export interface Rect {
   x: number
@@ -117,6 +118,7 @@ export function pickBehavior(ctx: RoamContext, r: number): Behavior {
 
 type Plan =
   | { kind: 'walk'; toX: number; speed: number }
+  | { kind: 'zap'; run: ZapRunner; toPerch: string }
   | { kind: 'jump'; fromX: number; fromY: number; toX: number; toY: number; t: number; dur: number; arc: number; toPerch: string }
 
 export const WALK_SPEED = 55
@@ -149,6 +151,10 @@ export class Roamer {
   private onArrive: { pose: Pose; hold: number } | null = null
   private lookAfter = false
   private cursor: { x: number; y: number } | null = null
+  /** Phase 30: how it travels between spots. `zap` teleports (glitch out, gap, reveal); `smooth` is the old walk / jump. */
+  style: MoveStyle = 'zap'
+  /** Calm (reduced motion): single, slower zaps, never more than ~3 flashes per second. */
+  calm = false
   /** Called whenever a new idle behavior starts (the layer uses it for the occasional remark). */
   onBegin: ((b: Behavior) => void) | null = null
 
@@ -162,6 +168,11 @@ export class Roamer {
 
   get moving(): boolean {
     return this.plan !== null
+  }
+
+  /** The running zap, if any: the layer reads its view for the painter and `left` for the afterimage. */
+  get zap(): ZapRunner | null {
+    return this.plan?.kind === 'zap' ? this.plan.run : null
   }
 
   snapshot(): RoamSnapshot {
@@ -182,6 +193,7 @@ export class Roamer {
 
   /** Play a reaction pose right where it stands (surprised at an error, wave at a greeting). */
   react(pose: Pose, hold = 2): void {
+    this.settleNow()
     this.plan = null
     this.behavior = 'directed'
     this.onArrive = null
@@ -205,8 +217,33 @@ export class Roamer {
     this.hold = seconds
   }
 
+  /** Cancel a running zap by finishing it where it was heading (never leave it mid-gap at the old perch). */
+  private settleNow(): void {
+    if (this.plan?.kind !== 'zap') return
+    const t = this.plan.run.target
+    this.x = t.x
+    this.y = t.y
+    this.perch = this.plan.toPerch
+    this.plan = null
+  }
+
+  private startZap(p: Perch, x: number): void {
+    const from = { x: this.x, y: this.y }
+    const to = { x, y: p.y }
+    const lo = Math.min(from.x, to.x) - 20
+    const hi = Math.max(from.x, to.x) + 20
+    const dist = Math.hypot(to.x - from.x, to.y - from.y)
+    const pattern = pickPattern(dist, this.rand())
+    const hops = planHops(from, to, pattern, this.calm, this.rand, (v) => clamp(v, lo, hi))
+    this.plan = { kind: 'zap', run: new ZapRunner(hops, this.rand), toPerch: p.id }
+    this.pose = 'stand'
+    this.face(x - this.x)
+  }
+
   private startMove(p: Perch, toX: number, fast: boolean): void {
+    this.settleNow()
     const x = clamp(toX, p.x0, p.x1)
+    if (this.style === 'zap') return this.startZap(p, x)
     if (p.id === this.perch) {
       const far = Math.abs(x - this.x) > 420
       this.plan = { kind: 'walk', toX: x, speed: fast || far ? RUN_SPEED : WALK_SPEED }
@@ -224,7 +261,7 @@ export class Roamer {
         toPerch: p.id
       }
     }
-    this.pose = this.plan.kind === 'jump' ? 'surprised' : this.plan.speed === RUN_SPEED ? 'run' : 'walk'
+    this.pose = this.plan.kind === 'jump' ? 'surprised' : this.plan.kind === 'walk' && this.plan.speed === RUN_SPEED ? 'run' : 'walk'
     this.face(x - this.x)
   }
 
@@ -286,7 +323,7 @@ export class Roamer {
     const here = ctx.perches.find((p) => p.id === this.perch)
 
     // The perch is gone (page changed): drop to the floor / the first remaining perch with a jump.
-    if (!here && !(this.plan && this.plan.kind === 'jump')) {
+    if (!here && !(this.plan && (this.plan.kind === 'jump' || this.plan.kind === 'zap'))) {
       const next = ctx.perches[0]
       if (next) this.startMove(next, clamp(this.x, next.x0, next.x1), false)
       return this.advance(step, ctx)
@@ -307,7 +344,16 @@ export class Roamer {
   private advance(dt: number, ctx: RoamContext): void {
     const p = this.plan
     if (p) {
-      if (p.kind === 'walk') {
+      if (p.kind === 'zap') {
+        p.run.update(dt)
+        const at = p.run.at
+        this.x = at.x
+        this.y = at.y
+        if (p.run.done) {
+          this.perch = p.toPerch
+          this.finishMove()
+        }
+      } else if (p.kind === 'walk') {
         const d = p.toX - this.x
         const mv = p.speed * dt
         this.face(d)

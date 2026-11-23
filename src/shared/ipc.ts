@@ -3,6 +3,7 @@ import type { SessionOrg } from './sessionOrg'
 import type { Layout } from './layout'
 // IPC contracts shared by main, preload and renderer. Keep every channel typed here.
 import type { MascotInputs } from './mascot'
+import type { MoveStyle } from './zap'
 import type { PersonaEvent } from './persona'
 import type { VoiceEvent } from './voice'
 import type { HotkeySettings, HotkeyState, QuickPromptRequest } from './hotkey'
@@ -193,6 +194,10 @@ export interface HubApi {
     walk(): void
     /** Pet side: stroll progress; `dir` is the walking direction. */
     onWalking(cb: (w: { moving: boolean; dir: 1 | -1 }) => void): () => void
+    /** HUD → pet (phase 30): movement style + calm switch; main stores them and zaps (or walks) the stroll accordingly. */
+    setMove(m: { style: MoveStyle; calm: boolean }): void
+    /** Pet side: a zap beat to play. `out`/`in` last `ms`; `end` means the zap is over (hit area back on). */
+    onZap(cb: (z: { phase: 'out' | 'in' | 'end'; ms: number; calm: boolean }) => void): () => void
   }
   persona: {
     /** One fresh line from Claude for `event`, or null (failure/timeout/not signed in): use the bank then. */
@@ -426,6 +431,8 @@ export const IPC = {
   petRoam: 'pet:roam',
   petWalk: 'pet:walk',
   petWalking: 'pet:walking',
+  petMove: 'pet:move',
+  petZap: 'pet:zap',
   voiceWarm: 'voice:warm',
   voiceListenStart: 'voice:listen-start',
   voiceListenStop: 'voice:listen-stop',

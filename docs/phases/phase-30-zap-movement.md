@@ -27,7 +27,7 @@ Supersedes the phase-27 rule "non-teleporting walker/jumps" for the default styl
 `src/main/windows/` (pet handoff), `src/shared/` (movement-style setting), `docs/mascot-style.md` (Motion section)
 
 ## Done check
-- [ ] Moving between panels shows wind-up, gap, reveal; never slides
-- [ ] Smooth/zap setting works and persists; calm mode limits flashing
-- [ ] No click blocking at the old or new position; pet handoff zaps both ways
-- [ ] Vitest for zap sequencing (phase timings, target clamp, rate cap); typecheck; CPU measured idle and roaming
+- [x] (code + tests; not seen live) Moving between panels shows wind-up, gap, reveal; never slides
+- [x] (code + tests; not seen live) Smooth/zap setting works and persists; calm mode limits flashing
+- [x] (code + tests; not seen live) No click blocking at the old or new position; pet handoff: pet zaps in on minimize, HUD zaps in on restore (no zap-out before minimize, see DECISIONS)
+- [x] Vitest for zap sequencing (phase timings, target clamp, rate cap); typecheck. CPU idle/roaming NOT measured (needs Task Manager by hand)

@@ -1,4 +1,5 @@
 import { AskGate, isChattiness, type Chattiness } from '@shared/ask'
+import { isMoveStyle, type MoveStyle } from '@shared/zap'
 
 const KEY = 'mascot.chattiness'
 
@@ -23,3 +24,57 @@ export function saveChattiness(c: Chattiness): void {
     /* applies for this run only */
   }
 }
+
+// Phase 30: how the roaming mascot travels (zap = glitch-teleport, smooth = the old walk) and the calm / reduced-motion switch.
+const STYLE_KEY = 'mascot.moveStyle'
+const CALM_KEY = 'mascot.calm'
+
+export function loadMoveStyle(): MoveStyle {
+  try {
+    const v = localStorage.getItem(STYLE_KEY)
+    return isMoveStyle(v) ? v : 'zap'
+  } catch {
+    return 'zap'
+  }
+}
+
+export function loadCalm(): boolean {
+  try {
+    return localStorage.getItem(CALM_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+/** Live values read by the roaming layer every frame; the setters persist and tell the pet (via main). */
+export const moveSettings: { style: MoveStyle; calm: boolean } = { style: loadMoveStyle(), calm: loadCalm() }
+
+function pushMove(): void {
+  try {
+    window.hub?.pet.setMove({ style: moveSettings.style, calm: moveSettings.calm })
+  } catch {
+    /* pet window not up yet; main also gets this on startup */
+  }
+}
+
+export function saveMoveStyle(s: MoveStyle): void {
+  moveSettings.style = s
+  try {
+    localStorage.setItem(STYLE_KEY, s)
+  } catch {
+    /* applies for this run only */
+  }
+  pushMove()
+}
+
+export function saveCalm(c: boolean): void {
+  moveSettings.calm = c
+  try {
+    localStorage.setItem(CALM_KEY, c ? '1' : '0')
+  } catch {
+    /* applies for this run only */
+  }
+  pushMove()
+}
+
+export const syncMoveToPet = pushMove

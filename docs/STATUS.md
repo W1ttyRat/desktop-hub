@@ -1,7 +1,8 @@
 # Status
 Mascot restyled as "Shard", a faceted netrunner girl with a glitch effect (see DECISIONS, post phase 18; brief in docs/mascot-style.md).
 
-**Next up:** phase 30 (zap movement), then 31 (graphs and statistics). Phases 0-29 done. Start each in a new session.
+**Next up:** phase 31 (graphs and statistics). Phases 0-30 done. Start each in a new session.
+Open from phase 30 (1): not run live. By hand: watch it zap between panels (wind-up, gap, reveal), movement smooth/zap and calm in the Mascot panel, no click blocking at old/new spot, minimize (pet materializes) and restore, pet stroll zaps; CPU in Task Manager idle and roaming.
 Open from phase 29 (1): not run live in Electron (verified by a pose-sheet harness of all 9 poses only). By hand: full body in the HUD panel, roaming layer (feet on panel edges) and pet window on both monitors; size selector small/medium/large; pet hover/drag hit area; CPU in Task Manager vs phase 27.
 Open from phase 28 (1): nothing run live. Subscribe to a topic in the ntfy app, paste it on Home → Notifications → Phone, press "Send test", then let a session finish/ask for permission while the HUD is in the background.
 Open from phase 27 (1): nothing was run live (code + Vitest + typecheck + build only). By hand in the dev app: watch the mascot walk/jump between panels and not block clicks; open a project page (it walks over), add a todo (question with buttons), open a dirty repo; chattiness quiet/normal/chatty; minimize: the pet waves and strolls, restore; measure CPU idle and roaming in Task Manager (frame cap 30 fps).
@@ -122,3 +123,6 @@ Decided (phase 4): mode (a) isolates `CLAUDE_CONFIG_DIR` in the public build onl
 
 ## Phase 29 — Full-body Shard
 - [x] `shared/rig.ts` skeleton + keyframes for 9 poses + smoother, full-body `drawShardGirl` (head, torso, arms, legs, boots, coat tails, waist line), tall canvas, glitch on the full silhouette, new `petHit` silhouette, `PET_WINDOW` 360, roam feet at `GROUND`, size setting small/medium/large (Vitest for rig + hit-test, typecheck, 378 tests green, electron-vite build). Not run live in Electron; Rive unchanged (see DECISIONS)
+
+## Phase 30 — Zap movement
+- [x] `shared/zap.ts` (hop planner: single / stutter / settle, calm timings and 3-flashes/s cap, `ZapRunner`, `ZapFx`), `Roamer` zap style (default) with smooth fallback, zap painting on the glitch engine (squash, static gap, scanline reveal, shock ring, afterimage), movement-style + calm setting, pet stroll and handoff zaps through main (`pet:move`, `pet:zap`), hit area follows the visible figure (Vitest for sequencing/timings/clamp/rate cap/roamer, typecheck, 394 tests green, electron-vite build). Not run live; CPU not measured

@@ -5,6 +5,7 @@ import { PET_WINDOW } from '@shared/rig'
 import type { MascotInputs } from '@shared/mascot'
 import { settings } from '../store/settings'
 import { gazeFromCursor, quantizeGaze, sameGaze, type Gaze } from '@shared/gaze'
+import { MOVE_STYLES, isMoveStyle, timingFor, type MoveStyle } from '@shared/zap'
 import { clampPetPosition, defaultPetPosition, strollTarget } from './petPosition'
 
 /** Cursor poll period (ms): ~20 Hz, only while the pet is visible. */
@@ -71,14 +72,49 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
   const toPet = (ch: string, payload: unknown): void => {
     if (win && !win.isDestroyed()) win.webContents.send(ch, payload)
   }
+  // Phase 30: movement style. `zap` (default) glitches out, jumps the window while it is invisible, then reveals it.
+  let move: { style: MoveStyle; calm: boolean } = { style: MOVE_STYLES[0], calm: false }
+  let zapTimers: ReturnType<typeof setTimeout>[] = []
+  let zapping = false
+  const stopZap = (): void => {
+    if (!zapping) return
+    zapTimers.forEach(clearTimeout)
+    zapTimers = []
+    zapping = false
+    toPet(IPC.petZap, { phase: 'end', ms: 0, calm: move.calm })
+  }
+  const areas = (): Electron.Rectangle[] => screen.getAllDisplays().map((d) => d.workArea)
+  const startZap = (): void => {
+    if (!win || win.isDestroyed()) return
+    const [x, y] = win.getPosition()
+    const raw = strollTarget({ x, y }, PET_SIZE, areas(), primaryArea(), Math.random(), Math.random())
+    const target = clampPetPosition(raw, PET_SIZE, areas(), primaryArea()) // never leaves a monitor work area
+    const t = timingFor(move.calm)
+    const outMs = t.out * 1000
+    const inMs = t.in * 1000
+    const gapMs = (t.gapMin + Math.random() * (t.gapMax - t.gapMin)) * 1000
+    zapping = true
+    win.setIgnoreMouseEvents(true, { forward: true }) // nothing clickable while it flickers
+    toPet(IPC.petZap, { phase: 'out', ms: outMs, calm: move.calm })
+    zapTimers.push(
+      setTimeout(() => {
+        if (!win || win.isDestroyed() || drag) return stopZap()
+        win.setBounds({ x: Math.round(target.x), y: Math.round(target.y), width: PET_SIZE, height: PET_SIZE })
+        toPet(IPC.petZap, { phase: 'in', ms: inMs, calm: move.calm })
+      }, outMs + gapMs),
+      setTimeout(stopZap, outMs + gapMs + inMs)
+    )
+  }
   const stopWalk = (): void => {
+    stopZap()
     if (!walk) return
     clearInterval(walk)
     walk = null
     toPet(IPC.petWalking, { moving: false, dir: 1 })
   }
   const startWalk = (): void => {
-    if (!win || win.isDestroyed() || !win.isVisible() || drag || walk || !roam) return
+    if (!win || win.isDestroyed() || !win.isVisible() || drag || walk || zapping || !roam) return
+    if (move.style === 'zap') return startZap()
     const [x, y] = win.getPosition()
     const target = strollTarget({ x, y }, PET_SIZE, screen.getAllDisplays().map((d) => d.workArea), primaryArea(), Math.random(), Math.random())
     const dir: 1 | -1 = target.x >= x ? 1 : -1
@@ -100,6 +136,13 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
     roam = on === true
     if (!roam) stopWalk()
     toPet(IPC.petRoam, roam)
+  })
+  ipcMain.on(IPC.petMove, (e, m: unknown) => {
+    if (e.sender !== getHud()?.webContents) return
+    const o = m as { style?: unknown; calm?: unknown } | null
+    if (!o || !isMoveStyle(o.style)) return
+    move = { style: o.style, calm: o.calm === true }
+    if (move.style !== 'zap') stopZap()
   })
   ipcMain.on(IPC.petWalk, (e) => {
     if (own(e)) startWalk()
@@ -207,6 +250,8 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
       w.setIgnoreMouseEvents(true, { forward: true })
       w.showInactive()
       w.webContents.send(IPC.petShown)
+      // Phase 30: handoff from the HUD: the pet materializes (shock ring + reveal) instead of just appearing.
+      if (move.style === 'zap') toPet(IPC.petZap, { phase: 'in', ms: timingFor(move.calm).in * 1000, calm: move.calm })
       startPolling()
     },
     hide() {

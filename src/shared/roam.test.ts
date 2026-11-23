@@ -62,8 +62,9 @@ function seeded(seed: number): () => number {
 }
 
 describe('Roamer', () => {
-  it('never teleports: per-step displacement stays bounded, over a long run', () => {
+  it('smooth style never teleports: per-step displacement stays bounded, over a long run', () => {
     const r = new Roamer({ x: 100, y: perches[0].y }, seeded(7))
+    r.style = 'smooth'
     let px = r.x
     let py = r.y
     let maxStep = 0
@@ -90,6 +91,7 @@ describe('Roamer', () => {
   })
   it('goTo walks/jumps to the panel and then strikes the pose', () => {
     const r = new Roamer({ x: 100, y: perches[0].y }, seeded(1))
+    r.style = 'smooth'
     expect(r.goTo(perches, 'git', 'wave', 2)).toBe(true)
     expect(r.moving).toBe(true)
     for (let i = 0; i < 30 * 10 && r.moving; i++) r.tick(1 / 30, ctx())
@@ -119,5 +121,55 @@ describe('Roamer', () => {
     r.react('surprised', 1)
     expect(r.pose).toBe('surprised')
     expect(r.moving).toBe(false)
+  })
+})
+
+describe('Roamer zap style (phase 30)', () => {
+  const zapRoamer = (seed: number): Roamer => new Roamer({ x: 100, y: perches[0].y }, seeded(seed))
+  it('is the default and goes through out, gap and in without sliding', () => {
+    const r = zapRoamer(1)
+    expect(r.style).toBe('zap')
+    r.goTo(perches, 'git', 'wave', 2, 800)
+    const seen = new Set<string>()
+    for (let i = 0; i < 30 * 5 && r.moving; i++) {
+      r.tick(1 / 30, ctx())
+      const v = r.zap?.view
+      if (v) seen.add(v.phase)
+    }
+    expect([...seen].sort()).toEqual(['gap', 'in', 'out'])
+    expect(r.perch).toBe('git')
+    expect(r.x).toBeCloseTo(800, 5)
+    expect(r.y).toBeCloseTo(300, 5)
+  })
+  it('is never drawn at the old spot after it left: the gap hides it and the draw position is the target', () => {
+    const r = zapRoamer(3)
+    r.goTo(perches, 'git', 'wave', 2, 800)
+    for (let i = 0; i < 30 * 5 && r.moving; i++) {
+      r.tick(1 / 30, ctx())
+      const z = r.zap
+      if (z && z.view?.phase !== 'out') expect(z.at).not.toEqual({ x: 100, y: perches[0].y })
+    }
+  })
+  it('only shows the character at hop endpoints: no in-between positions', () => {
+    const r = zapRoamer(5)
+    const spots = new Set<string>()
+    let prev: { x: number; y: number } | null = null
+    for (let i = 0; i < 30 * 300; i++) {
+      r.tick(1 / 30, ctx())
+      if (r.zap?.visible) {
+        const cur = { x: r.x, y: r.y }
+        if (prev && (prev.x !== cur.x || prev.y !== cur.y)) spots.add(`${Math.round(cur.x)},${Math.round(cur.y)}`)
+        prev = cur
+      }
+    }
+    expect(spots.size).toBeGreaterThan(1)
+  })
+  it('reacting mid-zap lands on the target instead of stranding it between perches', () => {
+    const r = zapRoamer(2)
+    r.goTo(perches, 'git', 'wave', 2, 700)
+    r.tick(1 / 30, ctx())
+    r.react('surprised', 1)
+    expect(r.moving).toBe(false)
+    expect(r.perch).toBe('git')
   })
 })

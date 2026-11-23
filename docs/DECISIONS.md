@@ -278,3 +278,15 @@ Own snap grid instead of a library (react-grid-layout): 12 columns, 40 px rows, 
 - The pet window is a fixed square (`PET_WINDOW` = 360 = largest pet height); the character stands at its bottom centre, so window position/clamp/stroll code is unchanged. The window is click-through outside the silhouette (`petHit.ts` takes the character height).
 - Roam: `CHAR_SIZE` removed; feet (perch point) are at `GROUND` (98.5 %) of the character box. Roam hit button covers most of the tall box.
 - Rive Wisp is unchanged: still a square bust with its old sizes (260 HUD / 200 pet); it ignores the size setting and, in the pet window, sits top-left of the larger window against the full-body hit area. Use the canvas renderer (default) for the pet.
+
+## Phase 30 - Zap movement (2026-11-23)
+- Sequencing is pure in `src/shared/zap.ts` (`planHops`, `ZapRunner`, `ZapFx`, timings). `Roamer` gets `style` (`zap` default / `smooth`) and `calm`; a zap plan replaces walk/jump for every move. Phase 27's "non-teleporting" tests now run with `style = 'smooth'`.
+- While a zap runs the roamer's position is the hop start during `out` and the target from the gap on, and the gap draws no body, so nothing is ever drawn or clickable at the old spot. The roam hit button exists only when it is settled and no zap/materialize effect is running. Cancelling a zap (`react`, new `goTo`) lands on the target first.
+- Painting stays in `CanvasMascot` through an optional `zap` source (`zapPaint.ts`): it reuses the glitch painter (forced level) and adds squash, clip reveal, static and ring. No source or `null` view = no extra work. The afterimage is one DOM element animated with the Web Animations API, not a second canvas.
+- Calm timings give one flash of at least 1/3 s (out + shortest gap + in) and never stutter, which is what holds the 3-flashes/s cap; normal stutter hops are deliberately faster.
+- Settings (movement style, calm) are HUD localStorage (`mascot.moveStyle`, `mascot.calm`) on the Mascot panel; the HUD tells main over a new `pet:move` channel.
+- Pet: main drives the beats. A stroll sends `pet:zap out`, moves the window (target clamped with `clampPetPosition`) after out + gap while the pet is invisible, then sends `in` and `end`; mouse events are ignored for the whole zap and the pet renderer disables its hit test while its effect runs. `smooth` keeps the old 2 px/33 ms slide.
+- Handoff: on minimize the pet window materializes (zap in) and on restore the HUD layer materializes where the character stands (visibilitychange). A zap OUT from the HUD before minimizing was not built: the window is minimized instantly, so there is nothing left to animate.
+- No audio (hook left out). Rive unchanged (ignores zap).
+- Not run live; CPU not measured.
+

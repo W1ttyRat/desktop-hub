@@ -124,6 +124,12 @@ const api: HubApi = {
       const listener = (_e: Electron.IpcRendererEvent, w: { moving: boolean; dir: 1 | -1 }): void => cb(w)
       ipcRenderer.on(IPC.petWalking, listener)
       return () => ipcRenderer.removeListener(IPC.petWalking, listener)
+    },
+    setMove: (m) => ipcRenderer.send(IPC.petMove, m),
+    onZap: (cb) => {
+      const listener = (_e: Electron.IpcRendererEvent, z: { phase: 'out' | 'in' | 'end'; ms: number; calm: boolean }): void => cb(z)
+      ipcRenderer.on(IPC.petZap, listener)
+      return () => ipcRenderer.removeListener(IPC.petZap, listener)
     }
   },
   persona: {

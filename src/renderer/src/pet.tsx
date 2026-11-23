@@ -8,12 +8,29 @@ import { isOverMascot } from './mascot/petHit'
 import { initialMascot, type MascotInputs } from '@shared/mascot'
 import type { Facing, Pose } from '@shared/pose'
 import { MASCOT_HEIGHTS, PET_WINDOW } from '@shared/rig'
+import { ZapFx } from '@shared/zap'
+import type { ZapSource } from './mascot/zapPaint'
 
 const SIZE = PET_WINDOW
 /** Same pixels as the pet window; its own controller, fed by the HUD over IPC. */
 const petController = new MascotController()
 /** Pixels the pointer must move after press before it counts as a drag, not a click. */
 const DRAG_PX = 5
+
+/** Phase 30: the pet's zap effect. Main drives the beats (it moves the window while the pet is invisible). */
+const fx = new ZapFx()
+let fxLast = performance.now()
+const zapSource: ZapSource & { calm: boolean } = {
+  calm: false,
+  view() {
+    const now = performance.now()
+    fx.update(Math.min(0.1, (now - fxLast) / 1000))
+    fxLast = now
+    return fx.view
+  }
+}
+/** No hit area while the pet flickers: it can only be grabbed where it is actually visible and settled. */
+const zapping = (): boolean => fx.view !== null
 
 function Pet(): React.JSX.Element {
   useEffect(() => {
@@ -39,6 +56,16 @@ function Pet(): React.JSX.Element {
       walking = w.moving
       if (w.moving) facing = w.dir
       render()
+    })
+    const offZap = window.hub.pet.onZap((z) => {
+      zapSource.calm = z.calm
+      fxLast = performance.now()
+      if (z.phase === 'end') fx.clear()
+      else {
+        fx.play(z.phase, z.ms / 1000)
+        interactive = false
+        window.hub.pet.setInteractive(false)
+      }
     })
     let strollTimer = 0
     const scheduleStroll = (): void => {
@@ -79,10 +106,10 @@ function Pet(): React.JSX.Element {
         if (press.dragging) window.hub.pet.dragMove()
         return
       }
-      setInteractive(isOverMascot(e.clientX, e.clientY, SIZE, MASCOT_HEIGHTS.pet[lastIn.scale]))
+      setInteractive(!zapping() && isOverMascot(e.clientX, e.clientY, SIZE, MASCOT_HEIGHTS.pet[lastIn.scale]))
     }
     const onDown = (e: MouseEvent): void => {
-      if (e.button === 0 && isOverMascot(e.clientX, e.clientY, SIZE, MASCOT_HEIGHTS.pet[lastIn.scale])) press = { x: e.screenX, y: e.screenY, dragging: false }
+      if (e.button === 0 && !zapping() && isOverMascot(e.clientX, e.clientY, SIZE, MASCOT_HEIGHTS.pet[lastIn.scale])) press = { x: e.screenX, y: e.screenY, dragging: false }
     }
     const onUp = (e: MouseEvent): void => {
       const p = press
@@ -90,7 +117,7 @@ function Pet(): React.JSX.Element {
       if (!p) return
       if (p.dragging) window.hub.pet.dragEnd()
       else window.hub.pet.click()
-      setInteractive(isOverMascot(e.clientX, e.clientY, SIZE, MASCOT_HEIGHTS.pet[lastIn.scale]))
+      setInteractive(!zapping() && isOverMascot(e.clientX, e.clientY, SIZE, MASCOT_HEIGHTS.pet[lastIn.scale]))
     }
     window.addEventListener('mousemove', onMove)
     window.addEventListener('mousedown', onDown)
@@ -99,6 +126,7 @@ function Pet(): React.JSX.Element {
       offInputs()
       offRoam()
       offWalking()
+      offZap()
       window.clearTimeout(strollTimer)
       window.clearTimeout(waveTimer)
       offShown()
@@ -108,7 +136,7 @@ function Pet(): React.JSX.Element {
     }
   }, [])
 
-  return <Mascot controller={petController} place="pet" pet fps={30} />
+  return <Mascot controller={petController} place="pet" pet fps={30} zap={zapSource} />
 }
 
 createRoot(document.getElementById('root')!).render(

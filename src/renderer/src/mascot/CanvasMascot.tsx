@@ -5,7 +5,8 @@ import { usePointerInteractions } from './usePointerInteractions'
 import { drawShardGirl } from './drawShardGirl'
 import { Glitch } from './glitch'
 import { GlitchPainter } from './glitchPaint'
-import { MASCOT_ASPECT, MASCOT_HEIGHTS, RigSmoother, rigFor, type MascotPlace } from '@shared/rig'
+import { GROUND, MASCOT_ASPECT, MASCOT_HEIGHTS, RigSmoother, rigFor, type MascotPlace } from '@shared/rig'
+import { paintGap, paintReveal, zapLook, type ZapSource } from './zapPaint'
 
 interface Props {
   controller?: MascotController
@@ -16,6 +17,8 @@ interface Props {
   pet?: boolean
   /** Frame cap (0 = every display frame). Drawing also pauses while the window is hidden. */
   fps?: number
+  /** Phase 30: zap effect source (roaming layer, pet window). Null/absent = nothing extra is drawn. */
+  zap?: ZapSource
 }
 
 function readColors(): HoloColors {
@@ -24,7 +27,7 @@ function readColors(): HoloColors {
   return { primary: v('--primary', '#a56bff'), secondary: v('--secondary', '#4dffc3'), glow: v('--glow', '#a56bff88') }
 }
 
-export function CanvasMascot({ controller = mascotController, size: sizeProp, place = 'panel', pet = false, fps = 0 }: Props): React.JSX.Element {
+export function CanvasMascot({ controller = mascotController, size: sizeProp, place = 'panel', pet = false, fps = 0, zap }: Props): React.JSX.Element {
   const ref = useRef<HTMLCanvasElement>(null)
   useFakeVisemes(controller)
   const pointer = usePointerInteractions(ref)
@@ -90,30 +93,57 @@ export function CanvasMascot({ controller = mascotController, size: sizeProp, pl
       ctx.clearRect(0, 0, width, size)
       const busy = s.state === 'thinking' ? 1.5 : s.isTalking ? 1 : s.state === 'sleeping' ? -0.4 : 0
       holo.update(dt, busy)
-      holo.drawBack(ctx, width, size, colors, t)
+      const zv = zap?.view() ?? null
+      if (zv?.phase !== 'gap') holo.drawBack(ctx, width, size, colors, t)
       // Phase 29: limbs follow the rig (eased toward the pose's keyframes); facing mirrors the whole figure.
       const rig = smoother.update(rigFor(s.pose, t), dt)
+      const calm = zap?.calm ?? false
+      const look2 = zv ? zapLook(zv, calm) : null
+      const feetY = size * GROUND
       const drawPosed = (target: CanvasRenderingContext2D): void => {
         target.save()
+        if (look2 && look2.sx !== 1) {
+          target.translate(width / 2, feetY)
+          target.scale(look2.sx, look2.sy)
+          target.translate(-width / 2, -feetY)
+        }
         target.translate(width / 2, 0)
         target.scale(s.facing, 1)
         target.translate(-width / 2, 0)
         drawShardGirl(target, width, size, s, colors, t, look, blinkT, t - pokeAt, rig)
         target.restore()
       }
-      if (glitch.active) {
+      if (zv && look2) {
+        // Phase 30: the zap beats draw the whole figure through the glitch painter; the gap draws only static.
+        if (zv.phase === 'gap') paintGap(ctx, width, size, feetY, colors, calm)
+        else {
+          glitch.trigger(look2.glitch)
+          painter ??= new GlitchPainter(width, size, dpr)
+          drawPosed(painter.begin())
+          ctx.save()
+          ctx.globalAlpha = look2.alpha
+          if (look2.reveal < 1) {
+            ctx.beginPath()
+            ctx.rect(0, 0, width, size * look2.reveal)
+            ctx.clip()
+          }
+          painter.paint(ctx, glitch, colors)
+          ctx.restore()
+          if (zv.phase === 'in') paintReveal(ctx, width, size, feetY, colors, zv, look2, calm)
+        }
+      } else if (glitch.active) {
         painter ??= new GlitchPainter(width, size, dpr)
         drawPosed(painter.begin())
         painter.paint(ctx, glitch, colors)
       } else {
         drawPosed(ctx)
       }
-      holo.drawFront(ctx, width, size, colors, t)
+      if (!zv || zv.phase !== 'gap') holo.drawFront(ctx, width, size, colors, t)
       raf = requestAnimationFrame(loop)
     }
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
-  }, [controller, size, width, fps])
+  }, [controller, size, width, fps, zap])
 
   return (
     <canvas

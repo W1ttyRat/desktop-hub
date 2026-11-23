@@ -10,6 +10,8 @@ import { CHATTINESS, type Chattiness } from '@shared/ask'
 import { askGate, saveChattiness } from './roamSettings'
 import { MASCOT_SCALES, type MascotScale } from '@shared/rig'
 import { applyScale } from './scaleSetting'
+import { MOVE_STYLES, type MoveStyle } from '@shared/zap'
+import { moveSettings, saveCalm, saveMoveStyle } from './roamSettings'
 
 const TOGGLES: [keyof MascotToggles, string][] = [
   ['activity', '6a Claude activity'],
@@ -35,6 +37,7 @@ export function MascotDebugPanel(): React.JSX.Element {
   const [breakMode, setBreakMode] = useState<BreakMode>(loadBreakMode)
   const [snoozed, setSnoozed] = useState(() => mascotDirector.breaksSnoozed)
   const [chat, setChat] = useState<Chattiness>(askGate.level)
+  const [move, setMove] = useState(() => ({ ...moveSettings }))
   const [toggles, setToggles] = useState(() => ({ ...mascotDirector.toggles }))
   return (
     <section className="panel mascot-panel">
@@ -126,6 +129,33 @@ export function MascotDebugPanel(): React.JSX.Element {
                   <option key={c}>{c}</option>
                 ))}
               </select>
+            </label>
+            <label className="dim">
+              movement{' '}
+              <select
+                data-testid="move-style"
+                value={move.style}
+                onChange={(e) => {
+                  saveMoveStyle(e.target.value as MoveStyle)
+                  setMove({ ...moveSettings })
+                }}
+              >
+                {MOVE_STYLES.map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </select>
+            </label>
+            <label className="dim" title="Fewer, slower flashes: never more than about 3 per second">
+              <input
+                type="checkbox"
+                data-testid="move-calm"
+                checked={move.calm}
+                onChange={(e) => {
+                  saveCalm(e.target.checked)
+                  setMove({ ...moveSettings })
+                }}
+              />{' '}
+              calm
             </label>
             <label className="dim">
               chattiness{' '}
