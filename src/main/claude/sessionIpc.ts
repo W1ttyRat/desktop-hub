@@ -19,6 +19,7 @@ import { mapMessageBody } from './mapMessage'
 import { claudeExecutablePath } from './sdkPaths'
 import { SessionManager } from './sessionManager'
 import { tracker } from '../tasks/tasksIpc'
+import { recordSession } from '../usage/usageIpc'
 
 let manager: SessionManager | null = null
 
@@ -38,6 +39,7 @@ function getManager(): SessionManager {
     emit: broadcast,
     onOpen: (tabId, cwd) => tracker.openSession(tabId, cwd),
     onClose: (tabId) => tracker.closeSession(tabId),
+    onUsage: recordSession,
     index: sessionIndex(),
     permissions: createPermissionStore(),
     pathExists: existsSync

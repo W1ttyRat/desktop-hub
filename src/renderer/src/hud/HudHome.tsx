@@ -8,6 +8,7 @@ import { NotifySettingsPanel } from './NotifySettingsPanel'
 import { PcNotifyPanel } from './PcNotifyPanel'
 import { RoutinesPanel } from './RoutinesPanel'
 import { ReportPanel } from './ReportPanel'
+import { UsagePanel } from './UsagePanel'
 import type { ReportTarget } from '@shared/report'
 import { HomeNav, loadHomeSection, saveHomeSection, type HomeSection } from './HomeNav'
 import { MascotDebugPanel } from '../mascot/MascotDebugPanel'
@@ -98,6 +99,12 @@ export function HudHome({ auth, onResetAuth, onOpenSession, onOpenPage, onOpenTa
           <section className="panel">
             <h1 className="panel-title">Needs your attention</h1>
             <ReportPanel onJump={jump} />
+          </section>
+        )}
+        {section === 'usage' && (
+          <section className="panel">
+            <h1 className="panel-title">Usage</h1>
+            <UsagePanel />
           </section>
         )}
         {section === 'routines' && (

@@ -997,3 +997,15 @@ input.search:focus {
 .report-card ul { margin: 4px 0 0; padding-left: 18px; }
 .report-link { background: none; border: 0; padding: 0; color: var(--accent, inherit); font: inherit; text-align: left; cursor: pointer; }
 .report-link:hover, .report-link:focus-visible { text-decoration: underline; }
+
+/* Usage page */
+.usage { display: flex; flex-direction: column; gap: 14px; }
+.usage-bars { display: flex; flex-direction: column; gap: 4px; }
+.usage-bar-row { display: grid; grid-template-columns: 180px 1fr 110px; gap: 8px; align-items: center; font-size: 12px; }
+.usage-bar-row .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.usage-bar-track { height: 10px; background: color-mix(in srgb, var(--primary) 12%, transparent); border-radius: 3px; }
+.usage-bar { height: 100%; background: var(--primary); border-radius: 3px; min-width: 2px; }
+.usage-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.usage-table th, .usage-table td { text-align: right; padding: 4px 8px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.usage-table th:first-child, .usage-table td:first-child { text-align: left; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.usage-table th.sortable { cursor: pointer; }

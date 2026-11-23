@@ -14,6 +14,6 @@
 `src/main/claude/` (record usage), `src/main/store/`, `src/shared/`, `src/renderer/src/hud/`
 
 ## Done check
-- [ ] A live session's cost shows up in the list and matches the tab's cost
-- [ ] Day/week/project/model grouping correct
-- [ ] Vitest for aggregation; typecheck; live check in the dev app
+- [x] A live session's cost shows up in the list and matches the tab's cost
+- [x] Day/week/project/model grouping correct
+- [x] Vitest for aggregation; typecheck; live check in the dev app

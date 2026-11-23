@@ -4,6 +4,7 @@ import { applyTheme } from './theme/themes'
 import { TitleBar } from './hud/TitleBar'
 import { AuthSetup } from './hud/AuthSetup'
 import { HudHome } from './hud/HudHome'
+import type { HomeSection } from './hud/HomeNav'
 import { Tabs } from './hud/Tabs'
 import { ProjectPage } from './hud/ProjectPage'
 import { Chat } from './hud/Chat'
@@ -21,7 +22,7 @@ export function App(): React.JSX.Element {
   const [page, setPage] = useState<Project | null>(null)
   const [palette, setPalette] = useState(false)
   const [tasksOpen, setTasksOpen] = useState(false)
-  const [homeRequest, setHomeRequest] = useState<{ section: 'report'; n: number } | null>(null)
+  const [homeRequest, setHomeRequest] = useState<{ section: HomeSection; n: number } | null>(null)
   const sessions = useSessions()
   useMascotHost()
   useVoiceReplies(sessions.active)
@@ -126,7 +127,12 @@ export function App(): React.JSX.Element {
               />
             ))}
             {sessions.active === null && page && (
-              <ProjectPage project={page} onBack={() => setPage(null)} onOpenSession={sessions.open} />
+              <ProjectPage project={page} onBack={() => setPage(null)} onOpenSession={sessions.open}
+                onOpenUsage={() => {
+                  setPage(null)
+                  setHomeRequest((r) => ({ section: 'usage', n: (r?.n ?? 0) + 1 }))
+                }}
+              />
             )}
             {sessions.active === null && !page && (
               <HudHome

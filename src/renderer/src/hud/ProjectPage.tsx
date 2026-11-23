@@ -3,6 +3,7 @@ import { NotesTodo } from './NotesTodo'
 import { TerminalScripts } from './TerminalScripts'
 import { SessionList } from './SessionList'
 import { displayName, emptyOrg, type SessionOrg } from '@shared/sessionOrg'
+import { dayKey, projectWeek, type UsageNumbers } from '@shared/usage'
 import type { GitInfo, Project, SessionIndexEntry } from '@shared/ipc'
 
 type Section = 'sessions' | 'notes' | 'terminal'
@@ -16,16 +17,31 @@ const SECTIONS: ReadonlyArray<readonly [Section, string]> = [
 interface Props {
   project: Project
   onBack: () => void
+  onOpenUsage: () => void
   onOpenSession: (project: Project, resumeSessionId?: string, draft?: string) => Promise<void>
 }
 
 /** Per-project workspace: header, git/last-session dashboard, and sub-sections. */
-export function ProjectPage({ project, onBack, onOpenSession }: Props): React.JSX.Element {
+export function ProjectPage({ project, onBack, onOpenSession, onOpenUsage }: Props): React.JSX.Element {
   const [git, setGit] = useState<GitInfo | null>(null)
   const [past, setPast] = useState<SessionIndexEntry[] | null>(null)
   const [section, setSection] = useState<Section>('sessions')
   const [error, setError] = useState<string | null>(null)
   const [org, setOrg] = useState<SessionOrg>(emptyOrg)
+  const [week, setWeek] = useState<UsageNumbers | null>(null)
+
+  useEffect(() => {
+    let live = true
+    const load = (): void => {
+      void window.hub.usage.get().then((u) => live && setWeek(projectWeek(u.entries, project.path, dayKey(Date.now())))).catch(() => undefined)
+    }
+    load()
+    const off = window.hub.usage.onChanged(load)
+    return () => {
+      live = false
+      off()
+    }
+  }, [project.path])
 
   useEffect(() => {
     let live = true
@@ -90,6 +106,13 @@ export function ProjectPage({ project, onBack, onOpenSession }: Props): React.JS
                 {git.lastCommit.hash} · {git.lastCommit.subject.slice(0, 40)}
               </span>
             )}
+          </div>
+          <div className="dash-cell">
+            <span className="dim">Usage this week</span>
+            <strong data-testid="week-usage">{week === null ? '…' : `$${week.costUsd.toFixed(2)}`}</strong>
+            <button className="btn small" data-testid="open-usage" onClick={onOpenUsage}>
+              Open usage
+            </button>
           </div>
           <div className="dash-cell">
             <span className="dim">Last session</span>

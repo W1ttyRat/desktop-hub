@@ -1,4 +1,4 @@
-export type HomeSection = 'projects' | 'scratch' | 'prompt' | 'alerts' | 'report' | 'routines' | 'mascot' | 'settings'
+export type HomeSection = 'projects' | 'scratch' | 'prompt' | 'alerts' | 'report' | 'usage' | 'routines' | 'mascot' | 'settings'
 
 const STORAGE_KEY = 'hub.homeSection'
 
@@ -53,6 +53,12 @@ const P: Record<HomeSection, React.JSX.Element> = {
       <path d="M9 11h6M9 14.5h6M9 7.5h3" />
     </>
   ),
+  usage: (
+    <>
+      <path d="M4 20h16" />
+      <path d="M6.5 20v-6M11 20V8M15.5 20v-9M20 20V4" />
+    </>
+  ),
   routines: (
     <>
       <circle cx="12" cy="12" r="9" />
@@ -80,6 +86,7 @@ const ITEMS: { id: HomeSection; label: string }[] = [
   { id: 'prompt', label: 'Quick prompt' },
   { id: 'alerts', label: 'Alerts' },
   { id: 'report', label: 'Attention report' },
+  { id: 'usage', label: 'Usage' },
   { id: 'routines', label: 'Routines' },
   { id: 'mascot', label: 'Mascot' },
   { id: 'settings', label: 'Settings' }

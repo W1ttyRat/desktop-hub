@@ -4,6 +4,8 @@ import type { PermissionDecision, PermissionModeId, SessionEvent, SessionEventBo
 import type { PermissionStore } from '../store/permissions'
 import type { SessionIndex } from '../store/sessions'
 import { AsyncQueue } from './asyncQueue'
+import type { UsageNumbers } from '@shared/usage'
+import { modelsFromSdk } from '@shared/usage'
 import { mapMessageBody } from './mapMessage'
 import { rulesForAlwaysAllow, rulesToAllowedTools, ruleMatches, sessionAllowUpdate, type PermissionRule } from './permissions'
 
@@ -18,6 +20,8 @@ export interface SessionManagerDeps {
   /** Phase 15: a tab opened / closed (feeds the background-task tracker). */
   onOpen?: (tabId: string, cwd: string) => void
   onClose?: (tabId: string) => void
+  /** Phase 22: cumulative per-model usage of a session after each result. */
+  onUsage?: (snap: { sessionId: string; project: string; models: Record<string, UsageNumbers> }) => void
   index: SessionIndex
   permissions: PermissionStore
   pathExists: (p: string) => boolean
@@ -314,6 +318,7 @@ export class SessionManager {
         isError,
         ...(isError ? { error: m.subtype === 'success' ? m.result : m.subtype } : {})
       })
+      if (tab.sessionId) this.deps.onUsage?.({ sessionId: tab.sessionId, project: tab.cwd, models: modelsFromSdk(m.modelUsage) })
       this.touchIndex(tab)
       this.setStatus(tab, 'idle')
     }

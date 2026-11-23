@@ -180,6 +180,16 @@ const api: HubApi = {
       return () => ipcRenderer.removeListener(IPC.reportShow, listener)
     }
   },
+  usage: {
+    get: () => ipcRenderer.invoke(IPC.usageGet),
+    clear: () => ipcRenderer.invoke(IPC.usageClear),
+    exportCsv: () => ipcRenderer.invoke(IPC.usageExport),
+    onChanged: (cb) => {
+      const listener = (): void => cb()
+      ipcRenderer.on(IPC.usageChanged, listener)
+      return () => ipcRenderer.removeListener(IPC.usageChanged, listener)
+    }
+  },
   sessions: {
     open: (req) => ipcRenderer.invoke(IPC.sessionOpen, req),
     send: (tabId, text) => ipcRenderer.invoke(IPC.sessionSend, tabId, text),

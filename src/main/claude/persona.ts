@@ -37,6 +37,8 @@ export interface PersonaDeps {
   apiKey: string | null
   env: Record<string, string | undefined>
   fetchFn?: FetchLike
+  /** Phase 22: tokens of a direct API call (the SDK path is recorded by the oneShot wrapper). Cost is not known here. */
+  onUsage?: (model: string, tokens: { input: number; output: number }) => void
   oneShot: (
     prompt: string,
     env: Record<string, string | undefined>,
@@ -79,7 +81,10 @@ export async function freshPersonaLine(event: PersonaEvent, d: PersonaDeps): Pro
           signal: ac.signal
         })
         if (!res.ok) return null
-        return sanitizeLine(textFromMessagesResponse(await res.json()))
+        const body = await res.json()
+        const u = (body as { usage?: { input_tokens?: unknown; output_tokens?: unknown } })?.usage
+        d.onUsage?.(PERSONA_MODEL, { input: Number(u?.input_tokens) || 0, output: Number(u?.output_tokens) || 0 })
+        return sanitizeLine(textFromMessagesResponse(body))
       } finally {
         clearTimeout(timer)
       }

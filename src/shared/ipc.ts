@@ -7,6 +7,7 @@ import type { VoiceEvent } from './voice'
 import type { HotkeySettings, HotkeyState, QuickPromptRequest } from './hotkey'
 import type { NotifySettings, Task } from './tasks'
 import type { Briefing, RoutineSettings, RoutinesState } from './routines'
+import type { UsageEntry } from './usage'
 import type { Report, ReportSettings, ReportState } from './report'
 import type { PcNotifySettings, PcNotifySource, PcNotifyState } from './pcnotify'
 import type { SavedCommand, TermEvent, TermOpenResult, TermRun } from './terminal'
@@ -274,6 +275,14 @@ export interface HubApi {
     /** The report toast was clicked: show the report page. */
     onShow(cb: () => void): () => void
   }
+  usage: {
+    /** All stored entries plus session titles (by session id) for the list. */
+    get(): Promise<UsageData>
+    clear(): Promise<void>
+    /** Save a CSV through a save dialog; the path, or null when cancelled. */
+    exportCsv(): Promise<string | null>
+    onChanged(cb: () => void): () => void
+  }
   sessions: {
     open(req: OpenSessionRequest): Promise<OpenSessionResult>
     send(tabId: string, text: string): Promise<void>
@@ -288,7 +297,16 @@ export interface HubApi {
   }
 }
 
+export interface UsageData {
+  entries: UsageEntry[]
+  titles: Record<string, string>
+}
+
 export const IPC = {
+  usageGet: 'usage:get',
+  usageClear: 'usage:clear',
+  usageExport: 'usage:export',
+  usageChanged: 'usage:changed',
   winMinimize: 'win:minimize',
   winToggleMax: 'win:toggle-max',
   winClose: 'win:close',

@@ -13,6 +13,7 @@ import { createSessionOrgStore } from './store/sessionOrg'
 import { registerVoiceIpc } from './voice/voiceIpc'
 import { registerTerminalIpc } from './terminal/terminalIpc'
 import { registerTasksIpc } from './tasks/tasksIpc'
+import { recordDirect, recordOneShot, registerUsageIpc } from './usage/usageIpc'
 
 const win = (e: Electron.IpcMainEvent | IpcMainInvokeEvent): BrowserWindow | null =>
   BrowserWindow.fromWebContents(e.sender)
@@ -72,7 +73,12 @@ export function registerIpc(): void {
         mode,
         apiKey: mode === 'api-key' ? apiKeyForDirectCall() : null,
         env,
-        oneShot: (prompt, e2, extra, ms) => oneShot(prompt, e2, extra, ms)
+        onUsage: (model, t) => recordDirect('persona', model, t),
+        oneShot: async (prompt, e2, extra, ms) => {
+          const r = await oneShot(prompt, e2, extra, ms)
+          recordOneShot('persona', r.messages)
+          return r
+        }
       })
     } catch {
       return null
@@ -84,6 +90,7 @@ export function registerIpc(): void {
   registerVoiceIpc()
   registerTerminalIpc()
   registerTasksIpc()
+  registerUsageIpc()
 }
 
 function validateChoice(c: unknown): AuthChoice {
