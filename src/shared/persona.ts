@@ -10,7 +10,8 @@ export const PERSONA_EVENTS = [
   'online',
   'notification',
   'morning',
-  'sleepy'
+  'sleepy',
+  'multitask'
 ] as const
 export type PersonaEvent = (typeof PERSONA_EVENTS)[number]
 
@@ -60,6 +61,7 @@ export const LINE_BANK: Record<PersonaEvent, readonly string[]> = {
   online: ['Back online. Miss me?', 'Connection restored. Civilisation resumes.', 'And we are live again.'],
   notification: ['Ding. Something wants you.', 'A notification! How exciting.', 'Incoming. Do not shoot the messenger.'],
   morning: ['Good morning. Coffee first, code second.', 'You are up. So am I. Impressive.', 'New day, new bugs.'],
+  multitask: ['Juggling a few things at once now.', 'Several things running. I am supervising, loudly.', 'Busy day: more than one thing in flight.'],
   sleepy: ['I am just resting my eyes.', 'Wake me when something breaks.', 'Zzz. Pretend you did not see that.']
 }
 

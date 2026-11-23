@@ -10,6 +10,7 @@ import { registerSessionIpc } from './claude/sessionIpc'
 import { createNotesStore } from './store/notes'
 import { registerVoiceIpc } from './voice/voiceIpc'
 import { registerTerminalIpc } from './terminal/terminalIpc'
+import { registerTasksIpc } from './tasks/tasksIpc'
 
 const win = (e: Electron.IpcMainEvent | IpcMainInvokeEvent): BrowserWindow | null =>
   BrowserWindow.fromWebContents(e.sender)
@@ -67,6 +68,7 @@ export function registerIpc(): void {
   registerSessionIpc()
   registerVoiceIpc()
   registerTerminalIpc()
+  registerTasksIpc()
 }
 
 function validateChoice(c: unknown): AuthChoice {

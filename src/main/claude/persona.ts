@@ -14,6 +14,7 @@ const SITUATION: Record<PersonaEvent, string> = {
   online: 'the internet connection just came back',
   notification: 'a desktop notification just arrived',
   morning: 'it is early morning and the user just started their day',
+  multitask: 'several background tasks (coding sessions or scripts) are now running at the same time',
   sleepy: 'nothing has happened for a long while and you are getting sleepy'
 }
 

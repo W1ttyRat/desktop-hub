@@ -1,12 +1,15 @@
 import { THEMES, type ThemeId } from '@shared/ipc'
 import { THEME_LABELS } from '../theme/themes'
+import { TasksButton } from './TasksDrawer'
 
 interface Props {
   theme: ThemeId | null
   onTheme: (t: ThemeId) => void
+  tasksOpen?: boolean
+  onToggleTasks?: () => void
 }
 
-export function TitleBar({ theme, onTheme }: Props): React.JSX.Element {
+export function TitleBar({ theme, onTheme, tasksOpen = false, onToggleTasks }: Props): React.JSX.Element {
   return (
     <header className="titlebar">
       <div className="brand">
@@ -17,6 +20,7 @@ export function TitleBar({ theme, onTheme }: Props): React.JSX.Element {
         <span className="brand-sub">powered by Claude</span>
       </div>
       <div className="titlebar-actions">
+        {onToggleTasks && <TasksButton open={tasksOpen} onToggle={onToggleTasks} />}
         <div className="theme-switcher" role="radiogroup" aria-label="Theme">
           {THEMES.map((t) => (
             <button

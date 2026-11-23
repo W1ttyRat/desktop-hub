@@ -17,10 +17,12 @@ import { childEnvForCurrentAuth } from './auth'
 import { mapMessageBody } from './mapMessage'
 import { claudeExecutablePath } from './sdkPaths'
 import { SessionManager } from './sessionManager'
+import { tracker } from '../tasks/tasksIpc'
 
 let manager: SessionManager | null = null
 
 function broadcast(e: SessionEvent): void {
+  tracker.onSessionEvent(e)
   for (const w of BrowserWindow.getAllWindows()) w.webContents.send(IPC.sessionEvent, e)
 }
 
@@ -30,6 +32,8 @@ function getManager(): SessionManager {
     getEnv: () => childEnvForCurrentAuth().env,
     executablePath: claudeExecutablePath,
     emit: broadcast,
+    onOpen: (tabId, cwd) => tracker.openSession(tabId, cwd),
+    onClose: (tabId) => tracker.closeSession(tabId),
     index: createSessionIndex(),
     permissions: createPermissionStore(),
     pathExists: existsSync

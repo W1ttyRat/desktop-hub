@@ -1,5 +1,6 @@
 import Store from 'electron-store'
 import { DEFAULT_HOTKEY, type HotkeySettings } from '@shared/hotkey'
+import { DEFAULT_NOTIFY, type NotifySettings } from '@shared/tasks'
 import { THEMES, type AuthMode, type ThemeId } from '@shared/ipc'
 
 export interface Settings {
@@ -12,6 +13,8 @@ export interface Settings {
   petPosition: { x: number; y: number } | null
   /** Global quick-prompt hotkey. */
   hotkey: HotkeySettings
+  /** Toast settings (phase 15); always read through `sanitizeNotify`. */
+  notify: NotifySettings
 }
 
 let store: Store<Settings> | null = null
@@ -26,7 +29,8 @@ export function settings(): Store<Settings> {
         encryptedApiKey: null,
         localLoginWarningAcked: false,
         petPosition: null,
-        hotkey: DEFAULT_HOTKEY
+        hotkey: DEFAULT_HOTKEY,
+        notify: DEFAULT_NOTIFY
       },
       schema: {
         theme: { type: 'string', enum: [...THEMES] },
@@ -42,7 +46,8 @@ export function settings(): Store<Settings> {
           type: 'object',
           properties: { enabled: { type: 'boolean' }, accelerator: { type: 'string' } },
           required: ['enabled', 'accelerator']
-        }
+        },
+        notify: { type: 'object' }
       }
     })
   }

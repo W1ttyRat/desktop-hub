@@ -4,6 +4,7 @@ import type { MascotInputs } from './mascot'
 import type { PersonaEvent } from './persona'
 import type { VoiceEvent } from './voice'
 import type { HotkeySettings, HotkeyState, QuickPromptRequest } from './hotkey'
+import type { NotifySettings, Task } from './tasks'
 import type { SavedCommand, TermEvent, TermOpenResult, TermRun } from './terminal'
 
 export const THEMES = ['violet-mint', 'amber-ice', 'crimson-white'] as const
@@ -221,6 +222,15 @@ export interface HubApi {
     /** HUD side: a prompt arrived from the quick window. */
     onPrompt(cb: (req: QuickPromptRequest) => void): () => void
   }
+  tasks: {
+    /** Every session/script task main knows about (idle sessions included; filter with `isListed`). */
+    list(): Promise<Task[]>
+    onChange(cb: (tasks: Task[]) => void): () => void
+    /** A toast was clicked: open this task's tab or project page. */
+    onFocus(cb: (f: { id: string; kind: Task['kind']; path: string }) => void): () => void
+    getSettings(): Promise<NotifySettings>
+    setSettings(s: NotifySettings): Promise<NotifySettings>
+  }
   sessions: {
     open(req: OpenSessionRequest): Promise<OpenSessionResult>
     send(tabId: string, text: string): Promise<void>
@@ -285,6 +295,11 @@ export const IPC = {
   quickHide: 'quick:hide',
   quickShown: 'quick:shown',
   quickPrompt: 'quick:prompt',
+  tasksList: 'tasks:list',
+  tasksChanged: 'tasks:changed',
+  tasksFocus: 'tasks:focus',
+  tasksGetSettings: 'tasks:get-settings',
+  tasksSetSettings: 'tasks:set-settings',
   sessionOpen: 'session:open',
   sessionSend: 'session:send',
   sessionInterrupt: 'session:interrupt',

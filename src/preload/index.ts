@@ -4,6 +4,7 @@ import type { MascotInputs } from '@shared/mascot'
 import type { VoiceEvent } from '@shared/voice'
 import type { TermEvent } from '@shared/terminal'
 import type { QuickPromptRequest } from '@shared/hotkey'
+import type { Task } from '@shared/tasks'
 
 const api: HubApi = {
   window: {
@@ -104,6 +105,21 @@ const api: HubApi = {
       ipcRenderer.on(IPC.quickPrompt, listener)
       return () => ipcRenderer.removeListener(IPC.quickPrompt, listener)
     }
+  },
+  tasks: {
+    list: () => ipcRenderer.invoke(IPC.tasksList),
+    onChange: (cb) => {
+      const listener = (_e: Electron.IpcRendererEvent, t: Task[]): void => cb(t)
+      ipcRenderer.on(IPC.tasksChanged, listener)
+      return () => ipcRenderer.removeListener(IPC.tasksChanged, listener)
+    },
+    onFocus: (cb) => {
+      const listener = (_e: Electron.IpcRendererEvent, f: { id: string; kind: Task['kind']; path: string }): void => cb(f)
+      ipcRenderer.on(IPC.tasksFocus, listener)
+      return () => ipcRenderer.removeListener(IPC.tasksFocus, listener)
+    },
+    getSettings: () => ipcRenderer.invoke(IPC.tasksGetSettings),
+    setSettings: (s) => ipcRenderer.invoke(IPC.tasksSetSettings, s)
   },
   sessions: {
     open: (req) => ipcRenderer.invoke(IPC.sessionOpen, req),

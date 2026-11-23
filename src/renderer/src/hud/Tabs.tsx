@@ -1,7 +1,16 @@
 import type { ChatState } from './chatState'
 import type { Sessions } from './useSessions'
+import { useTabTask } from './tasksStore'
 
 const DOT: Record<string, string> = { running: 'run', starting: 'run', error: 'err', closed: 'err', idle: '' }
+const TASK_DOT: Record<string, string> = { waiting: 'wait', failed: 'err', done: 'ok' }
+
+/** Tab status dot: the aggregated task state (waiting / failed / done) wins over the raw session status. */
+function TabDot({ tabId, status }: { tabId: string; status: string }): React.JSX.Element {
+  const task = useTabTask(tabId)
+  const cls = (task && TASK_DOT[task.state]) || DOT[status] || ''
+  return <span className={`dot ${cls}`} data-testid="tab-dot" data-state={task?.state ?? status} aria-hidden />
+}
 
 export function Tabs({ s, onHome }: { s: Sessions; onHome: () => void }): React.JSX.Element {
   return (
@@ -17,7 +26,7 @@ export function Tabs({ s, onHome }: { s: Sessions; onHome: () => void }): React.
         return (
           <div key={t.tabId} className={`tab${s.active === t.tabId ? ' active' : ''}`} title={t.path}>
             <button className="tab-main" onClick={() => s.setActive(t.tabId)}>
-              <span className={`dot ${DOT[chat?.status ?? 'starting'] ?? ''}`} aria-hidden />
+              <TabDot tabId={t.tabId} status={chat?.status ?? 'starting'} />
               {t.name}
             </button>
             <button className="tab-x" aria-label={`Close ${t.name}`} onClick={() => s.close(t.tabId)}>

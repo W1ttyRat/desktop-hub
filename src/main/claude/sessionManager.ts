@@ -15,6 +15,9 @@ export interface SessionManagerDeps {
   getEnv: () => Record<string, string | undefined>
   executablePath: () => string
   emit: (e: SessionEvent) => void
+  /** Phase 15: a tab opened / closed (feeds the background-task tracker). */
+  onOpen?: (tabId: string, cwd: string) => void
+  onClose?: (tabId: string) => void
   index: SessionIndex
   permissions: PermissionStore
   pathExists: (p: string) => boolean
@@ -114,6 +117,7 @@ export class SessionManager {
       options: this.buildOptions(cwd, abort, (name, input, o) => this.askPermission(tab, name, input, o), resumeSessionId)
     })
     this.tabs.set(tab.id, tab)
+    this.deps.onOpen?.(tab.id, cwd)
     this.setStatus(tab, 'starting')
     void this.pump(tab)
     void this.handshake(tab)
@@ -204,6 +208,7 @@ export class SessionManager {
     if (!tab) return
     this.tabs.delete(tabId)
     tab.closed = true
+    this.deps.onClose?.(tabId)
     for (const p of [...tab.pending.values()]) p.resolve({ behavior: 'deny', message: 'The tab was closed.' })
     tab.pending.clear()
     tab.queue.close()

@@ -3,6 +3,7 @@ import type { AuthState, PingResult, Project } from '@shared/ipc'
 import { ProjectGrid } from './ProjectGrid'
 import { NotesTodo } from './NotesTodo'
 import { HotkeySettings } from './HotkeySettings'
+import { NotifySettingsPanel } from './NotifySettingsPanel'
 import { MascotDebugPanel } from '../mascot/MascotDebugPanel'
 
 interface Props {
@@ -51,6 +52,10 @@ export function HudHome({ auth, onResetAuth, onOpenSession, onOpenPage }: Props)
         <h1 className="panel-title">Quick prompt hotkey</h1>
         <p className="dim">Ctrl+K opens the command palette inside the hub.</p>
         <HotkeySettings />
+      </section>
+      <section className="panel">
+        <h1 className="panel-title">Notifications</h1>
+        <NotifySettingsPanel />
       </section>
       <MascotDebugPanel />
       <ProjectGrid onOpenSession={onOpenSession} onOpenPage={onOpenPage} />

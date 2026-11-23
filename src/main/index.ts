@@ -1,8 +1,9 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, globalShortcut, ipcMain, nativeImage, type Tray } from 'electron'
+import { app, BrowserWindow, globalShortcut, ipcMain, nativeImage } from 'electron'
 import { createHudWindow } from './windows/hud'
 import { createPet, type PetHandle } from './windows/pet'
-import { createTray } from './tray'
+import { createTray, type TrayHandle } from './tray'
+import { startTaskAlerts } from './tasks/tasksIpc'
 import { registerIpc } from './ipc'
 import { createQuick, type QuickHandle } from './quick/quickWindow'
 import { createHotkeyManager, type HotkeyManager } from './quick/hotkey'
@@ -17,7 +18,7 @@ import { shutdownTerminals } from './terminal/terminalIpc'
 const spikeArg = process.argv.find((a) => a === '--spike' || a.startsWith('--spike='))
 
 let hud: BrowserWindow | null = null
-let tray: Tray | null = null
+let tray: TrayHandle | null = null
 let pet: PetHandle | null = null
 let quick: QuickHandle | null = null
 let hotkey: HotkeyManager | null = null
@@ -50,6 +51,13 @@ async function main(): Promise<void> {
     }
   })
   tray = createTray(icon, () => hud, quit)
+  // Phase 15: tray badge + toasts follow the background tasks (toasts stay quiet while the HUD is focused).
+  startTaskAlerts({
+    hudFocused: () => !!hud && hud.isVisible() && !hud.isMinimized() && hud.isFocused(),
+    showHud,
+    onSummary: (s) => tray?.setSummary(s),
+    log: (l) => console.log(l)
+  })
 
   // Pet mode: the mascot sits on the desktop while the HUD is minimized or hidden to the tray.
   pet = createPet(() => hud, showHud)
@@ -87,7 +95,7 @@ function quit(): void {
   quitting = true
   pet?.destroy()
   quick?.destroy()
-  tray?.destroy()
+  tray?.tray.destroy()
   app.quit()
 }
 

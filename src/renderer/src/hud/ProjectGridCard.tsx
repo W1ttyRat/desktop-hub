@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Project, SessionIndexEntry } from '@shared/ipc'
 import { useRunningScripts } from './termRuns'
+import { useProjectTasks } from './tasksStore'
 
 interface Props {
   project: Project
@@ -14,6 +15,8 @@ interface Props {
 export function ProjectGridCard({ project: p, onPage, onPin, onHide, onRemove, onOpen }: Props): React.JSX.Element {
   const [past, setPast] = useState<SessionIndexEntry[] | null>(null)
   const running = useRunningScripts(p.path)
+  const tasks = useProjectTasks(p.path)
+  const sess = (st: string): number => tasks.filter((t) => t.kind === 'session' && t.state === st).length
   const cls = ['project-card', p.pinned && 'pinned', p.hidden && 'is-hidden', p.missing && 'missing'].filter(Boolean).join(' ')
 
   const toggleResume = (): void => {
@@ -43,6 +46,9 @@ export function ProjectGridCard({ project: p, onPage, onPin, onHide, onRemove, o
         {p.source === 'manual' && <span className="tag">manual</span>}
         {p.missing && <span className="tag danger">missing</span>}
         {p.hidden && <span className="tag">hidden</span>}
+        {sess('waiting') > 0 && <span className="tag waiting" data-testid="card-waiting">⏸ needs you</span>}
+        {sess('running') > 0 && <span className="tag running" data-testid="card-session-running">● session working</span>}
+        {sess('failed') > 0 && <span className="tag danger">session failed</span>}
         {running > 0 && (<span className="tag running" data-testid="running-scripts">● {running} running</span>)}
       </div>
       {past && (

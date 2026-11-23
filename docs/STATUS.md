@@ -1,6 +1,7 @@
 # Status
 
-**Next up:** Phase 15 — Background tasks and alerts (agree details with the user first), in a new session.
+**Next up:** Phase 16 — PC notifications (later), in a new session.
+Open from phase 15 (2): a real toast click by hand (toasts were shown and logged live; the click → focus path is code-only); the tray badge dot by eye (painter is unit-tested, tooltip/menu not seen).
 Open from phase 14 (1): press the global hotkey (Ctrl+Alt+H, configurable on Home) by hand with another app focused; registration and the whole send flow were verified over CDP.
 Open from phase 10 (1): hold-to-talk with the real microphone by hand (the live app opened/closed the mic cleanly; recognition itself was verified by WAV loopback).
 Open from phase 2 (1): click "+ Add folder" through the native picker by hand once (persistence was verified via the store).
@@ -67,7 +68,7 @@ Decided (phase 4): mode (a) isolates `CLAUDE_CONFIG_DIR` in the public build onl
 - [x] Ctrl+K palette (projects, sessions, theme, mascot toggles, saved scripts, quick prompt), global hotkey + quick-prompt window with conflict handling and disable setting (Vitest, typecheck; verified in the real Electron window over CDP; real key press by hand still open)
 
 ## Phase 15 — Background tasks and alerts
-- [ ] parallel sessions, status aggregation, toasts (agree details first)
+- [x] `TaskTracker` in main (sessions + saved scripts: running / waiting / done / failed), toasts with per-event settings + quiet hours, title-bar Tasks drawer (stop, inline allow/deny, jump), tab dots + project-card tags + tray tooltip/badge, mascot cross-project summary (Vitest, typecheck; verified live in the Electron dev app over CDP with two parallel real sessions, a permission toast and script run/fail/stop)
 
 ## Phase 16 — PC notifications (later) · Phase 17 — Scheduled routines (later)
 - [ ] Outlook/PC notification reactions · [ ] scheduled routines

@@ -15,11 +15,14 @@ import {
 import { pathKey } from '../projects/scanner'
 import { listKnownProjectPaths } from '../projects/service'
 import { createCommandsStore } from '../store/commands'
+import { tracker } from '../tasks/tasksIpc'
 
 interface Entry {
   run: TermRun
   proc: pty.IPty
   replay: string
+  /** Killed from the HUD on purpose: not a failure. */
+  stopped?: boolean
 }
 
 const entries = new Map<string, Entry>()
@@ -58,6 +61,7 @@ function spawnEntry(path: string, cmd: SavedCommand | null, cols: number, rows: 
   const proc = pty.spawn(SHELL, args, { name: 'xterm-256color', cols, rows, cwd, env: childEnv(), useConpty: true })
   const id = termId(path, cmd?.id ?? null)
   const entry: Entry = { run: { id, path, commandId: cmd?.id ?? null, running: true, exitCode: null }, proc, replay: '' }
+  if (cmd) tracker.scriptState(entry.run, cmd.name)
   proc.onData((data) => {
     entry.replay = appendReplay(entry.replay, data)
     broadcast({ kind: 'data', id, data })
@@ -65,6 +69,10 @@ function spawnEntry(path: string, cmd: SavedCommand | null, cols: number, rows: 
   proc.onExit(({ exitCode }) => {
     entry.run = { ...entry.run, running: false, exitCode }
     broadcast({ kind: 'state', run: entry.run })
+    if (cmd) {
+      if (entry.stopped) tracker.scriptStopped(id)
+      else tracker.scriptState(entry.run, cmd.name)
+    }
   })
   return entry
 }
@@ -119,7 +127,10 @@ export function registerTerminalIpc(): void {
   })
   ipcMain.handle(IPC.termKill, (_e, id: unknown) => {
     const en = entries.get(str(id, 'id'))
-    if (en?.run.running) en.proc.kill()
+    if (en?.run.running) {
+      en.stopped = true
+      en.proc.kill()
+    }
   })
 }
 

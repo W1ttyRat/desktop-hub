@@ -12,12 +12,15 @@ import { useSessions } from './hud/useSessions'
 import { useMascotHost } from './mascot/useMascotHost'
 import { useVoiceReplies } from './hud/useVoiceReplies'
 import { CommandPalette } from './hud/CommandPalette'
+import { TasksDrawer } from './hud/TasksDrawer'
+import { pathKey, type Task } from '@shared/tasks'
 
 export function App(): React.JSX.Element {
   const [theme, setTheme] = useState<ThemeId | null>(null)
   const [auth, setAuth] = useState<AuthState | null>(null)
   const [page, setPage] = useState<Project | null>(null)
   const [palette, setPalette] = useState(false)
+  const [tasksOpen, setTasksOpen] = useState(false)
   const sessions = useSessions()
   useMascotHost()
   useVoiceReplies(sessions.active)
@@ -74,12 +77,26 @@ export function App(): React.JSX.Element {
     [onQuickPrompt]
   )
 
+  // Jump to a task: a session goes to its tab, a script to its project page. Also used by toast clicks.
+  const openTask = useCallback(async (t: Pick<Task, 'id' | 'kind' | 'path'>): Promise<void> => {
+    const s = live.current
+    if (t.kind === 'session' && s.tabs.some((x) => x.tabId === t.id)) {
+      s.setActive(t.id)
+      return
+    }
+    const project = (await window.hub.projects.list()).find((p) => pathKey(p.path) === pathKey(t.path))
+    if (!project) return
+    s.setActive(null)
+    setPage(project)
+  }, [])
+  useEffect(() => window.hub.tasks.onFocus((f) => void openTask(f)), [openTask])
+
   const signedIn = auth !== null && auth.mode !== null
 
   return (
     <div className="hud">
       <div className="hud-grid" aria-hidden />
-      <TitleBar theme={theme} onTheme={changeTheme} />
+      <TitleBar theme={theme} onTheme={changeTheme} tasksOpen={tasksOpen} onToggleTasks={signedIn ? () => setTasksOpen((o) => !o) : undefined} />
       {signedIn && <Tabs s={sessions} onHome={() => setPage(null)} />}
       <main className={`hud-body${sessions.active ? ' chat-body' : ''}`}>
         {auth === null ? null : auth.mode === null ? (
@@ -109,6 +126,15 @@ export function App(): React.JSX.Element {
           </>
         )}
       </main>
+      {tasksOpen && signedIn && (
+        <TasksDrawer
+          onClose={() => setTasksOpen(false)}
+          onOpenTask={(t) => {
+            setTasksOpen(false)
+            void openTask(t)
+          }}
+        />
+      )}
       {palette && signedIn && (
         <CommandPalette
           onClose={() => setPalette(false)}

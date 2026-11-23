@@ -1,4 +1,5 @@
 import type { SessionEvent } from '@shared/ipc'
+import type { Task, TaskState } from '@shared/tasks'
 import { defaultToggles, type MascotState, type MascotSystemEvent, type MascotToggles } from '@shared/mascot'
 import type { PersonaEvent } from '@shared/persona'
 import { MascotController, mascotController } from './MascotController'
@@ -60,6 +61,8 @@ export class MascotDirector {
   private nextBlinkAt = 0
   private nextWanderAt = 0
   private lastHour = -1
+  private scriptStates = new Map<string, TaskState>()
+  private lastActive = 0
 
   constructor(
     private c: MascotController = mascotController,
@@ -127,6 +130,50 @@ export class MascotDirector {
         this.speak?.(e.isError ? 'error' : 'done')
         break
     }
+    this.apply()
+  }
+
+  // ---- phase 15: cross-project summary (sessions of every project + saved scripts) ----
+  /**
+   * Called with the whole task list on every change. Sessions already drive the mascot through `onSession`;
+   * this adds what that stream cannot see: scripts (treated like a tab: busy while running, happy/sad on exit)
+   * and a "juggling several things" remark when the number of active tasks rises to two or more.
+   */
+  onTasks(tasks: readonly Task[]): void {
+    if (!this.toggles.activity) {
+      this.scriptStates.clear()
+      this.lastActive = 0
+      return
+    }
+    const t = this.now()
+    const seen = new Set<string>()
+    for (const task of tasks) {
+      if (task.kind !== 'script') continue
+      const key = `script:${task.id}`
+      seen.add(key)
+      const prev = this.scriptStates.get(key)
+      this.scriptStates.set(key, task.state)
+      const tab = this.tabs.get(key) ?? { running: false, pending: new Set<string>(), lastTextAt: -Infinity }
+      this.tabs.set(key, tab)
+      tab.running = task.state === 'running'
+      if (prev === 'running' && (task.state === 'done' || task.state === 'failed')) {
+        this.touch()
+        const failed = task.state === 'failed'
+        this.resultHold = { state: failed ? 'sad' : 'happy', until: t + (failed ? T.sadHold : T.happyHold) }
+        this.speak?.(failed ? 'error' : 'done')
+      }
+    }
+    for (const key of [...this.scriptStates.keys()]) {
+      if (seen.has(key)) continue
+      this.scriptStates.delete(key)
+      this.tabs.delete(key)
+    }
+    const active = tasks.filter((x) => x.state === 'running' || x.state === 'waiting').length
+    if (active >= 2 && this.lastActive < 2) {
+      this.touch()
+      this.speak?.('multitask')
+    }
+    this.lastActive = active
     this.apply()
   }
 

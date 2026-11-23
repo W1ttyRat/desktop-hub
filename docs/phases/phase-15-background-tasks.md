@@ -1,4 +1,4 @@
-# Phase 15 — Background tasks and alerts (details to be agreed before starting)
+# Phase 15 — Background tasks and alerts (details agreed with the user, built)
 
 **Goal:** several sessions and scripts can work at the same time; the hub shows what is running or waiting and tells you when something needs you or finishes, even when the HUD is in the background.
 
@@ -13,6 +13,6 @@
 `src/main/claude/sessionManager.ts` (status aggregation), `src/main/tray.ts`, `src/renderer/src/mascot/director.ts`, `src/shared/ipc.ts`
 
 ## Done check
-- [ ] Two sessions run in parallel and each state change is visible without opening the tab
-- [ ] The background tasks container lists every running task with a live one-line summary
-- [ ] A toast appears when a background session needs permission
+- [x] Two sessions run in parallel and each state change is visible without opening the tab
+- [x] The background tasks container lists every running task with a live one-line summary
+- [x] A toast appears when a background session needs permission (seen in the main-process toast log; HUD minimized)
