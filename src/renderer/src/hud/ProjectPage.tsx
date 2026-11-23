@@ -3,17 +3,18 @@ import { NotesTodo } from './NotesTodo'
 import { TerminalScripts } from './TerminalScripts'
 import { SessionList } from './SessionList'
 import { GitPanel } from './GitPanel'
+import { PanelGrid } from './PanelGrid'
+import type { PanelDef } from '@shared/layout'
 import { displayName, emptyOrg, type SessionOrg } from '@shared/sessionOrg'
 import { dayKey, projectWeek, type UsageNumbers } from '@shared/usage'
 import type { GitInfo, Project, SessionIndexEntry } from '@shared/ipc'
 
-type Section = 'sessions' | 'git' | 'notes' | 'terminal'
-
-const SECTIONS: ReadonlyArray<readonly [Section, string]> = [
-  ['sessions', 'Sessions'],
-  ['git', 'Git'],
-  ['notes', 'Notes / Todo'],
-  ['terminal', 'Terminal / Scripts']
+const PROJECT_PANELS: PanelDef[] = [
+  { id: 'overview', title: 'Overview', x: 0, y: 0, w: 12, h: 8, minW: 4, minH: 5 },
+  { id: 'sessions', title: 'Sessions', x: 0, y: 8, w: 6, h: 10, minW: 3, minH: 4 },
+  { id: 'git', title: 'Git', x: 6, y: 8, w: 6, h: 10, minW: 4, minH: 5 },
+  { id: 'notes', title: 'Notes / Todo', x: 0, y: 18, w: 6, h: 10, minW: 3, minH: 4 },
+  { id: 'terminal', title: 'Terminal / Scripts', x: 6, y: 18, w: 6, h: 10, minW: 4, minH: 5 }
 ]
 
 interface Props {
@@ -27,7 +28,6 @@ interface Props {
 export function ProjectPage({ project, onBack, onOpenSession, onOpenUsage }: Props): React.JSX.Element {
   const [git, setGit] = useState<GitInfo | null>(null)
   const [past, setPast] = useState<SessionIndexEntry[] | null>(null)
-  const [section, setSection] = useState<Section>('sessions')
   const [error, setError] = useState<string | null>(null)
   const [org, setOrg] = useState<SessionOrg>(emptyOrg)
   const [week, setWeek] = useState<UsageNumbers | null>(null)
@@ -78,9 +78,13 @@ export function ProjectPage({ project, onBack, onOpenSession, onOpenUsage }: Pro
   }
   const last = past?.[0]
 
-  return (
-    <div className="home project-page">
-      <section className="panel">
+  const panel = (id: string): React.ReactNode => {
+    if (id === 'sessions') return <SessionList path={project.path} past={past} onOpen={(rid) => open(rid)} onOrg={setOrg} />
+    if (id === 'git') return <GitPanel path={project.path} />
+    if (id === 'notes') return <NotesTodo path={project.path} onStart={(d) => open(undefined, d)} />
+    if (id === 'terminal') return <TerminalScripts path={project.path} />
+    return (
+      <div>
         <div className="row">
           <button className="btn small" onClick={onBack}>
             ← Projects
@@ -135,21 +139,13 @@ export function ProjectPage({ project, onBack, onOpenSession, onOpenUsage }: Pro
             Resume last
           </button>
         </div>
-      </section>
+      </div>
+    )
+  }
 
-      <section className="panel">
-        <nav className="subtabs" aria-label="Project sections">
-          {SECTIONS.map(([id, label]) => (
-            <button key={id} className={`tab${section === id ? ' active' : ''}`} onClick={() => setSection(id)}>
-              {label}
-            </button>
-          ))}
-        </nav>
-        {section === 'sessions' && <SessionList path={project.path} past={past} onOpen={(id) => open(id)} onOrg={setOrg} />}
-        {section === 'git' && <GitPanel path={project.path} />}
-        {section === 'notes' && <NotesTodo path={project.path} onStart={(d) => open(undefined, d)} />}
-        {section === 'terminal' && <TerminalScripts path={project.path} />}
-      </section>
+  return (
+    <div className="project-page">
+      <PanelGrid page="project" defs={PROJECT_PANELS} render={panel} />
     </div>
   )
 }

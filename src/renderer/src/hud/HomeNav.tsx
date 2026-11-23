@@ -1,4 +1,4 @@
-export type HomeSection = 'projects' | 'scratch' | 'prompt' | 'alerts' | 'report' | 'usage' | 'routines' | 'mascot' | 'settings'
+export type HomeSection = 'projects' | 'dashboard' | 'scratch' | 'prompt' | 'alerts' | 'report' | 'usage' | 'routines' | 'mascot' | 'settings'
 
 const STORAGE_KEY = 'hub.homeSection'
 
@@ -21,6 +21,14 @@ export function saveHomeSection(s: HomeSection): void {
 
 /** 24x24 line icons, stroke = currentColor so they follow the theme. */
 const P: Record<HomeSection, React.JSX.Element> = {
+  dashboard: (
+    <>
+      <rect x="3" y="3" width="11" height="8" rx="1.5" />
+      <rect x="17" y="3" width="4" height="8" rx="1.5" />
+      <rect x="3" y="14" width="4" height="7" rx="1.5" />
+      <rect x="10" y="14" width="11" height="7" rx="1.5" />
+    </>
+  ),
   projects: (
     <>
       <rect x="3" y="3" width="7" height="7" rx="1.5" />
@@ -82,6 +90,7 @@ const P: Record<HomeSection, React.JSX.Element> = {
 
 const ITEMS: { id: HomeSection; label: string }[] = [
   { id: 'projects', label: 'Projects' },
+  { id: 'dashboard', label: 'Dashboard' },
   { id: 'scratch', label: 'Scratch' },
   { id: 'prompt', label: 'Quick prompt' },
   { id: 'alerts', label: 'Alerts' },

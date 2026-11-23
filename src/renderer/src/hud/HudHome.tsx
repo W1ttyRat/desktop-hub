@@ -11,7 +11,16 @@ import { ReportPanel } from './ReportPanel'
 import { UsagePanel } from './UsagePanel'
 import type { ReportTarget } from '@shared/report'
 import { HomeNav, loadHomeSection, saveHomeSection, type HomeSection } from './HomeNav'
+import { PanelGrid } from './PanelGrid'
+import type { PanelDef } from '@shared/layout'
 import { MascotDebugPanel } from '../mascot/MascotDebugPanel'
+
+const DASH_PANELS: PanelDef[] = [
+  { id: 'report', title: 'Needs your attention', x: 0, y: 0, w: 6, h: 8, minW: 3, minH: 4 },
+  { id: 'routines', title: 'Routines', x: 6, y: 0, w: 6, h: 8, minW: 3, minH: 4 },
+  { id: 'usage', title: 'Usage', x: 0, y: 8, w: 7, h: 10, minW: 4, minH: 5 },
+  { id: 'scratch', title: 'Scratch list', x: 7, y: 8, w: 5, h: 10, minW: 3, minH: 5 }
+]
 
 interface Props {
   auth: AuthState
@@ -63,6 +72,31 @@ export function HudHome({ auth, onResetAuth, onOpenSession, onOpenPage, onOpenTa
       <HomeNav active={section} onSelect={select} />
       <div className="home-page">
         {section === 'projects' && <ProjectGrid onOpenSession={onOpenSession} onOpenPage={onOpenPage} />}
+        {section === 'dashboard' && (
+          <PanelGrid
+            page="home"
+            defs={DASH_PANELS}
+            render={(id) => (
+              <>
+                {id === 'report' && <ReportPanel onJump={jump} />}
+                {id === 'routines' && <RoutinesPanel />}
+                {id === 'usage' && <UsagePanel />}
+                {id === 'scratch' && <NotesTodo path={null} onStart={(d) => (setStartError(null), setScratchDraft(d))} />}
+              </>
+            )}
+          />
+        )}
+        {section === 'dashboard' && startError && <p className="error">{startError}</p>}
+        {section === 'dashboard' && scratchDraft !== null && (
+          <ProjectPicker
+            title="Start the session in which project?"
+            onClose={() => setScratchDraft(null)}
+            onPick={(p) => {
+              setScratchDraft(null)
+              onOpenSession(p, undefined, scratchDraft).catch((e: unknown) => setStartError(e instanceof Error ? e.message : String(e)))
+            }}
+          />
+        )}
         {section === 'scratch' && (
           <section className="panel">
             <h1 className="panel-title">Scratch list</h1>

@@ -1,5 +1,6 @@
 import type { NoteDoc } from './notes'
 import type { SessionOrg } from './sessionOrg'
+import type { Layout } from './layout'
 // IPC contracts shared by main, preload and renderer. Keep every channel typed here.
 import type { MascotInputs } from './mascot'
 import type { PersonaEvent } from './persona'
@@ -209,6 +210,12 @@ export interface HubApi {
     get(path: string): Promise<SessionOrg>
     set(path: string, org: SessionOrg): Promise<void>
   }
+  layout: {
+    /** Saved panel layout of a page ('home', 'project'), or null for the default. */
+    get(page: string): Promise<Layout | null>
+    set(page: string, layout: Layout): Promise<void>
+    reset(page: string): Promise<void>
+  }
   clipboard: {
     /** Write plain text to the system clipboard (main process; rejects over MAX_CLIP_CHARS). */
     writeText(text: string): Promise<void>
@@ -364,6 +371,9 @@ export const IPC = {
   clipboardWrite: 'clipboard:write',
   sessionOrgGet: 'session-org:get',
   sessionOrgSet: 'session-org:set',
+  layoutGet: 'layout:get',
+  layoutSet: 'layout:set',
+  layoutReset: 'layout:reset',
   personaFreshLine: 'persona:fresh-line',
   petPushInputs: 'pet:push-inputs',
   petInputs: 'pet:inputs',

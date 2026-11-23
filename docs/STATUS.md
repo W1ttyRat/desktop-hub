@@ -1,7 +1,8 @@
 # Status
 Mascot restyled as "Shard", a faceted netrunner girl with a glitch effect (see DECISIONS, post phase 18; brief in docs/mascot-style.md).
 
-**Next up:** phase 25 — customizable layout (`docs/phases/phase-25-*.md`). Start it in a new session.
+**Next up:** nothing planned — phase 25 was the last phase.
+Open from phase 25 (1): try Edit layout by hand on the project page and Home → Dashboard (drag, resize, hide/restore, reset, restart, narrow window).
 Open from phase 24 (1): not run live — look at the pet by hand on both monitors (eyes follow, hover/click/wake lines), and check Task Manager CPU with the pet idle.
 Open from phase 23 (1): the toolbar was verified live against a scratch repo + local bare remote; force push and branch delete confirms were seen/coded but a real remote (auth prompts disabled via `GIT_TERMINAL_PROMPT=0`) was not tried.
 Open from phase 21 (2): turn on auto-start in the installed app and reboot (login item + hidden start were only checked via `--startup` in dev); click the report toast by hand.
@@ -104,4 +105,4 @@ Decided (phase 4): mode (a) isolates `CLAUDE_CONFIG_DIR` in the public build onl
 - [x] cursor eye tracking in pet mode (main polls 20 Hz only while visible, sends on change), hover / click / wake-up reactions with toggles, central `ReactionGate` (global gap, per-reaction cooldown, important events skip the queue, calm/normal/lively) (Vitest for gaze mapping + gate + director, typecheck, 270 tests green). Not checked live
 
 ## Phase 25 — Customizable layout
-- [ ] drag, resize, hide/restore panels; edit mode; per-page saved layout + reset
+- [x] own 12-col snap grid (`shared/layout.ts`: clamp, push-down collisions, gravity, hide/show, migration of saved layouts), `PanelGrid` with Edit-layout mode (drag handle, corner resize, arrow-key fallback, hide/restore, reset), saved per page in `layouts.json`; project page panels (overview, sessions, git, notes, terminal) + new Home "Dashboard" (attention, routines, usage, scratch); below 760 px it stacks in one column (Vitest for model + store, typecheck, 286 tests green). Not checked live; pop-out windows not built
