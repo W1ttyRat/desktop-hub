@@ -6,6 +6,7 @@ import type { TermEvent } from '@shared/terminal'
 import type { QuickPromptRequest } from '@shared/hotkey'
 import type { Task } from '@shared/tasks'
 import type { Briefing, RoutinesState } from '@shared/routines'
+import type { Report, ReportState } from '@shared/report'
 import type { PcNotifySource, PcNotifyState } from '@shared/pcnotify'
 
 const api: HubApi = {
@@ -157,6 +158,26 @@ const api: HubApi = {
       const listener = (_e: Electron.IpcRendererEvent, b: Briefing): void => cb(b)
       ipcRenderer.on(IPC.routinesBriefing, listener)
       return () => ipcRenderer.removeListener(IPC.routinesBriefing, listener)
+    }
+  },
+  report: {
+    get: () => ipcRenderer.invoke(IPC.reportGet),
+    set: (s) => ipcRenderer.invoke(IPC.reportSet, s),
+    runNow: () => ipcRenderer.invoke(IPC.reportRun),
+    onState: (cb) => {
+      const listener = (_e: Electron.IpcRendererEvent, s: ReportState): void => cb(s)
+      ipcRenderer.on(IPC.reportState, listener)
+      return () => ipcRenderer.removeListener(IPC.reportState, listener)
+    },
+    onDone: (cb) => {
+      const listener = (_e: Electron.IpcRendererEvent, r: Report): void => cb(r)
+      ipcRenderer.on(IPC.reportDone, listener)
+      return () => ipcRenderer.removeListener(IPC.reportDone, listener)
+    },
+    onShow: (cb) => {
+      const listener = (): void => cb()
+      ipcRenderer.on(IPC.reportShow, listener)
+      return () => ipcRenderer.removeListener(IPC.reportShow, listener)
     }
   },
   sessions: {

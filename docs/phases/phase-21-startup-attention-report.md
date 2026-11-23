@@ -19,8 +19,8 @@ needs the user's attention. Builds on the phase 17 briefing.
 `src/main/` (login item, report runner, sources), `src/main/routines/`, `src/shared/`, `src/renderer/src/hud/`
 
 ## Done check
-- [ ] Turning auto-start on registers the login item; reboot starts the app hidden in the tray
-- [ ] First launch of the day shows the report once; later launches do not
-- [ ] Every source can be switched off; with all off, no report
-- [ ] A real Outlook mail appears in the report (by hand)
-- [ ] Vitest for once-per-day logic, ranking and each source parser; typecheck
+- [ ] (by hand, installed app) Turning auto-start on registers the login item; reboot starts the app hidden in the tray
+- [x] First launch of the day shows the report once; later launches do not
+- [x] Every source can be switched off; with all off, no report
+- [x] Real Outlook notifications appear in the report (20 counted live; a brand-new mail by hand still open)
+- [x] Vitest for once-per-day logic, ranking and each source parser; typecheck

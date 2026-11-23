@@ -1,7 +1,8 @@
 # Status
 Mascot restyled as "Shard", a faceted netrunner girl with a glitch effect (see DECISIONS, post phase 18; brief in docs/mascot-style.md).
 
-**Next up:** phase 21 — start with Windows + attention report (`docs/phases/phase-21-startup-attention-report.md`). Phases 21-25 planned; start each in a new session.
+**Next up:** phase 22 — usage list (`docs/phases/phase-22-usage-list.md`). Phases 22-25 planned; start each in a new session.
+Open from phase 21 (2): turn on auto-start in the installed app and reboot (login item + hidden start were only checked via `--startup` in dev); click the report toast by hand.
 Open from phase 17 (1): see the briefing toast on screen and click it by hand (toast was logged live; the click → show HUD path is code-only).
 Open from phase 16 (1): a real new Outlook mail making the mascot react (pipeline verified live with a synthetic toast from another app id; Outlook is matched by app id `Microsoft.OutlookForWindows…`, which was seen in the action center).
 Open from phase 15 (2): a real toast click by hand (toasts were shown and logged live; the click → focus path is code-only); the tray badge dot by eye (painter is unit-tested, tooltip/menu not seen).
@@ -89,7 +90,7 @@ Decided (phase 4): mode (a) isolates `CLAUDE_CONFIG_DIR` in the public build onl
 - [x] search (name + title + first prompt), rename, pin, collapsible groups, native DnD reorder of tabs/sessions/groups + Alt+arrow keyboard fallback, persisted per project in `session-org.json` (Vitest for the reducer, typecheck, 209 tests green; verified live in an isolated dev instance over CDP incl. restart). Tab order is in-memory only (tabs do not survive a restart)
 
 ## Phase 21 — Start with Windows + attention report
-- [ ] research Outlook source (DECISIONS); auto-start login item; first-login-of-day report (mail, notifications, git, todos, tasks)
+- [x] Outlook research (DECISIONS), auto-start login item (`--startup` = tray + pet), once-per-day report with 5 switchable sources, report page + toast + mascot greeting (Vitest, typecheck, 229 tests green; verified live in an isolated dev instance over CDP). Claude summary and calendar not built (see DECISIONS)
 
 ## Phase 22 — Usage list
 - [ ] persist per-session usage; usage page per project/day/model; CSV export

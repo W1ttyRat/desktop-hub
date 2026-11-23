@@ -1,6 +1,7 @@
 import Store from 'electron-store'
 import { DEFAULT_HOTKEY, type HotkeySettings } from '@shared/hotkey'
 import { DEFAULT_PCNOTIFY, type PcNotifySettings } from '@shared/pcnotify'
+import { DEFAULT_REPORT, type Report, type ReportSettings } from '@shared/report'
 import { DEFAULT_ROUTINES, type Briefing, type RoutineSettings } from '@shared/routines'
 import { DEFAULT_NOTIFY, type NotifySettings } from '@shared/tasks'
 import { THEMES, type AuthMode, type ThemeId } from '@shared/ipc'
@@ -23,6 +24,10 @@ export interface Settings {
   routines: RoutineSettings
   /** The last morning briefing (git subjects only), shown on Home. */
   routinesLast: Briefing | null
+  /** Attention report (phase 21); always read through `sanitizeReport`. */
+  report: ReportSettings
+  /** The last report with notification text stripped (the full one is memory only). */
+  reportLast: Report | null
 }
 
 let store: Store<Settings> | null = null
@@ -41,7 +46,9 @@ export function settings(): Store<Settings> {
         notify: DEFAULT_NOTIFY,
         pcNotify: DEFAULT_PCNOTIFY,
         routines: DEFAULT_ROUTINES,
-        routinesLast: null
+        routinesLast: null,
+        report: DEFAULT_REPORT,
+        reportLast: null
       },
       schema: {
         theme: { type: 'string', enum: [...THEMES] },
@@ -61,7 +68,9 @@ export function settings(): Store<Settings> {
         notify: { type: 'object' },
         pcNotify: { type: 'object' },
         routines: { type: 'object' },
-        routinesLast: { type: ['object', 'null'] }
+        routinesLast: { type: ['object', 'null'] },
+        report: { type: 'object' },
+        reportLast: { type: ['object', 'null'] }
       }
     })
   }

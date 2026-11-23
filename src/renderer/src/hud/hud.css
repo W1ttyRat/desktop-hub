@@ -991,3 +991,9 @@ input.search:focus {
 .tab[draggable='true'] {
   user-select: none;
 }
+
+/* Attention report (phase 21) */
+.report-card { margin: 10px 0; }
+.report-card ul { margin: 4px 0 0; padding-left: 18px; }
+.report-link { background: none; border: 0; padding: 0; color: var(--accent, inherit); font: inherit; text-align: left; cursor: pointer; }
+.report-link:hover, .report-link:focus-visible { text-decoration: underline; }

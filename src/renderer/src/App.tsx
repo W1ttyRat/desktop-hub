@@ -21,6 +21,7 @@ export function App(): React.JSX.Element {
   const [page, setPage] = useState<Project | null>(null)
   const [palette, setPalette] = useState(false)
   const [tasksOpen, setTasksOpen] = useState(false)
+  const [homeRequest, setHomeRequest] = useState<{ section: 'report'; n: number } | null>(null)
   const sessions = useSessions()
   useMascotHost()
   useVoiceReplies(sessions.active)
@@ -91,6 +92,17 @@ export function App(): React.JSX.Element {
   }, [])
   useEffect(() => window.hub.tasks.onFocus((f) => void openTask(f)), [openTask])
 
+  // Report toast click: go Home and show the report.
+  useEffect(
+    () =>
+      window.hub.report.onShow(() => {
+        live.current.setActive(null)
+        setPage(null)
+        setHomeRequest((r) => ({ section: 'report', n: (r?.n ?? 0) + 1 }))
+      }),
+    []
+  )
+
   const signedIn = auth !== null && auth.mode !== null
 
   return (
@@ -122,6 +134,8 @@ export function App(): React.JSX.Element {
                 onResetAuth={() => void window.hub.auth.reset().then(setAuth)}
                 onOpenSession={sessions.open}
                 onOpenPage={setPage}
+                onOpenTask={(t) => void openTask(t)}
+                request={homeRequest}
               />
             )}
           </>

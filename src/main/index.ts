@@ -5,6 +5,8 @@ import { createPet, type PetHandle } from './windows/pet'
 import { createTray, type TrayHandle } from './tray'
 import { startTaskAlerts } from './tasks/tasksIpc'
 import { shutdownRoutines, startRoutines } from './routines/routinesIpc'
+import { startReport } from './report/reportIpc'
+import { isStartupLaunch } from '@shared/report'
 import { shutdownPcNotify, startPcNotify } from './pcnotify/pcnotifyIpc'
 import { registerIpc } from './ipc'
 import { createQuick, type QuickHandle } from './quick/quickWindow'
@@ -17,6 +19,8 @@ import { closeAllSessions } from './claude/sessionIpc'
 import { shutdownVoice } from './voice/voiceIpc'
 import { shutdownTerminals } from './terminal/terminalIpc'
 
+/** Started by the Windows login item: stay in the tray (pet on the desktop) instead of opening the HUD. */
+const startupLaunch = isStartupLaunch(process.argv)
 const spikeArg = process.argv.find((a) => a === '--spike' || a.startsWith('--spike='))
 
 let hud: BrowserWindow | null = null
@@ -71,6 +75,13 @@ async function main(): Promise<void> {
     log: (l) => console.log(l)
   })
 
+  // Phase 21: "needs your attention" report on the first launch of the day.
+  startReport({
+    hudFocused: () => !!hud && hud.isVisible() && !hud.isMinimized() && hud.isFocused(),
+    showHud,
+    log: (l) => console.log(l)
+  })
+
   // Pet mode: the mascot sits on the desktop while the HUD is minimized or hidden to the tray.
   pet = createPet(() => hud, showHud)
   hud.on('minimize', () => pet?.show())
@@ -79,6 +90,10 @@ async function main(): Promise<void> {
   })
   hud.on('restore', () => pet?.hide())
   hud.on('show', () => pet?.hide())
+  if (startupLaunch) {
+    hud.removeAllListeners('ready-to-show') // createHudWindow shows on ready; a login start stays hidden
+    pet.show()
+  }
 
   // Global quick prompt: window + configurable hotkey (conflicts are reported, never thrown).
   quick = createQuick(() => hud, showHud)

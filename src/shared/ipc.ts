@@ -7,6 +7,7 @@ import type { VoiceEvent } from './voice'
 import type { HotkeySettings, HotkeyState, QuickPromptRequest } from './hotkey'
 import type { NotifySettings, Task } from './tasks'
 import type { Briefing, RoutineSettings, RoutinesState } from './routines'
+import type { Report, ReportSettings, ReportState } from './report'
 import type { PcNotifySettings, PcNotifySource, PcNotifyState } from './pcnotify'
 import type { SavedCommand, TermEvent, TermOpenResult, TermRun } from './terminal'
 
@@ -262,6 +263,17 @@ export interface HubApi {
     /** A briefing just finished (scheduled or manual); the mascot greets. */
     onBriefing(cb: (b: Briefing) => void): () => void
   }
+  report: {
+    get(): Promise<ReportState>
+    set(s: ReportSettings): Promise<ReportState>
+    /** Build the attention report now (counts as the day's run). */
+    runNow(): Promise<ReportState>
+    onState(cb: (s: ReportState) => void): () => void
+    /** A report just finished (scheduled or manual); the mascot greets. */
+    onDone(cb: (r: Report) => void): () => void
+    /** The report toast was clicked: show the report page. */
+    onShow(cb: () => void): () => void
+  }
   sessions: {
     open(req: OpenSessionRequest): Promise<OpenSessionResult>
     send(tabId: string, text: string): Promise<void>
@@ -338,6 +350,12 @@ export const IPC = {
   routinesRun: 'routines:run',
   routinesState: 'routines:state',
   routinesBriefing: 'routines:briefing',
+  reportGet: 'report:get',
+  reportSet: 'report:set',
+  reportRun: 'report:run',
+  reportState: 'report:state',
+  reportDone: 'report:done',
+  reportShow: 'report:show',
   tasksList: 'tasks:list',
   tasksChanged: 'tasks:changed',
   tasksFocus: 'tasks:focus',

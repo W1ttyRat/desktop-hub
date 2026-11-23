@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { AuthState, PingResult, Project } from '@shared/ipc'
 import { ProjectGrid } from './ProjectGrid'
 import { NotesTodo } from './NotesTodo'
@@ -7,6 +7,8 @@ import { HotkeySettings } from './HotkeySettings'
 import { NotifySettingsPanel } from './NotifySettingsPanel'
 import { PcNotifyPanel } from './PcNotifyPanel'
 import { RoutinesPanel } from './RoutinesPanel'
+import { ReportPanel } from './ReportPanel'
+import type { ReportTarget } from '@shared/report'
 import { HomeNav, loadHomeSection, saveHomeSection, type HomeSection } from './HomeNav'
 import { MascotDebugPanel } from '../mascot/MascotDebugPanel'
 
@@ -15,10 +17,14 @@ interface Props {
   onResetAuth: () => void
   onOpenPage: (project: Project) => void
   onOpenSession: (project: { name: string; path: string }, resumeSessionId?: string, draft?: string) => Promise<void>
+  /** Jump to a background task (its tab, or its project page). */
+  onOpenTask: (t: { id: string; kind: 'session' | 'script'; path: string }) => void
+  /** App asks Home to show a section (report toast click); `n` makes repeated requests distinct. */
+  request: { section: HomeSection; n: number } | null
 }
 
 /** Home: an icon rail on the left and one focused subpage on the right (projects first, since that is where prompting starts). */
-export function HudHome({ auth, onResetAuth, onOpenSession, onOpenPage }: Props): React.JSX.Element {
+export function HudHome({ auth, onResetAuth, onOpenSession, onOpenPage, onOpenTask, request }: Props): React.JSX.Element {
   const [section, setSection] = useState<HomeSection>(loadHomeSection)
   const [ping, setPing] = useState<PingResult | null>(null)
   const [busy, setBusy] = useState(false)
@@ -29,6 +35,19 @@ export function HudHome({ auth, onResetAuth, onOpenSession, onOpenPage }: Props)
   const select = (s: HomeSection): void => {
     saveHomeSection(s)
     setSection(s)
+  }
+  useEffect(() => {
+    if (request) select(request.section)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [request])
+
+  const jump = (t: ReportTarget): void => {
+    if (t.kind === 'task') return onOpenTask({ id: t.id, kind: t.taskKind, path: t.path })
+    if (t.kind === 'home') return select(t.section)
+    void window.hub.projects.list().then((ps) => {
+      const p = ps.find((x) => x.path.toLowerCase() === t.path.toLowerCase())
+      if (p) onOpenPage(p)
+    })
   }
 
   const test = async (): Promise<void> => {
@@ -73,6 +92,12 @@ export function HudHome({ auth, onResetAuth, onOpenSession, onOpenPage }: Props)
             <NotifySettingsPanel />
             <h2 className="panel-title">PC notifications</h2>
             <PcNotifyPanel />
+          </section>
+        )}
+        {section === 'report' && (
+          <section className="panel">
+            <h1 className="panel-title">Needs your attention</h1>
+            <ReportPanel onJump={jump} />
           </section>
         )}
         {section === 'routines' && (
