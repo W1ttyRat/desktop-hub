@@ -39,8 +39,8 @@ skin shade `#c6c0da`, primary, secondary, plus glow). No new dependencies. Pose 
 and calm mode must keep working.
 
 ## Done check
-- [ ] Silhouette test: solid black fill still reads as a slim figure with a clear head, torso, arms and legs
-- [ ] Screenshots at small / medium / large pet size in all 3 themes look slim, not blocky; face readable
-- [ ] All poses (stand, walk, run, sit, sleep, wave, think, surprised, stretch) still plant the feet on the ground line
-- [ ] `petHit.ts` hit area follows the new figure; zap travel and roam land correctly
-- [ ] Vitest (rig dims, hit-test), typecheck, build green
+- [x] Silhouette test: solid black fill still reads as a slim figure with a clear head, torso, arms and legs
+- [x] Screenshots at small / medium / large pet size in all 3 themes look slim, not blocky; face readable
+- [x] All poses (stand, walk, run, sit, sleep, wave, think, surprised, stretch) still plant the feet on the ground line
+- [x] `petHit.ts` hit area follows the new figure; zap travel and roam land correctly
+- [x] Vitest (rig dims, hit-test), typecheck, build green

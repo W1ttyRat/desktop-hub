@@ -4,8 +4,9 @@ An original holographic netrunner girl drawn from flat, hard-edged polygon shard
 Style inspiration only (faceted low-poly cel look, black vs. neon, glitch effects); no character is copied.
 
 ## Shape language
-- Everything is a polygon: no curves except tiny glints. Each shard has two flat tones (lit half + shaded half) and a thin ink edge.
-- Silhouette (phase 29): full body, head to boots, about 5-6 heads tall but chibi-leaning (head drawn larger than realistic) so the face stays readable at small sizes. Canvas aspect 1.55 (height / width), soles at the bottom edge.
+- Phase 32: angular shards for hair, eyes, collar, pauldrons and glitch (the shard theme), but curves are allowed where the body needs softness: rounded limb ends, the face contour, torso, boots and hands (`path(..., round)` / `segment`). Each shape has two flat tones (lit + shaded) and an ink edge: outer contour about 0.05u, inner lines about 0.025u.
+- Light rule: key light from the upper left, shade on the lower right, a thin rim glow in the theme glow colour on the right edge of limbs, torso and face.
+- Silhouette (phases 29, 32): full body, slim and tapered, head to boots about 3.8 heads tall, head about 1.0u wide (u = head width = 0.3 of the canvas width), shoulders 1.0u narrowing to a 0.6u waist, thigh 0.26u tapering to 0.10u at the shin, boots 0.28u, pauldrons 1.3u and hair 1.9u across at most. All numbers live in `SHARD_DIMS` / `BONES` in `src/shared/rig.ts`. Canvas aspect 1.55 (height / width), soles at the bottom edge.
 - Body parts are separate transforms: head, torso (leans around the hip), two arms (sleeve + forearm + pale diamond hand), two legs (thigh, shin, knee-pad diamond, boot). A waist/hip shard line sits under the chest panel; long coat tails are shard polygons hanging from the hips at both sides and swing with movement.
 - Hair: an asymmetric crest of long blade shards swept up and back to the right, one bang shard on the left, one long lock down the left side. Not a full mane.
 - Face: pale, faceted (two-tone split down the nose line), pointed chin. No mask plate.

@@ -60,7 +60,7 @@ describe('forward kinematics and feet anchoring', () => {
     expect(end.y).toBeCloseTo(2)
   })
   it('standing is taller than sitting, and no pose puts the hip below the ground', () => {
-    expect(hipHeight(rigFor('stand', 0))).toBeGreaterThan(hipHeight(rigFor('sit', 0)) + 0.5)
+    expect(hipHeight(rigFor('stand', 0))).toBeGreaterThan(hipHeight(rigFor('sit', 0)) + 0.3)
     for (const p of POSES) for (const t of [0, 0.3, 0.7, 1.1]) expect(hipHeight(rigFor(p, t))).toBeGreaterThan(BONES.boot)
   })
   it('the lowest sole is exactly the hip height (feet anchored)', () => {
@@ -68,5 +68,25 @@ describe('forward kinematics and feet anchoring', () => {
     const { L, R } = solveLegs(r)
     expect(Math.max(L.ankle.y, R.ankle.y) + BONES.boot).toBeCloseTo(hipHeight(r))
     expect(L.ankle.x).toBeLessThan(HIP_X + BONES.thigh + BONES.shin)
+  })
+})
+
+describe('slim Shard dimensions (phase 32)', () => {
+  it('keeps the slim spec: head 1u, shoulders 1u, waist 0.6u, narrow decorations', async () => {
+    const { SHARD_DIMS, SHOULDER, shardSilhouette } = await import('./rig')
+    expect(SHARD_DIMS.head.w).toBe(1)
+    expect(SHARD_DIMS.shoulders).toBe(1)
+    expect(SHARD_DIMS.waist).toBeLessThan(SHARD_DIMS.shoulders * 0.65)
+    expect(SHARD_DIMS.pauldrons).toBeLessThanOrEqual(1.3)
+    expect(SHARD_DIMS.hair).toBeLessThanOrEqual(2.0)
+    expect(SHARD_DIMS.thighTop).toBeGreaterThan(SHARD_DIMS.thighBottom)
+    expect(SHARD_DIMS.thighBottom).toBeGreaterThan(SHARD_DIMS.shin)
+    expect(SHOULDER.x).toBeGreaterThan(SHARD_DIMS.shoulders / 2)
+    const s = shardSilhouette()
+    expect(s.head.cy).toBeLessThan(s.torso.y0)
+    expect(s.torso.y1).toBeCloseTo(s.legs.y0)
+    expect(s.legs.x1 - s.legs.x0).toBeLessThan(s.torso.x1 - s.torso.x0)
+    expect(s.legs.x1).toBeLessThan(1)
+    expect(s.head.cy - s.head.ry).toBeGreaterThanOrEqual(0)
   })
 })

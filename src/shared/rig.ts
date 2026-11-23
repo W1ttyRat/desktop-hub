@@ -28,12 +28,69 @@ export const PET_WINDOW = MASCOT_HEIGHTS.pet.large
 /** Fraction of the canvas height where the soles are, so the canvas bottom edge is just below the feet. */
 export const GROUND = 0.985
 
-/** Bone lengths in head units `u` (u = 0.15 * canvas width). */
-export const BONES = { torso: 2.3, armUp: 1.5, armLo: 1.4, thigh: 1.8, shin: 1.7, boot: 0.5 } as const
+/** Bone lengths in head units `u` (phase 32: u = head width = `SHARD_DIMS.unit` * canvas width). */
+export const BONES = { torso: 1.3, armUp: 0.62, armLo: 0.55, thigh: 0.8, shin: 0.74, boot: 0.24 } as const
 /** Shoulder joints sit this far (u) from the torso axis and below the shoulder line. */
-export const SHOULDER = { x: 1.0, y: 0.35 } as const
+export const SHOULDER = { x: 0.58, y: 0.12 } as const
 /** Hip joints sit this far (u) from the pelvis centre. */
-export const HIP_X = 0.38
+export const HIP_X = 0.18
+
+/**
+ * Phase 32 proportions in u (u = head width), shared by the drawer, the pet hit-test and the tests.
+ * Slim figure: head about 1.0u wide and ~1.05u tall, shoulders 1.0u tapering to a 0.6u waist.
+ */
+export const SHARD_DIMS = {
+  /** u as a fraction of the canvas width. */
+  unit: 0.3,
+  /** Torso axis as a fraction of the canvas width (the hair crest sweeps right, so the figure sits left of centre). */
+  axisX: 0.46,
+  head: { w: 1.0, h: 1.05 },
+  /** Face centre above the shoulder line, and how much the head grows from the phase 27 face (face half-width 0.92 -> 0.5). */
+  faceY: -0.66,
+  headScale: 0.543,
+  neckHalf: 0.14,
+  shoulders: 1.0,
+  waist: 0.6,
+  hips: 0.68,
+  upperArm: 0.18,
+  foreArm: 0.12,
+  thighTop: 0.26,
+  thighBottom: 0.15,
+  shin: 0.1,
+  boot: 0.28,
+  /** Total widths (u) of the widest decorations. */
+  pauldrons: 1.3,
+  hair: 1.9,
+  /** Outline weights in u: outer contour and inner lines. */
+  outline: 0.05,
+  inner: 0.025
+} as const
+
+/**
+ * The standing silhouette as fractions of the canvas (x of its width, y of its height), for the pet hit-test:
+ * head + crest ellipse, shoulders/torso/arms box, legs box.
+ */
+export function shardSilhouette(): {
+  head: { cx: number; cy: number; rx: number; ry: number }
+  torso: { x0: number; x1: number; y0: number; y1: number }
+  legs: { x0: number; x1: number; y0: number }
+} {
+  const d = SHARD_DIMS
+  const uy = d.unit / MASCOT_ASPECT // u as a fraction of the canvas height
+  const stand = rigFor('stand', 0)
+  const sole = GROUND
+  const hip = sole - hipHeight(stand) * uy
+  const shoulder = hip - BONES.torso * uy
+  const armX = SHOULDER.x + 0.12
+  const legX = HIP_X + 0.3
+  const faceY = shoulder + d.faceY * uy
+  const top = faceY - 1.2 * uy
+  return {
+    head: { cx: d.axisX + 0.08 * d.unit, cy: (top + faceY + 0.42 * uy) / 2, rx: (d.hair / 2) * d.unit, ry: (faceY + 0.42 * uy - top) / 2 },
+    torso: { x0: d.axisX - armX * d.unit, x1: d.axisX + armX * d.unit, y0: shoulder - 0.1 * uy, y1: hip },
+    legs: { x0: d.axisX - legX * d.unit, x1: d.axisX + legX * d.unit, y0: hip }
+  }
+}
 
 export interface Limb {
   a: number
@@ -121,7 +178,7 @@ export function rigFor(pose: Pose, t: number): Rig {
       const hop = Math.abs(Math.sin(t * 8))
       return {
         ...base,
-        lift: hop * 0.5,
+        lift: hop * 0.35,
         armL: limb(-2.3, -0.2),
         armR: limb(2.3, 0.2),
         legL: limb(-0.25, 0.1 * hop),

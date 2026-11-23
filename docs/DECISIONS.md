@@ -301,3 +301,10 @@ Own snap grid instead of a library (react-grid-layout): 12 columns, 40 px rows, 
 - Mascot: new persona event `stat` (record cost day or spike; needs 3+ earlier cost days). Fired from the HUD after usage changes, through `ReactionGate` (10 min cooldown) and at most once per calendar day (`stats.notableDay` in localStorage). It is not tied to the roam toggle (follows "activity").
 - Usage page keeps all its test ids and CSV export; a 30-day cost line and project donut were added above the bars.
 - Verified live (dev app over CDP, isolated userData copy): Statistics page with real data, all 3 themes, tooltip on keyboard focus, dashboard panels appearing in an existing saved layout, project Stats panel. Not checked by hand: the layout editor (drag/resize/hide) on the new panels, the empty state with a fresh profile, the mascot remark on a real record day, event-log recording during a live session (only unit-tested).
+
+## Phase 32 - Slim Shard (2026-11-23)
+- Owner verdict was "too bulky, blocky". Kept the procedural canvas; new u = head width (0.3 of canvas width), so bones were rescaled (`BONES`, `SHOULDER`, `HIP_X`) and the proportions are in `SHARD_DIMS`, read by the drawer, `shardSilhouette()` (hit-test) and tests.
+- The head is still authored in the phase 27 face units and drawn through one `ctx.scale(headScale)` (0.543, so the face is ~1.0u wide, taller relative to the slimmer body); the hair crest is squeezed (0.75 x 0.82) to stay within 1.9u. This kept eyes/mouth/brows untouched. Torso is a tapered curved shape, knee diamonds and the extra chest panels are gone, one diagonal panel stays.
+- Total height is ~3.8 heads (target said ~3.5 with a 1.3u torso; these two conflict, torso 1.3u won). Canvas aspect stays 1.55 (figure fills ~90 % of the height, surprised hop lowered to 0.35u so the crest is not clipped).
+- `petHit.ts` now derives its ellipse/boxes from `shardSilhouette()` instead of hard-coded numbers; roam/zap feet logic is unchanged (soles still at `GROUND`).
+- Checked in a pose sheet (all poses, 3 themes, rendered by headless Edge): feet on the ground line. Not run live in Electron.
