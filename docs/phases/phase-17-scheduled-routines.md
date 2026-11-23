@@ -10,4 +10,4 @@
 - [x] Enabled routine runs once per day after its time; a PC that was off catches up at next launch
 - [x] Run now works; result persisted and shown on Home
 - [x] Vitest: due logic, window, parsing, real-git scan; typecheck
-- [ ] By hand in the live app: Run now, toast with HUD unfocused, mascot greeting
+- [x] Live (dev app over CDP): Run now, scheduled run at its time, toast logged with HUD unfocused, mascot greeting. Not seen: the toast on screen / its click
