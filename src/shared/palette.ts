@@ -34,7 +34,9 @@ export function filterPalette<T extends PaletteItem>(items: T[], query: string):
   items.forEach((it, i) => {
     const a = fuzzyScore(query, it.label)
     const b = fuzzyScore(query, `${it.group} ${it.label} ${it.hint ?? ''}`)
-    const s = a !== null ? a : b !== null ? b + 20 : null
+    let s = a !== null ? a : b !== null ? b + 20 : null
+    // Built-in "Go" commands (Home, Open browser…) outrank an equally good project-name match.
+    if (s !== null && it.group === 'Go') s -= 1.5
     if (s !== null) scored.push([it, s, i])
   })
   return scored.sort((x, y) => x[1] - y[1] || x[2] - y[2]).map((x) => x[0])

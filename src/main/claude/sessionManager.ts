@@ -82,8 +82,9 @@ export class SessionManager {
       cwd,
       settingSources: ['user', 'project', 'local'],
       systemPrompt: { type: 'preset', preset: 'claude_code' },
-      // Auto-approves only; does not restrict tools. Includes this project's always-allow rules from the hub's store.
-      allowedTools: ['Skill', ...rulesToAllowedTools(this.deps.permissions.list(cwd))],
+      // Auto-approves only; does not restrict tools. This project's always-allow rules from the hub's store.
+      // No bare 'Skill': it would auto-approve every skill call and shadow canUseTool.
+      allowedTools: rulesToAllowedTools(this.deps.permissions.list(cwd)),
       permissionMode: 'default',
       // Lets the user switch to bypassPermissions mid-session; the session still starts in 'default'.
       allowDangerouslySkipPermissions: true,

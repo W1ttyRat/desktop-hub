@@ -247,6 +247,13 @@ body {
   align-items: center;
   margin-top: 8px;
 }
+/* Mascot panel toggles: wrap whole labels onto new lines instead of breaking words inside them. */
+.row[data-testid='mascot-toggles'] {
+  flex-wrap: wrap;
+}
+.row[data-testid='mascot-toggles'] label {
+  white-space: nowrap;
+}
 .row.check {
   font-size: 13px;
 }

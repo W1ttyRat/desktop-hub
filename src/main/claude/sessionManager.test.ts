@@ -156,7 +156,7 @@ describe('SessionManager', () => {
       mgr.open('C:\proj')
       const o = fq.options()
       expect(o.permissionMode).toBe('default')
-      expect(o.allowedTools).toEqual(['Skill', 'Bash(ls)'])
+      expect(o.allowedTools).toEqual(['Bash(ls)'])
       expect(o.canUseTool).toBeTypeOf('function')
       mgr.closeAll()
     })
