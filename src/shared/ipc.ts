@@ -1,4 +1,5 @@
 import type { NoteDoc } from './notes'
+import type { SessionOrg } from './sessionOrg'
 // IPC contracts shared by main, preload and renderer. Keep every channel typed here.
 import type { MascotInputs } from './mascot'
 import type { PersonaEvent } from './persona'
@@ -61,7 +62,10 @@ export interface GitInfo {
 export interface SessionIndexEntry {
   sessionId: string
   cwd: string
+  /** First prompt cut to 60 chars (the default display name). */
   title: string
+  /** First prompt up to 2000 chars, for search (absent on entries older than phase 20). */
+  firstPrompt?: string
   lastUsed: number
 }
 
@@ -193,6 +197,11 @@ export interface HubApi {
     get(path: string | null): Promise<NoteDoc>
     set(path: string | null, doc: NoteDoc): Promise<void>
   }
+  sessionOrg: {
+    /** Per-project names, pins, groups and order of past sessions (hub userData). */
+    get(path: string): Promise<SessionOrg>
+    set(path: string, org: SessionOrg): Promise<void>
+  }
   clipboard: {
     /** Write plain text to the system clipboard (main process; rejects over MAX_CLIP_CHARS). */
     writeText(text: string): Promise<void>
@@ -296,6 +305,8 @@ export const IPC = {
   notesGet: 'notes:get',
   notesSet: 'notes:set',
   clipboardWrite: 'clipboard:write',
+  sessionOrgGet: 'session-org:get',
+  sessionOrgSet: 'session-org:set',
   personaFreshLine: 'persona:fresh-line',
   petPushInputs: 'pet:push-inputs',
   petInputs: 'pet:inputs',

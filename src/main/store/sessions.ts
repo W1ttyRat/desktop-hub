@@ -8,25 +8,40 @@ export interface SessionIndex {
   upsert(entry: SessionIndexEntry): void
 }
 
-const MAX_ENTRIES = 200
+export interface SessionIndexKv {
+  get(): SessionIndexEntry[]
+  set(v: SessionIndexEntry[]): void
+}
 
-/** `{ sessionId, cwd, title, lastUsed }` index; the transcripts themselves stay with the SDK/CLI. */
-export function createSessionIndex(): SessionIndex {
+export const MAX_ENTRIES = 200
+
+/**
+ * `{ sessionId, cwd, title, firstPrompt, lastUsed }` index; the transcripts themselves stay with the SDK/CLI.
+ * Capped at the newest MAX_ENTRIES, but ids from `keep()` (pinned / named / grouped) are never evicted.
+ */
+export function createSessionIndexOn(kv: SessionIndexKv, keep: () => Set<string> = () => new Set()): SessionIndex {
+  return {
+    list: (cwd) =>
+      kv
+        .get()
+        .filter((s) => pathKey(s.cwd) === pathKey(cwd))
+        .sort((a, b) => b.lastUsed - a.lastUsed),
+    get: (id) => kv.get().find((s) => s.sessionId === id),
+    upsert: (entry) => {
+      const rest = kv.get().filter((s) => s.sessionId !== entry.sessionId)
+      const all = [entry, ...rest].sort((a, b) => b.lastUsed - a.lastUsed)
+      if (all.length <= MAX_ENTRIES) return kv.set(all)
+      const kept = keep()
+      kv.set(all.filter((s, i) => i < MAX_ENTRIES || kept.has(s.sessionId)))
+    }
+  }
+}
+
+export function createSessionIndex(keep?: () => Set<string>): SessionIndex {
   const store = new Store<{ sessions: SessionIndexEntry[] }>({
     name: 'sessions',
     clearInvalidConfig: true,
     defaults: { sessions: [] }
   })
-  return {
-    list: (cwd) =>
-      store
-        .get('sessions')
-        .filter((s) => pathKey(s.cwd) === pathKey(cwd))
-        .sort((a, b) => b.lastUsed - a.lastUsed),
-    get: (id) => store.get('sessions').find((s) => s.sessionId === id),
-    upsert: (entry) => {
-      const rest = store.get('sessions').filter((s) => s.sessionId !== entry.sessionId)
-      store.set('sessions', [entry, ...rest].sort((a, b) => b.lastUsed - a.lastUsed).slice(0, MAX_ENTRIES))
-    }
-  }
+  return createSessionIndexOn({ get: () => store.get('sessions'), set: (v) => store.set('sessions', v) }, keep)
 }

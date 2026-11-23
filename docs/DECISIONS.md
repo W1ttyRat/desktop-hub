@@ -193,3 +193,14 @@ Short entries, newest at the bottom. Format: date — decision — why.
 - Scratch list: `ProjectPicker.tsx` (same palette look, `filterPalette` and keys as Ctrl+K) asks for the project first.
 - Optional "mark todo done when the session finishes" not built: it needs a tab -> todo link across restarts; left for later.
 - Verified live in the dev app over CDP: scratch multi-select -> picker -> prefilled tab in the chosen project; project single todo and notes -> prefilled tab in that project; copy of a todo and of notes read back with `Get-Clipboard`. Test data restored afterwards.
+
+## Phase 20 - Session organization
+- Drag and drop = native HTML5 DnD, no library (`hud/dnd.ts`). The dragged item is kept in module state, not only in `dataTransfer` (unreadable during `dragover`), which also lets CDP drive synthetic drags. Rows, group headers and tabs are `draggable`; the grip is only a visual hint.
+- Model (`src/shared/sessionOrg.ts`, pure + tested): per project `{ names, pinned, groups[{id,name,collapsed,items}], loose }`. Sessions not placed anywhere count as ungrouped, newest first, on top. Pinned sessions float to the top of their own container (ungrouped list or group); a drop above pinned rows lands right below them; keyboard steps stay within the pin class.
+- Stored in userData `session-org.json`, keyed by `pathKey`, written whole on each change (same pattern as notes), sanitized in main. Ids not in the index are kept, not pruned (an entry may come back).
+- Custom names live only in the org store; the index `title` (first prompt cut to 60) is never overwritten, because resume reads it back.
+- Search: case-insensitive, every term must appear in the custom name, title or the new index field `firstPrompt` (first prompt up to 2000 chars, written from phase 20 on; older entries fall back to the title). Full-text search over SDK transcripts not done: it would mean reading every JSONL transcript, not cheap.
+- The 200-entry session index cap now never evicts pinned, named or grouped sessions.
+- Keyboard fallback: Alt+Up/Down on a session row or group header, Alt+Left/Right on a tab, "Move to group" select per row; focus is put back on the moved item (via `setTimeout(0)`, not rAF, which stops on an occluded window).
+- Tab order is in-memory only: tabs are live processes and do not survive a restart, so there is nothing to restore.
+- Live check ran in a second dev instance with `--user-data-dir` pointing at a scratch copy of userData (the user's running dev instance was left alone; real data untouched).

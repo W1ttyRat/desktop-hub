@@ -39,12 +39,15 @@ interface Tab {
   status: SessionStatus
   sessionId: string | null
   title: string | null
+  /** Longer first prompt for search (index `firstPrompt`). */
+  firstPrompt: string | null
   closed: boolean
   mode: PermissionModeId
   pending: Map<string, PendingPermission>
 }
 
 const TITLE_MAX = 60
+const FIRST_PROMPT_MAX = 2000
 const INPUT_MAX = 4000
 
 const pretty = (input: Record<string, unknown>): string => {
@@ -108,6 +111,7 @@ export class SessionManager {
       status: 'starting',
       sessionId: resumeSessionId ?? null,
       title: resumeSessionId ? (this.deps.index.get(resumeSessionId)?.title ?? null) : null,
+      firstPrompt: resumeSessionId ? (this.deps.index.get(resumeSessionId)?.firstPrompt ?? null) : null,
       closed: false,
       mode: 'default',
       pending: new Map()
@@ -129,6 +133,7 @@ export class SessionManager {
     const trimmed = text.trim()
     if (!trimmed) return
     tab.title ??= trimmed.replace(/\s+/g, ' ').slice(0, TITLE_MAX)
+    tab.firstPrompt ??= trimmed.replace(/\s+/g, ' ').slice(0, FIRST_PROMPT_MAX)
     this.emit(tab, { kind: 'user', id: randomUUID(), text: trimmed })
     this.setStatus(tab, 'running')
     tab.queue.push({
@@ -249,6 +254,7 @@ export class SessionManager {
       sessionId: tab.sessionId,
       cwd: tab.cwd,
       title: tab.title ?? '(untitled)',
+      ...(tab.firstPrompt ? { firstPrompt: tab.firstPrompt } : {}),
       lastUsed: (this.deps.now ?? Date.now)()
     })
   }

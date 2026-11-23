@@ -14,7 +14,7 @@
 `src/renderer/src/hud/` (tabs, session list), `src/main/store/`, `src/shared/`
 
 ## Done check
-- [ ] Search finds a session by title and by first prompt
-- [ ] Rename, pin, group, and every drag case survive a restart
-- [ ] Keyboard fallback for reorder (accessibility)
-- [ ] Vitest for the order/group reducer; typecheck; live check in the dev app
+- [x] Search finds a session by title and by first prompt (also by custom name; a word past the 60-char title is found via `firstPrompt`)
+- [x] Rename, pin, group, and every drag case survive a restart (session list: verified live after restarting the dev app). Tab order is session-only by design: tabs themselves do not survive a restart (see DECISIONS)
+- [x] Keyboard fallback for reorder (accessibility): Alt+arrows on rows/group headers/tabs, focus kept; "Move to group" select
+- [x] Vitest for the order/group reducer; typecheck; live check in the dev app

@@ -9,6 +9,7 @@ import { oneShot } from './claude/ping'
 import { registerProjectIpc } from './projects/service'
 import { registerSessionIpc } from './claude/sessionIpc'
 import { createNotesStore } from './store/notes'
+import { createSessionOrgStore } from './store/sessionOrg'
 import { registerVoiceIpc } from './voice/voiceIpc'
 import { registerTerminalIpc } from './terminal/terminalIpc'
 import { registerTasksIpc } from './tasks/tasksIpc'
@@ -36,6 +37,14 @@ export function registerIpc(): void {
   ipcMain.handle(IPC.notesSet, (_e, path: unknown, doc: unknown) =>
     notes.set(typeof path === 'string' ? path : null, doc)
   )
+
+  const orgs = createSessionOrgStore()
+  const orgPath = (p: unknown): string => {
+    if (typeof p !== 'string' || !p) throw new Error('Invalid path')
+    return p
+  }
+  ipcMain.handle(IPC.sessionOrgGet, (_e, path: unknown) => orgs.get(orgPath(path)))
+  ipcMain.handle(IPC.sessionOrgSet, (_e, path: unknown, org: unknown) => orgs.set(orgPath(path), org))
 
   ipcMain.handle(IPC.clipboardWrite, (_e, text: unknown) => {
     if (typeof text !== 'string' || text.length > MAX_CLIP_CHARS) throw new Error('Invalid clipboard text')

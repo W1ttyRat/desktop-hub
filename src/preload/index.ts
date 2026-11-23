@@ -41,6 +41,10 @@ const api: HubApi = {
     get: (path) => ipcRenderer.invoke(IPC.notesGet, path),
     set: (path, doc) => ipcRenderer.invoke(IPC.notesSet, path, doc)
   },
+  sessionOrg: {
+    get: (path) => ipcRenderer.invoke(IPC.sessionOrgGet, path),
+    set: (path, org) => ipcRenderer.invoke(IPC.sessionOrgSet, path, org)
+  },
   clipboard: {
     writeText: (text) => ipcRenderer.invoke(IPC.clipboardWrite, text)
   },

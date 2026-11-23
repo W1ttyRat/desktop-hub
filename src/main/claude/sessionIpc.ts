@@ -11,6 +11,7 @@ import {
 } from '@shared/ipc'
 import { createPermissionStore } from '../store/permissions'
 import { createSessionIndex } from '../store/sessions'
+import { createSessionOrgStore } from '../store/sessionOrg'
 import { pathKey } from '../projects/scanner'
 import { listKnownProjectPaths } from '../projects/service'
 import { childEnvForCurrentAuth } from './auth'
@@ -20,6 +21,9 @@ import { SessionManager } from './sessionManager'
 import { tracker } from '../tasks/tasksIpc'
 
 let manager: SessionManager | null = null
+
+const sessionIndex = (): ReturnType<typeof createSessionIndex> =>
+  createSessionIndex(() => createSessionOrgStore().allProtected())
 
 function broadcast(e: SessionEvent): void {
   tracker.onSessionEvent(e)
@@ -34,7 +38,7 @@ function getManager(): SessionManager {
     emit: broadcast,
     onOpen: (tabId, cwd) => tracker.openSession(tabId, cwd),
     onClose: (tabId) => tracker.closeSession(tabId),
-    index: createSessionIndex(),
+    index: sessionIndex(),
     permissions: createPermissionStore(),
     pathExists: existsSync
   })
@@ -87,7 +91,7 @@ export function registerSessionIpc(): void {
     getManager().respondPermission(str(tabId, 'tab'), str(requestId, 'request'), decision)
   })
   ipcMain.handle(IPC.sessionClose, (_e, tabId: unknown) => getManager().close(str(tabId, 'tab')))
-  ipcMain.handle(IPC.sessionList, (_e, path: unknown) => createSessionIndex().list(str(path, 'path')))
+  ipcMain.handle(IPC.sessionList, (_e, path: unknown) => sessionIndex().list(str(path, 'path')))
 }
 
 /** App quit: kill every Claude child process. */

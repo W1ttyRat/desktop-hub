@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { emptyChat, reduceChat, withHistory, type ChatState } from './chatState'
+import { moveItem } from '@shared/sessionOrg'
 
 export interface TabInfo {
   tabId: string
@@ -20,6 +21,8 @@ export interface Sessions {
   /** Same as `open`, but resolves with the new tab id. */
   openTab: (project: { name: string; path: string }, resumeSessionId?: string, draft?: string) => Promise<string>
   close: (tabId: string) => void
+  /** Reorder: put `tabId` at `index` (drag and drop, Alt+arrows). Lives only as long as the tabs do. */
+  move: (tabId: string, index: number) => void
 }
 
 /** All open Claude tabs. One subscription for every tab, so events that beat `open()`'s reply are not lost. */
@@ -58,5 +61,7 @@ export function useSessions(): Sessions {
     setActive((a) => (a === tabId ? null : a))
   }, [])
 
-  return { tabs, chats, active, setActive, open, openTab, close }
+  const move = useCallback((tabId: string, index: number) => setTabs((t) => moveItem(t, (x) => x.tabId === tabId, index)), [])
+
+  return { tabs, chats, active, setActive, open, openTab, close, move }
 }

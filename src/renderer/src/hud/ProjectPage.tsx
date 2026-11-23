@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NotesTodo } from './NotesTodo'
 import { TerminalScripts } from './TerminalScripts'
+import { SessionList } from './SessionList'
 import type { GitInfo, Project, SessionIndexEntry } from '@shared/ipc'
 
 type Section = 'sessions' | 'notes' | 'terminal'
@@ -107,20 +108,7 @@ export function ProjectPage({ project, onBack, onOpenSession }: Props): React.JS
             </button>
           ))}
         </nav>
-        {section === 'sessions' && (
-          <ul className="resume-list">
-            {past === null && <li className="dim">Loading…</li>}
-            {past?.length === 0 && <li className="dim">No earlier sessions here.</li>}
-            {past?.map((s) => (
-              <li key={s.sessionId}>
-                <button className="cmd" onClick={() => open(s.sessionId)}>
-                  <strong>{s.title}</strong>
-                  <span className="dim cmd-desc">{new Date(s.lastUsed).toLocaleString()}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+        {section === 'sessions' && <SessionList path={project.path} past={past} onOpen={(id) => open(id)} />}
         {section === 'notes' && <NotesTodo path={project.path} onStart={(d) => open(undefined, d)} />}
         {section === 'terminal' && <TerminalScripts path={project.path} />}
       </section>

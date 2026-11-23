@@ -1,6 +1,7 @@
 import type { ChatState } from './chatState'
 import type { Sessions } from './useSessions'
 import { useTabTask } from './tasksStore'
+import { afterHalf, allowDrop, altArrow, dragEnd, dragStart, dragging, refocus } from './dnd'
 
 const DOT: Record<string, string> = { running: 'run', starting: 'run', error: 'err', closed: 'err', idle: '' }
 const TASK_DOT: Record<string, string> = { waiting: 'wait', failed: 'err', done: 'ok' }
@@ -12,7 +13,18 @@ function TabDot({ tabId, status }: { tabId: string; status: string }): React.JSX
   return <span className={`dot ${cls}`} data-testid="tab-dot" data-state={task?.state ?? status} aria-hidden />
 }
 
+/** Session tabs. Reorder by dragging or with Alt+Left/Right on a focused tab. */
 export function Tabs({ s, onHome }: { s: Sessions; onHome: () => void }): React.JSX.Element {
+  const onDrop = (e: React.DragEvent, index: number): void => {
+    const id = dragging('tab')
+    if (!id) return
+    e.preventDefault()
+    const from = s.tabs.findIndex((t) => t.tabId === id)
+    const at = index + (afterHalf(e, 'x') ? 1 : 0)
+    s.move(id, from < at ? at - 1 : at)
+    dragEnd()
+  }
+
   return (
     <nav className="tabs" aria-label="Sessions">
       <button className={`tab${s.active === null ? ' active' : ''}`} onClick={() => {
@@ -21,11 +33,32 @@ export function Tabs({ s, onHome }: { s: Sessions; onHome: () => void }): React.
         }}>
         Home
       </button>
-      {s.tabs.map((t) => {
+      {s.tabs.map((t, i) => {
         const chat: ChatState | undefined = s.chats[t.tabId]
         return (
-          <div key={t.tabId} className={`tab${s.active === t.tabId ? ' active' : ''}`} title={t.path}>
-            <button className="tab-main" onClick={() => s.setActive(t.tabId)}>
+          <div
+            key={t.tabId}
+            className={`tab${s.active === t.tabId ? ' active' : ''}`}
+            title={`${t.path}\nDrag or Alt+←/→ to reorder`}
+            draggable
+            data-testid="session-tab"
+            onDragStart={(e) => dragStart(e, 'tab', t.tabId)}
+            onDragEnd={dragEnd}
+            onDragOver={(e) => allowDrop(e, 'tab')}
+            onDrop={(e) => onDrop(e, i)}
+          >
+            <button
+              className="tab-main"
+              data-tab-id={t.tabId}
+              onClick={() => s.setActive(t.tabId)}
+              onKeyDown={(e) => {
+                const d = altArrow(e, 'x')
+                if (!d) return
+                e.preventDefault()
+                s.move(t.tabId, i + d)
+                refocus('data-tab-id', t.tabId)
+              }}
+            >
               <TabDot tabId={t.tabId} status={chat?.status ?? 'starting'} />
               {t.name}
             </button>

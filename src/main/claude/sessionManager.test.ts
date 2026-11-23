@@ -117,7 +117,7 @@ describe('SessionManager', () => {
     expect(events.find((e) => e.kind === 'result')).toMatchObject({ costUsd: 0.0123, isError: false })
     const statuses = events.flatMap((e) => (e.kind === 'status' ? [e.status] : []))
     expect(statuses).toEqual(['starting', 'idle', 'running', 'idle'])
-    expect(stored[0]).toMatchObject({ sessionId: 'sess-1', cwd: 'C:\\proj', title: 'read the file', lastUsed: 1000 })
+    expect(stored[0]).toMatchObject({ sessionId: 'sess-1', cwd: 'C:\\proj', title: 'read the file', firstPrompt: 'read the file', lastUsed: 1000 })
     mgr.closeAll()
   })
 
