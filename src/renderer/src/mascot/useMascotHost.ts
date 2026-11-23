@@ -70,6 +70,7 @@ export function useMascotHost(): void {
     window.addEventListener('online', on)
     window.addEventListener('offline', off)
     const unsub = window.hub.sessions.onEvent((e) => mascotDirector.onSession(e))
+    const unsubPc = window.hub.pcNotify.onEvent(() => mascotDirector.onSystem({ type: 'notification' }))
     const unsubTasks = window.hub.tasks.onChange((tasks) => mascotDirector.onTasks(tasks))
     // Phase 8: mirror the inputs to the desktop pet (main relays; it only shows while the HUD is away).
     const push = (): void => window.hub.pet.pushInputs(mascotController.getInputs())
@@ -82,6 +83,7 @@ export function useMascotHost(): void {
       window.removeEventListener('offline', off)
       unsub()
       unsubTasks()
+      unsubPc()
     }
   }, [])
 }

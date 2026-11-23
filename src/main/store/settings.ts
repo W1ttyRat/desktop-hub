@@ -1,5 +1,6 @@
 import Store from 'electron-store'
 import { DEFAULT_HOTKEY, type HotkeySettings } from '@shared/hotkey'
+import { DEFAULT_PCNOTIFY, type PcNotifySettings } from '@shared/pcnotify'
 import { DEFAULT_NOTIFY, type NotifySettings } from '@shared/tasks'
 import { THEMES, type AuthMode, type ThemeId } from '@shared/ipc'
 
@@ -15,6 +16,8 @@ export interface Settings {
   hotkey: HotkeySettings
   /** Toast settings (phase 15); always read through `sanitizeNotify`. */
   notify: NotifySettings
+  /** PC-notification reactions (phase 16); always read through `sanitizePcNotify`. */
+  pcNotify: PcNotifySettings
 }
 
 let store: Store<Settings> | null = null
@@ -30,7 +33,8 @@ export function settings(): Store<Settings> {
         localLoginWarningAcked: false,
         petPosition: null,
         hotkey: DEFAULT_HOTKEY,
-        notify: DEFAULT_NOTIFY
+        notify: DEFAULT_NOTIFY,
+        pcNotify: DEFAULT_PCNOTIFY
       },
       schema: {
         theme: { type: 'string', enum: [...THEMES] },
@@ -47,7 +51,8 @@ export function settings(): Store<Settings> {
           properties: { enabled: { type: 'boolean' }, accelerator: { type: 'string' } },
           required: ['enabled', 'accelerator']
         },
-        notify: { type: 'object' }
+        notify: { type: 'object' },
+        pcNotify: { type: 'object' }
       }
     })
   }

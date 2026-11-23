@@ -4,6 +4,7 @@ import { ProjectGrid } from './ProjectGrid'
 import { NotesTodo } from './NotesTodo'
 import { HotkeySettings } from './HotkeySettings'
 import { NotifySettingsPanel } from './NotifySettingsPanel'
+import { PcNotifyPanel } from './PcNotifyPanel'
 import { MascotDebugPanel } from '../mascot/MascotDebugPanel'
 
 interface Props {
@@ -56,6 +57,8 @@ export function HudHome({ auth, onResetAuth, onOpenSession, onOpenPage }: Props)
       <section className="panel">
         <h1 className="panel-title">Notifications</h1>
         <NotifySettingsPanel />
+        <h2 className="panel-title">PC notifications</h2>
+        <PcNotifyPanel />
       </section>
       <MascotDebugPanel />
       <ProjectGrid onOpenSession={onOpenSession} onOpenPage={onOpenPage} />

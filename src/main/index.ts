@@ -4,6 +4,7 @@ import { createHudWindow } from './windows/hud'
 import { createPet, type PetHandle } from './windows/pet'
 import { createTray, type TrayHandle } from './tray'
 import { startTaskAlerts } from './tasks/tasksIpc'
+import { shutdownPcNotify, startPcNotify } from './pcnotify/pcnotifyIpc'
 import { registerIpc } from './ipc'
 import { createQuick, type QuickHandle } from './quick/quickWindow'
 import { createHotkeyManager, type HotkeyManager } from './quick/hotkey'
@@ -59,6 +60,9 @@ async function main(): Promise<void> {
     log: (l) => console.log(l)
   })
 
+  // Phase 16: mascot reacts to new PC notifications (opt-in; listener runs only while switched on).
+  startPcNotify()
+
   // Pet mode: the mascot sits on the desktop while the HUD is minimized or hidden to the tray.
   pet = createPet(() => hud, showHud)
   hud.on('minimize', () => pet?.show())
@@ -108,6 +112,7 @@ if (!spikeArg && !app.requestSingleInstanceLock()) {
   app.on('before-quit', () => {
     closeAllSessions()
     shutdownVoice()
+    shutdownPcNotify()
     shutdownTerminals()
     hotkey?.dispose()
     quitting = true

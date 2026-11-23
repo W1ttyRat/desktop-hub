@@ -5,6 +5,7 @@ import type { VoiceEvent } from '@shared/voice'
 import type { TermEvent } from '@shared/terminal'
 import type { QuickPromptRequest } from '@shared/hotkey'
 import type { Task } from '@shared/tasks'
+import type { PcNotifySource, PcNotifyState } from '@shared/pcnotify'
 
 const api: HubApi = {
   window: {
@@ -120,6 +121,20 @@ const api: HubApi = {
     },
     getSettings: () => ipcRenderer.invoke(IPC.tasksGetSettings),
     setSettings: (s) => ipcRenderer.invoke(IPC.tasksSetSettings, s)
+  },
+  pcNotify: {
+    get: () => ipcRenderer.invoke(IPC.pcNotifyGet),
+    set: (s) => ipcRenderer.invoke(IPC.pcNotifySet, s),
+    onEvent: (cb) => {
+      const listener = (_e: Electron.IpcRendererEvent, p: { source: PcNotifySource }): void => cb(p)
+      ipcRenderer.on(IPC.pcNotifyEvent, listener)
+      return () => ipcRenderer.removeListener(IPC.pcNotifyEvent, listener)
+    },
+    onState: (cb) => {
+      const listener = (_e: Electron.IpcRendererEvent, s: PcNotifyState): void => cb(s)
+      ipcRenderer.on(IPC.pcNotifyState, listener)
+      return () => ipcRenderer.removeListener(IPC.pcNotifyState, listener)
+    }
   },
   sessions: {
     open: (req) => ipcRenderer.invoke(IPC.sessionOpen, req),

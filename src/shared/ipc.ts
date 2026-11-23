@@ -5,6 +5,7 @@ import type { PersonaEvent } from './persona'
 import type { VoiceEvent } from './voice'
 import type { HotkeySettings, HotkeyState, QuickPromptRequest } from './hotkey'
 import type { NotifySettings, Task } from './tasks'
+import type { PcNotifySettings, PcNotifySource, PcNotifyState } from './pcnotify'
 import type { SavedCommand, TermEvent, TermOpenResult, TermRun } from './terminal'
 
 export const THEMES = ['violet-mint', 'amber-ice', 'crimson-white'] as const
@@ -231,6 +232,13 @@ export interface HubApi {
     getSettings(): Promise<NotifySettings>
     setSettings(s: NotifySettings): Promise<NotifySettings>
   }
+  pcNotify: {
+    get(): Promise<PcNotifyState>
+    set(s: PcNotifySettings): Promise<PcNotifyState>
+    /** A new PC notification arrived from an enabled source (no content). */
+    onEvent(cb: (e: { source: PcNotifySource }) => void): () => void
+    onState(cb: (s: PcNotifyState) => void): () => void
+  }
   sessions: {
     open(req: OpenSessionRequest): Promise<OpenSessionResult>
     send(tabId: string, text: string): Promise<void>
@@ -295,6 +303,10 @@ export const IPC = {
   quickHide: 'quick:hide',
   quickShown: 'quick:shown',
   quickPrompt: 'quick:prompt',
+  pcNotifyGet: 'pcnotify:get',
+  pcNotifySet: 'pcnotify:set',
+  pcNotifyEvent: 'pcnotify:event',
+  pcNotifyState: 'pcnotify:state',
   tasksList: 'tasks:list',
   tasksChanged: 'tasks:changed',
   tasksFocus: 'tasks:focus',

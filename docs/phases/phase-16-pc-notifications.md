@@ -11,4 +11,4 @@
 `src/main/` (notification source), `src/renderer/src/mascot/director.ts`, `src/shared/ipc.ts`
 
 ## Done check
-- [ ] A real new Outlook mail makes the mascot react
+- [ ] A real new Outlook mail makes the mascot react (open: pipeline verified with a synthetic toast from another app; try a real mail by hand with the switch on)
