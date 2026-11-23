@@ -12,6 +12,7 @@ asar: true
 # Unpack exactly that package (see src/main/claude/sdkPaths.ts and docs/DECISIONS.md).
 asarUnpack:
   - node_modules/@anthropic-ai/claude-agent-sdk-win32-*/**
+  - node_modules/node-pty/**
 extraResources:
   - from: resources/icon.png
     to: icon.png

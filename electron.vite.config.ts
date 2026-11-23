@@ -31,7 +31,7 @@ export default defineConfig(({ command, mode }) => {
       resolve: { alias: { ...alias, '@renderer': resolve(root, 'src/renderer/src') } },
       plugins: [react()],
       build: {
-        rollupOptions: { input: { index: resolve(root, 'src/renderer/index.html'), pet: resolve(root, 'src/renderer/pet.html') } }
+        rollupOptions: { input: { index: resolve(root, 'src/renderer/index.html'), pet: resolve(root, 'src/renderer/pet.html'), quick: resolve(root, 'src/renderer/quick.html') } }
       }
     }
   }

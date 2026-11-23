@@ -739,3 +739,68 @@ input.search:focus {
     animation: none;
   }
 }
+
+/* Phase 10: voice */
+.voice-controls {
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.btn.mic {
+  user-select: none;
+  touch-action: none;
+}
+.btn.mic.live {
+  border-color: var(--danger);
+  color: var(--danger);
+  box-shadow: 0 0 12px var(--danger);
+}
+
+/* Project workspace page */
+.link-btn { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.link-btn:hover:not(:disabled) { color: var(--accent); }
+.dash { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 12px 0; }
+.dash-cell { display: flex; flex-direction: column; gap: 2px; padding: 10px; border: 1px solid var(--border, rgba(255,255,255,0.15)); border-radius: 8px; }
+.dash-cell .warn { color: var(--warn, #f5b942); }
+.subtabs { display: flex; gap: 4px; margin-bottom: 10px; }
+
+/* Notes / todo */
+.notes-todo { display: flex; flex-direction: column; gap: 10px; }
+.notes-todo .composer { flex: 1; min-width: 0; }
+.save-state { font-size: 11px; }
+.todo-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.todo { display: flex; align-items: center; gap: 8px; }
+.todo-text { flex: 1; word-break: break-word; }
+.todo.done .todo-text { text-decoration: line-through; opacity: 0.55; }
+.notes-area { min-height: 160px; resize: vertical; flex: none !important; font-family: inherit; }
+
+/* Terminal / scripts */
+.term-layout { display: grid; grid-template-columns: 240px 1fr; gap: 12px; min-height: 380px; }
+.scripts { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.script { display: flex; flex-direction: column; gap: 4px; padding: 4px; border-radius: 8px; }
+.script.active, .cmd.active { outline: 1px solid var(--primary); box-shadow: 0 0 10px var(--glow); }
+.script-form { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.script-form input { background: transparent; color: var(--text); border: 1px solid var(--border, rgba(255,255,255,0.15)); border-radius: 6px; padding: 5px 8px; font: inherit; }
+.panel-title.small { font-size: 12px; margin: 8px 0 0; }
+.term-area { min-width: 0; border: 1px solid var(--primary); border-radius: 8px; background: color-mix(in srgb, var(--bg) 85%, transparent); box-shadow: inset 0 0 18px var(--grid), 0 0 10px var(--glow); padding: 6px; height: 380px; }
+.term-host { width: 100%; height: 100%; }
+.tag.running { color: var(--secondary); border-color: var(--secondary); }
+.term-host .xterm-viewport { background-color: transparent !important; }
+
+/* Command palette (Ctrl+K) */
+.palette-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.55); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; }
+.palette { width: min(640px, 92vw); max-height: 70vh; display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--primary); border-radius: 8px; background: color-mix(in srgb, var(--bg) 92%, var(--primary)); box-shadow: 0 0 24px var(--glow); }
+.palette-input { width: 100%; }
+.palette-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; }
+.palette-list li { padding: 6px 10px; border-radius: 3px; cursor: pointer; display: flex; gap: 8px; align-items: center; }
+.palette-list li.active { background: color-mix(in srgb, var(--primary) 28%, transparent); box-shadow: inset 2px 0 var(--secondary); }
+
+/* Quick prompt window */
+.quick-body { overflow: hidden; }
+.quick { display: flex; flex-direction: column; gap: 10px; height: 100%; padding: 14px; border: 1px solid var(--primary); background: var(--bg); box-shadow: inset 0 0 24px var(--grid); }
+.quick-head { display: flex; gap: 10px; align-items: center; }
+.quick-title { color: var(--secondary); letter-spacing: 0.12em; text-transform: uppercase; font-size: 12px; flex: 1; }
+.quick select, .quick textarea { background: rgba(0, 0, 0, 0.35); border: 1px solid color-mix(in srgb, var(--primary) 45%, transparent); color: var(--text); border-radius: 3px; padding: 6px 8px; font: inherit; outline: none; }
+.quick textarea { flex: 1; resize: none; }
+.quick textarea:focus, .quick select:focus { border-color: var(--secondary); box-shadow: 0 0 8px var(--glow); }
+.quick .row { justify-content: space-between; }

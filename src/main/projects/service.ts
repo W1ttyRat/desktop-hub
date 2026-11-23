@@ -1,9 +1,10 @@
 // Project list service: scanner + persisted prefs + watcher + IPC handlers.
 import { BrowserWindow, app, dialog, ipcMain } from 'electron'
 import { join, resolve } from 'node:path'
-import { IPC, type Project } from '@shared/ipc'
+import { IPC, type GitInfo, type Project } from '@shared/ipc'
 import { projectStore, type ProjectStore } from '../store/projects'
 import { pathKey, scanFolders, toProjects } from './scanner'
+import { readGitInfo } from './gitInfo'
 import { watchProjectRoots, type ProjectWatcher } from './watcher'
 
 let watcher: ProjectWatcher | null = null
@@ -94,6 +95,12 @@ export function registerProjectIpc(): void {
     if (typeof on !== 'boolean') throw new Error('Invalid flag')
     toggle('hidden', knownPath(raw).path, on)
     return rescan()
+  })
+
+  ipcMain.handle(IPC.projectsGitInfo, async (_e, raw: unknown): Promise<GitInfo> => {
+    const p = knownPath(raw)
+    if (p.missing) return { isRepo: false, branch: null, dirtyCount: 0, ahead: 0, behind: 0, lastCommit: null }
+    return readGitInfo(p.path)
   })
 
   rescan()

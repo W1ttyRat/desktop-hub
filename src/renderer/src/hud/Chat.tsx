@@ -3,6 +3,7 @@ import type { ChatItem, ChatState } from './chatState'
 import { PERMISSION_MODE_IDS, type PermissionModeId } from '@shared/ipc'
 import { Markdown } from './Markdown'
 import { PermissionPanel } from './PermissionPanel'
+import { VoiceControls } from './VoiceControls'
 
 const MODE_LABEL: Record<PermissionModeId, string> = {
   default: 'Ask (default)',
@@ -148,6 +149,13 @@ export function Chat({ tabId, chat, visible }: Props): React.JSX.Element {
         />
       )}
       {error && <p className="error chat-error">{error}</p>}
+      <VoiceControls
+        disabled={dead}
+        onTranscript={(spoken) => {
+          setError(null)
+          attempt(window.hub.sessions.send(tabId, spoken))
+        }}
+      />
       <div className="chat-input">
         {suggestions.length > 0 && (
           <ul className="cmd-list" role="listbox">

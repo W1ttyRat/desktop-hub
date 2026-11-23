@@ -11,7 +11,7 @@ Original holographic mascot "Wisp" (droplet spirit, visor eyes, two orbs). Code-
 - `MascotDebugPanel.tsx` — buttons for every state/emotion/trigger (on the HUD home screen).
 
 Triggers (`blink`, `poke`) are counters: a renderer plays the animation whenever the number changes.
-While `isTalking`, `useFakeVisemes` randomises the mouth until real audio drives `visemeIndex` (phase 10).
+While `isTalking` with no real audio, `useFakeVisemes` randomises the mouth (debug panel). Phase 10: spoken replies set `controller.externalVisemes`; `useVoiceReplies` (hud/) dispatches `visemeIndex` from SAPI visemes and `director.setSpeaking` holds the `talking` state.
 
 Persona bubble (phase 7): `director.speak` → `PersonaSpeaker` (`speaker.ts`: rate limit, bank line, optional fresh line via
 `window.hub.persona.freshLine`) → `SpeechBubble.tsx`. Lines/limiter live in `src/shared/persona.ts`; fresh-line calls in `src/main/claude/persona.ts`.

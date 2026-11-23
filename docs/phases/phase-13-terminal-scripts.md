@@ -12,5 +12,5 @@
 `src/main/terminal/`, `src/shared/ipc.ts`, `src/renderer/src/hud/` (terminal + scripts panels), `package.json`
 
 ## Done check
-- [ ] Terminal works in the packaged app (not just dev)
-- [ ] A saved script runs, streams output, and can be stopped
+- [x] Terminal works in the packaged app (not just dev)
+- [x] A saved script runs, streams output, and can be stopped

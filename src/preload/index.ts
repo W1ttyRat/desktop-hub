@@ -1,6 +1,9 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { IPC, type HubApi, type Project, type SessionEvent } from '@shared/ipc'
 import type { MascotInputs } from '@shared/mascot'
+import type { VoiceEvent } from '@shared/voice'
+import type { TermEvent } from '@shared/terminal'
+import type { QuickPromptRequest } from '@shared/hotkey'
 
 const api: HubApi = {
   window: {
@@ -24,10 +27,32 @@ const api: HubApi = {
     removeManual: (path) => ipcRenderer.invoke(IPC.projectsRemoveManual, path),
     setPinned: (path, pinned) => ipcRenderer.invoke(IPC.projectsSetPinned, path, pinned),
     setHidden: (path, hidden) => ipcRenderer.invoke(IPC.projectsSetHidden, path, hidden),
+    gitInfo: (path) => ipcRenderer.invoke(IPC.projectsGitInfo, path),
     onChanged: (cb) => {
       const listener = (_e: Electron.IpcRendererEvent, projects: Project[]): void => cb(projects)
       ipcRenderer.on(IPC.projectsChanged, listener)
       return () => ipcRenderer.removeListener(IPC.projectsChanged, listener)
+    }
+  },
+  notes: {
+    get: (path) => ipcRenderer.invoke(IPC.notesGet, path),
+    set: (path, doc) => ipcRenderer.invoke(IPC.notesSet, path, doc)
+  },
+  commands: {
+    get: (path) => ipcRenderer.invoke(IPC.commandsGet, path),
+    set: (path, list) => ipcRenderer.invoke(IPC.commandsSet, path, list)
+  },
+  terminal: {
+    open: (path, commandId, cols, rows) => ipcRenderer.invoke(IPC.termOpen, path, commandId, cols, rows),
+    peek: (id) => ipcRenderer.invoke(IPC.termPeek, id),
+    runs: () => ipcRenderer.invoke(IPC.termRuns),
+    write: (id, data) => ipcRenderer.send(IPC.termWrite, id, data),
+    resize: (id, cols, rows) => ipcRenderer.send(IPC.termResize, id, cols, rows),
+    kill: (id) => ipcRenderer.invoke(IPC.termKill, id),
+    onEvent: (cb) => {
+      const listener = (_e: Electron.IpcRendererEvent, ev: TermEvent): void => cb(ev)
+      ipcRenderer.on(IPC.termEvent, listener)
+      return () => ipcRenderer.removeListener(IPC.termEvent, listener)
     }
   },
   pet: {
@@ -50,6 +75,35 @@ const api: HubApi = {
   },
   persona: {
     freshLine: (event) => ipcRenderer.invoke(IPC.personaFreshLine, event)
+  },
+  voice: {
+    warm: () => ipcRenderer.invoke(IPC.voiceWarm),
+    startListening: () => ipcRenderer.invoke(IPC.voiceListenStart),
+    stopListening: () => ipcRenderer.invoke(IPC.voiceListenStop),
+    speak: (text) => ipcRenderer.invoke(IPC.voiceSpeak, text),
+    stopSpeaking: () => ipcRenderer.invoke(IPC.voiceStopSpeak),
+    onEvent: (cb) => {
+      const listener = (_e: Electron.IpcRendererEvent, ev: VoiceEvent): void => cb(ev)
+      ipcRenderer.on(IPC.voiceEvent, listener)
+      return () => ipcRenderer.removeListener(IPC.voiceEvent, listener)
+    }
+  },
+  quick: {
+    getHotkey: () => ipcRenderer.invoke(IPC.quickGetHotkey),
+    setHotkey: (s) => ipcRenderer.invoke(IPC.quickSetHotkey, s),
+    submit: (req) => ipcRenderer.invoke(IPC.quickSubmit, req),
+    open: () => ipcRenderer.send(IPC.quickOpen),
+    hide: () => ipcRenderer.send(IPC.quickHide),
+    onShown: (cb) => {
+      const listener = (): void => cb()
+      ipcRenderer.on(IPC.quickShown, listener)
+      return () => ipcRenderer.removeListener(IPC.quickShown, listener)
+    },
+    onPrompt: (cb) => {
+      const listener = (_e: Electron.IpcRendererEvent, r: QuickPromptRequest): void => cb(r)
+      ipcRenderer.on(IPC.quickPrompt, listener)
+      return () => ipcRenderer.removeListener(IPC.quickPrompt, listener)
+    }
   },
   sessions: {
     open: (req) => ipcRenderer.invoke(IPC.sessionOpen, req),

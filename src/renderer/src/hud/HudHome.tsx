@@ -1,16 +1,19 @@
 import { useState } from 'react'
-import type { AuthState, PingResult } from '@shared/ipc'
+import type { AuthState, PingResult, Project } from '@shared/ipc'
 import { ProjectGrid } from './ProjectGrid'
+import { NotesTodo } from './NotesTodo'
+import { HotkeySettings } from './HotkeySettings'
 import { MascotDebugPanel } from '../mascot/MascotDebugPanel'
 
 interface Props {
   auth: AuthState
   onResetAuth: () => void
+  onOpenPage: (project: Project) => void
   onOpenSession: (project: { name: string; path: string }, resumeSessionId?: string) => Promise<void>
 }
 
 /** Home: connection status + test, and the project grid. */
-export function HudHome({ auth, onResetAuth, onOpenSession }: Props): React.JSX.Element {
+export function HudHome({ auth, onResetAuth, onOpenSession, onOpenPage }: Props): React.JSX.Element {
   const [ping, setPing] = useState<PingResult | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -40,8 +43,17 @@ export function HudHome({ auth, onResetAuth, onOpenSession }: Props): React.JSX.
           <p className={ping.ok ? 'ok' : 'error'}>{ping.ok ? `Claude says: ${ping.text}` : `Failed: ${ping.error}`}</p>
         )}
       </section>
+      <section className="panel">
+        <h1 className="panel-title">Scratch list</h1>
+        <NotesTodo path={null} />
+      </section>
+      <section className="panel">
+        <h1 className="panel-title">Quick prompt hotkey</h1>
+        <p className="dim">Ctrl+K opens the command palette inside the hub.</p>
+        <HotkeySettings />
+      </section>
       <MascotDebugPanel />
-      <ProjectGrid onOpenSession={onOpenSession} />
+      <ProjectGrid onOpenSession={onOpenSession} onOpenPage={onOpenPage} />
     </div>
   )
 }

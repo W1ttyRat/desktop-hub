@@ -12,5 +12,5 @@
 `src/renderer/src/hud/` (new `ProjectPage*`, `Tabs.tsx`), `src/main/projects/` (git info), `src/shared/ipc.ts`
 
 ## Done check
-- [ ] Clicking a project card opens its page; sessions still open from it
-- [ ] Dashboard shows branch, dirty state, last session
+- [x] Clicking a project card opens its page; sessions still open from it
+- [x] Dashboard shows branch, dirty state, last session

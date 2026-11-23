@@ -1,6 +1,8 @@
 # Status
 
-**Next up:** Phase 9 — Rive swap (`docs/phases/phase-09-*.md`), in a new session.
+**Next up:** Phase 15 — Background tasks and alerts (agree details with the user first), in a new session.
+Open from phase 14 (1): press the global hotkey (Ctrl+Alt+H, configurable on Home) by hand with another app focused; registration and the whole send flow were verified over CDP.
+Open from phase 10 (1): hold-to-talk with the real microphone by hand (the live app opened/closed the mic cleanly; recognition itself was verified by WAV loopback).
 Open from phase 2 (1): click "+ Add folder" through the native picker by hand once (persistence was verified via the store).
 Open from phase 1 (3): test API-key mode (a) end-to-end once a key is available; build the NSIS installer once; check tray → Quit by hand.
 Decided (phase 4): mode (a) isolates `CLAUDE_CONFIG_DIR` in the public build only (see DECISIONS). Not yet tried in a packaged public build.
@@ -46,23 +48,23 @@ Decided (phase 4): mode (a) isolates `CLAUDE_CONFIG_DIR` in the public build onl
 ## Phase 8 — Desktop pet mode
 - [x] pet window, drag, restore, click-through, position memory, multi-monitor clamp (code + Vitest for clamp/hit-test, typecheck, vite build). NOT run live yet: do the phase-8 done check by hand (minimize/restore, 2 monitors with different DPI, unplug, tray Show). Packaging re-checked: works (the earlier failure was a transient EPERM)
 
-## Phase 9 — Rive swap (later)
-- [ ] RiveMascot on the same inputs
+## Phase 9 — Rive swap
+- [x] RiveMascot on the same inputs, Wisp art in resources/mascot.riv (see DECISIONS: free-plan watermark, canvas stays default)
 
-## Phase 10 — Voice (later)
-- [ ] STT, TTS, visemes
+## Phase 10 — Voice
+- [x] push-to-talk STT + TTS + viseme stream (Windows System.Speech via one PowerShell host; Vitest incl. live WAV loopback, typecheck, build; verified in the real Electron window: a real Claude reply was spoken with mouth movement)
 
 ## Phase 11 — Project workspace page
-- [ ] project subpage + dashboard (git, last session, resume)
+- [x] project subpage + dashboard (git, last session, resume) (Vitest for git parser, typecheck; verified in the real Electron window over CDP)
 
 ## Phase 12 — Notes and todo (per project)
-- [ ] notes + todo per project, persisted in userData
+- [x] notes + todo per project + global scratch list on Home, persisted in userData `notes.json` (Vitest, typecheck; verified in the real Electron window over CDP incl. full restart). "Ask Claude" action deferred (see DECISIONS)
 
 ## Phase 13 — Terminal and saved scripts
-- [ ] themed terminal per project, saved commands per project
+- [x] themed xterm terminal per project (node-pty, main-owned), saved commands per project with run/stop + running state on the card (Vitest, typecheck; verified in the PACKAGED exe over CDP; see DECISIONS for node-pty packaging). The transparent-terminal-background CSS tweak was not re-checked visually after the last build
 
 ## Phase 14 — Command palette + global quick prompt
-- [ ] Ctrl+K palette, global hotkey quick prompt
+- [x] Ctrl+K palette (projects, sessions, theme, mascot toggles, saved scripts, quick prompt), global hotkey + quick-prompt window with conflict handling and disable setting (Vitest, typecheck; verified in the real Electron window over CDP; real key press by hand still open)
 
 ## Phase 15 — Background tasks and alerts
 - [ ] parallel sessions, status aggregation, toasts (agree details first)

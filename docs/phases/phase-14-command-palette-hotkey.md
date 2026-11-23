@@ -11,5 +11,5 @@
 `src/main/` (shortcut registration, quick-prompt window), `src/renderer/src/hud/` (palette), `src/shared/ipc.ts`
 
 ## Done check
-- [ ] Palette reaches every project and the main actions
-- [ ] Global hotkey works while another app is focused and sends a prompt to the chosen project
+- [x] Palette reaches every project and the main actions
+- [x] Global hotkey registers (Ctrl+Alt+H) and the quick window sends a prompt to the chosen project (new or continued session). Open: press the hotkey by hand with another app focused (synthetic OS key injection was blocked here)

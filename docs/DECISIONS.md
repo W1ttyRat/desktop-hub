@@ -109,3 +109,43 @@ Short entries, newest at the bottom. Format: date — decision — why.
 - This Editor version has no legacy state-machine inputs: inputs are view-model properties (`state`, `emotion`, `isTalking`, `lookX`, `lookY`, `visemeIndex`, triggers `blink`, `poke`). `RiveMascot` therefore uses `autoBind` and writes `rive.viewModelInstance` (not `useStateMachineInput`). Gaze/mouth are data-bound with formula converters.
 - Gotcha: scale keyframes/properties are in percent in the Editor (100 = 1.0); keying `1` made the Wisp 1% size.
 - Free-plan export embeds a Rive watermark artboard: a black "RIVE" splash plays for a few seconds on load. Removing it needs a paid workspace (Cadet+); until then RiveMascot is optional (canvas stays the default). Animation names are not exported (empty); only the state machine is used.
+
+## Phase 10 — Voice
+- Engine: Windows' built-in `System.Speech` (offline, free, no keys, no new dependencies, nothing leaves the PC) in ONE long-lived PowerShell child (`src/main/voice/`), started on first use, killed on quit. Rejected: Web Speech API (Electron has no Google speech keys), `speechSynthesis` (only word boundaries, no visemes), Whisper/cloud STT (heavy download / API cost).
+- TTS lives in the same host: SAPI's `VisemeReached` gives 22 audio-timed viseme ids; `shared/voice.ts` maps them to the mascot's 8 mouth shapes. Audio and mic stay out of the renderer, so no mic permission handler and no CSP change.
+- Script is passed as `-EncodedCommand` (UTF-16LE base64): no script file in the packaged app, no ExecutionPolicy issue. JSON-lines protocol; user/Claude text is only ever sent base64, never interpolated into code.
+- STT = dictation grammar, en-US only (the only recognizer installed here). Hold-to-talk: release sends the transcript as a prompt (`sessions.send`); nothing heard → "Didn't catch that."
+- TTS speaks only the final text block of a finished turn of the active tab, Markdown/code/URLs stripped, capped at 700 chars. Off by default ("Speak replies" toggle, remembered). A new prompt, tab switch or pressing the mic silences it.
+- Mascot: `MascotDirector.setSpeaking` forces `talking` while audio plays; `useFakeVisemes` is gated off by `externalVisemes` (real audio) and `mirrored` (pet window mirrors the HUD, so it moves its mouth too).
+- Test trick: `VoiceHost.synthToWav` + `recognizeWav` (same host code) prove STT without a microphone; the Vitest loopback only runs on Windows.
+
+## Phase 11 — Project workspace page
+- The page is renderer state in `App` (`page: Project | null`, shown when no chat tab is active), not a router: the app has no routes and tabs stay mounted. The Home tab clears it.
+- Git info is read in main with `git --no-optional-locks status --porcelain=v1 -b` + `git log -1` (never writes, 8 s timeout); `projects:git-info` only accepts paths the scanner lists. Missing git or non-repo returns `isRepo: false`.
+- "Last session" and the sessions list come from the hub's own session index (`sessions.list`), so sessions started outside the hub do not appear.
+- Notes/Todo and Terminal/Scripts sub-tabs are placeholders until phases 12 and 13.
+
+## Phase 12 — Notes and todo
+- One electron-store file `notes.json` in userData: `docs[pathKey(project)]` plus `docs['::scratch']` for the Home list. Nothing is ever written into a project folder. Main re-sanitizes every doc on read and write (`sanitizeDoc`: size caps, bad items dropped).
+- The renderer owns edits (whole-doc `notes:set`), debounced 400 ms, flushed on unmount/project switch so leaving the page right after typing does not lose it. Edits apply to a ref holding the latest doc, not a render snapshot.
+- Reorder is up/down buttons (no drag library). Notes are plain text (Markdown source), no preview. The scratch list is todos only.
+- "Ask Claude to work on this todo" deferred: `sessions.open` has no initial-prompt parameter, so it needs a small API change in useSessions/Chat; not cheap enough for this phase.
+
+## Phase 13 - Terminal and saved scripts
+- **node-pty 1.1.0 works packaged, no rebuild needed.** It ships N-API prebuilds (`prebuilds/win32-x64/{pty,conpty,conpty_console_list}.node`, `conpty/OpenConsole.exe`, `winpty-agent.exe`), so there is no node-gyp/VS toolchain step; `npmRebuild: false` stays. It is a normal `dependency` (main bundle externalizes it).
+- Packaging: `node_modules/node-pty/**` is added to `asarUnpack` (native `.node` files and the helper exes cannot run from inside app.asar). Verified with `build:personal --dir` and the packaged `Desktop Hub.exe` over CDP: shell pty, saved-script run/stream/exit, kill, and rejection of unknown project/command all worked; a hard kill of the app left no orphaned child shells.
+- npm printed "install-scripts not covered by allowScripts" for node-pty; harmless because the prebuilds are used and nothing is compiled.
+- The main process owns every pty (`src/main/terminal/terminalIpc.ts`). Renderer sends typed IPC only (`term:*`). A saved command's text is read from main's own store by id, never taken from the renderer; the project path must be a scanner-known project. Child env is built from `process.env`.
+- Shell is `powershell.exe -NoLogo`; a saved command runs as `powershell.exe -NoLogo -Command <command>` in a pty (cwd = project, or the command's relative/absolute folder).
+- ptys outlive the project page: re-opening the Terminal tab re-attaches via `term:peek` + a 200 KB replay buffer per pty. Exited runs keep their last output until re-run. All ptys are killed on app quit.
+- Saved commands: `commands.json` in userData keyed by project path (re-sanitized on read/write). Run state is mirrored in the renderer (`termRuns.ts`) from `state` events; the project card shows "N running". A killed run exits with Windows code -1073741510 (Ctrl+C), shown as "stopped".
+- Script panes forward only Ctrl+C keystrokes; the shell pane forwards everything. xterm is themed from the active CSS tokens and re-themed on theme change.
+- Known small gap: output emitted in the instant between main answering a re-attach and the pane subscribing could be drawn twice (replay + live); not seen in testing.
+
+## Phase 14 - Command palette and global quick prompt
+- Palette (Ctrl+K, window-level capture so it works inside the chat box / terminal): projects (page), sessions, Home, theme, mascot reaction-group toggles, "Quick prompt", and every saved script of every visible project (run = `terminal.open`, then the project page opens). Filtering is a pure function in `src/shared/palette.ts`; scattered-letter matches must be close together (otherwise "amber" matched unrelated long labels).
+- Global hotkey: Electron `globalShortcut`, default **Ctrl+Alt+H**, stored in `settings.json` as `{enabled, accelerator}`. Default is not Ctrl+Alt+Space: on this PC that combo is already owned by another app (the Claude desktop app's quick entry), which also exercised the conflict path.
+- Conflict handling: `register()` returning false is reported as `HotkeyState.error` (shown in the Home "Quick prompt hotkey" panel); the wanted setting is still saved so it stays retryable. A failed swap leaves nothing registered. Settings UI captures a combination from a keydown; accelerators need a modifier + one key (`src/shared/hotkey.ts`). Disable = unregister.
+- Quick window (`quick.html`, always-on-top, hides on blur/Esc/after send) only collects `{project, text}`. Main validates the sender, the project (must be a listed one) and sends `quick:prompt` to the HUD; the HUD owns all session tabs, so it continues the open tab for that project or starts a new session and then sends the text. "Quick prompt" is also a palette action (`quick:open`, HUD sender only), so the window is reachable when the hotkey is off or taken.
+- `useSessions` gained `openTab` (resolves with the tab id); `open` wraps it.
+- Not verified here: a real OS key press of the hotkey with another app focused (synthetic key injection was blocked by the tool sandbox). Registration (`registered: true`, persisted across restart), the handler path (`quick.open()` = same `present()` as the hotkey) and the whole send flow were verified live over CDP.

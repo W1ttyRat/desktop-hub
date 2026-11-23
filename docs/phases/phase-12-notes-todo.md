@@ -12,5 +12,5 @@
 `src/main/store/`, `src/shared/ipc.ts`, `src/renderer/src/hud/` (notes/todo panels)
 
 ## Done check
-- [ ] Notes and todos persist per project across restarts
-- [ ] Nothing is written into other repos
+- [x] Notes and todos persist per project across restarts
+- [x] Nothing is written into other repos

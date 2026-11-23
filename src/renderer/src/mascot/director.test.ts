@@ -200,3 +200,19 @@ describe('phase 7 speech hooks', () => {
     expect(said.filter((s) => s === 'sleepy')).toHaveLength(2)
   })
 })
+
+describe('phase 10 speaking', () => {
+  it('talks while speech plays, even when idle, then returns to idle', () => {
+    expect(c.getInputs().state).toBe('idle')
+    d.setSpeaking(true)
+    expect(c.getInputs().state).toBe('talking')
+    expect(c.getInputs().isTalking).toBe(true)
+    c.dispatch({ type: 'viseme', index: 3 })
+    advance(T.talkingGrace * 2)
+    expect(c.getInputs().state).toBe('talking')
+    expect(c.getInputs().visemeIndex).toBe(3)
+    d.setSpeaking(false)
+    expect(c.getInputs().state).toBe('idle')
+    expect(c.getInputs().visemeIndex).toBe(0)
+  })
+})

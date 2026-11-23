@@ -5,6 +5,10 @@ import { initialMascot, reduceMascot, type MascotAction, type MascotInputs } fro
 export class MascotController {
   private inputs: MascotInputs = initialMascot
   private listeners = new Set<() => void>()
+  /** True while real audio (phase 10 visemes) drives the mouth: the random wobble must stay off. */
+  externalVisemes = false
+  /** True once this controller mirrors another window's inputs (the pet): it never invents mouth shapes itself. */
+  mirrored = false
 
   getInputs = (): MascotInputs => this.inputs
 
@@ -15,6 +19,7 @@ export class MascotController {
 
   /** Replace all inputs at once (the pet window mirrors the HUD's controller this way). */
   set = (inputs: MascotInputs): void => {
+    this.mirrored = true
     this.inputs = inputs
     this.listeners.forEach((l) => l())
   }
@@ -39,7 +44,10 @@ export function useFakeVisemes(c: MascotController = mascotController): void {
   const talking = useMascotInputs(c).isTalking
   useEffect(() => {
     if (!talking) return
-    const id = window.setInterval(() => c.dispatch({ type: 'viseme', index: Math.floor(Math.random() * 8) }), 110)
+    const id = window.setInterval(() => {
+      if (c.externalVisemes || c.mirrored) return
+      c.dispatch({ type: 'viseme', index: Math.floor(Math.random() * 8) })
+    }, 110)
     return () => window.clearInterval(id)
   }, [talking, c])
 }

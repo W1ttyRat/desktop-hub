@@ -52,6 +52,7 @@ export class MascotDirector {
   private lastActivityAt: number
   private lastPointerAt = -Infinity
   private lastDesired: MascotState | null = null
+  private speaking = false
   private dragging = false
   private turns: number[] = []
   private lastDx = 0
@@ -266,8 +267,17 @@ export class MascotDirector {
     return false
   }
 
+  /** Phase 10: while a spoken reply plays the mascot talks (its mouth comes from the viseme stream), whatever else is going on. */
+  setSpeaking(v: boolean): void {
+    if (this.speaking === v) return
+    this.speaking = v
+    this.touch()
+    this.apply()
+  }
+
   /** The state the enabled layers want right now, or null when no layer has an opinion. */
   desired(): MascotState | null {
+    if (this.speaking) return 'talking'
     const t = this.now()
     if (this.toggles.activity) {
       let running = false

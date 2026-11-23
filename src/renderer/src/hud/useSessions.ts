@@ -14,6 +14,8 @@ export interface Sessions {
   active: string | null
   setActive: (id: string | null) => void
   open: (project: { name: string; path: string }, resumeSessionId?: string) => Promise<void>
+  /** Same as `open`, but resolves with the new tab id. */
+  openTab: (project: { name: string; path: string }, resumeSessionId?: string) => Promise<string>
   close: (tabId: string) => void
 }
 
@@ -31,12 +33,17 @@ export function useSessions(): Sessions {
     []
   )
 
-  const open = useCallback<Sessions['open']>(async (project, resumeSessionId) => {
+  const openTab = useCallback<Sessions['openTab']>(async (project, resumeSessionId) => {
     const { tabId, history } = await window.hub.sessions.open({ path: project.path, resumeSessionId })
     setChats((c) => ({ ...c, [tabId]: withHistory(c[tabId] ?? emptyChat(), history) }))
     setTabs((t) => [...t, { tabId, name: project.name, path: project.path }])
     setActive(tabId)
+    return tabId
   }, [])
+
+  const open = useCallback<Sessions['open']>(async (project, resumeSessionId) => {
+    await openTab(project, resumeSessionId)
+  }, [openTab])
 
   const close = useCallback((tabId: string) => {
     void window.hub.sessions.close(tabId)
@@ -48,5 +55,5 @@ export function useSessions(): Sessions {
     setActive((a) => (a === tabId ? null : a))
   }, [])
 
-  return { tabs, chats, active, setActive, open, close }
+  return { tabs, chats, active, setActive, open, openTab, close }
 }

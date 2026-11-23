@@ -1,17 +1,26 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, nativeImage, type Tray } from 'electron'
+import { app, BrowserWindow, globalShortcut, ipcMain, nativeImage, type Tray } from 'electron'
 import { createHudWindow } from './windows/hud'
 import { createPet, type PetHandle } from './windows/pet'
 import { createTray } from './tray'
 import { registerIpc } from './ipc'
+import { createQuick, type QuickHandle } from './quick/quickWindow'
+import { createHotkeyManager, type HotkeyManager } from './quick/hotkey'
+import { settings } from './store/settings'
+import { sanitizeHotkey } from '@shared/hotkey'
+import { IPC } from '@shared/ipc'
 import { stopProjectWatcher } from './projects/service'
 import { closeAllSessions } from './claude/sessionIpc'
+import { shutdownVoice } from './voice/voiceIpc'
+import { shutdownTerminals } from './terminal/terminalIpc'
 
 const spikeArg = process.argv.find((a) => a === '--spike' || a.startsWith('--spike='))
 
 let hud: BrowserWindow | null = null
 let tray: Tray | null = null
 let pet: PetHandle | null = null
+let quick: QuickHandle | null = null
+let hotkey: HotkeyManager | null = null
 let quitting = false
 
 function iconPath(): string {
@@ -50,6 +59,19 @@ async function main(): Promise<void> {
   })
   hud.on('restore', () => pet?.hide())
   hud.on('show', () => pet?.hide())
+
+  // Global quick prompt: window + configurable hotkey (conflicts are reported, never thrown).
+  quick = createQuick(() => hud, showHud)
+  hotkey = createHotkeyManager(globalShortcut, () => quick?.toggle())
+  hotkey.apply(sanitizeHotkey(settings().get('hotkey')))
+  ipcMain.handle(IPC.quickGetHotkey, () => hotkey?.state())
+  ipcMain.handle(IPC.quickSetHotkey, (_e, next: unknown) => {
+    const wanted = sanitizeHotkey(next)
+    const state = hotkey?.apply(wanted)
+    // Persist what the user asked for (even if taken right now) so the error stays visible and retryable.
+    settings().set('hotkey', wanted)
+    return state
+  })
 }
 
 /** Bring the HUD back from minimized/hidden; the pet hides itself via the HUD's restore/show events. */
@@ -64,6 +86,7 @@ function showHud(): void {
 function quit(): void {
   quitting = true
   pet?.destroy()
+  quick?.destroy()
   tray?.destroy()
   app.quit()
 }
@@ -76,6 +99,9 @@ if (!spikeArg && !app.requestSingleInstanceLock()) {
   })
   app.on('before-quit', () => {
     closeAllSessions()
+    shutdownVoice()
+    shutdownTerminals()
+    hotkey?.dispose()
     quitting = true
     void stopProjectWatcher()
   })

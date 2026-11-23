@@ -3,10 +3,13 @@ import type { Sessions } from './useSessions'
 
 const DOT: Record<string, string> = { running: 'run', starting: 'run', error: 'err', closed: 'err', idle: '' }
 
-export function Tabs({ s }: { s: Sessions }): React.JSX.Element {
+export function Tabs({ s, onHome }: { s: Sessions; onHome: () => void }): React.JSX.Element {
   return (
     <nav className="tabs" aria-label="Sessions">
-      <button className={`tab${s.active === null ? ' active' : ''}`} onClick={() => s.setActive(null)}>
+      <button className={`tab${s.active === null ? ' active' : ''}`} onClick={() => {
+          s.setActive(null)
+          onHome()
+        }}>
         Home
       </button>
       {s.tabs.map((t) => {

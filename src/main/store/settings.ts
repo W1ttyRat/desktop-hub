@@ -1,4 +1,5 @@
 import Store from 'electron-store'
+import { DEFAULT_HOTKEY, type HotkeySettings } from '@shared/hotkey'
 import { THEMES, type AuthMode, type ThemeId } from '@shared/ipc'
 
 export interface Settings {
@@ -9,6 +10,8 @@ export interface Settings {
   localLoginWarningAcked: boolean
   /** Last pet window top-left in screen DIPs; null = default corner. */
   petPosition: { x: number; y: number } | null
+  /** Global quick-prompt hotkey. */
+  hotkey: HotkeySettings
 }
 
 let store: Store<Settings> | null = null
@@ -22,7 +25,8 @@ export function settings(): Store<Settings> {
         authMode: null,
         encryptedApiKey: null,
         localLoginWarningAcked: false,
-        petPosition: null
+        petPosition: null,
+        hotkey: DEFAULT_HOTKEY
       },
       schema: {
         theme: { type: 'string', enum: [...THEMES] },
@@ -33,6 +37,11 @@ export function settings(): Store<Settings> {
           type: ['object', 'null'],
           properties: { x: { type: 'number' }, y: { type: 'number' } },
           required: ['x', 'y']
+        },
+        hotkey: {
+          type: 'object',
+          properties: { enabled: { type: 'boolean' }, accelerator: { type: 'string' } },
+          required: ['enabled', 'accelerator']
         }
       }
     })

@@ -1,6 +1,10 @@
+import type { NoteDoc } from './notes'
 // IPC contracts shared by main, preload and renderer. Keep every channel typed here.
 import type { MascotInputs } from './mascot'
 import type { PersonaEvent } from './persona'
+import type { VoiceEvent } from './voice'
+import type { HotkeySettings, HotkeyState, QuickPromptRequest } from './hotkey'
+import type { SavedCommand, TermEvent, TermOpenResult, TermRun } from './terminal'
 
 export const THEMES = ['violet-mint', 'amber-ice', 'crimson-white'] as const
 export type ThemeId = (typeof THEMES)[number]
@@ -36,6 +40,18 @@ export interface Project {
   missing: boolean
   pinned: boolean
   hidden: boolean
+}
+
+/** Read-only git state of a project folder. */
+export interface GitInfo {
+  isRepo: boolean
+  /** null = detached HEAD or not a repo. */
+  branch: string | null
+  /** Changed + untracked paths. */
+  dirtyCount: number
+  ahead: number
+  behind: number
+  lastCommit: { hash: string; subject: string; time: number } | null
 }
 
 /** One resumable session in the hub's own index (the SDK keeps the transcript itself). */
@@ -133,6 +149,8 @@ export interface HubApi {
     removeManual(path: string): Promise<Project[]>
     setPinned(path: string, pinned: boolean): Promise<Project[]>
     setHidden(path: string, hidden: boolean): Promise<Project[]>
+    /** Read-only git branch / dirty state for a listed project. */
+    gitInfo(path: string): Promise<GitInfo>
     /** Fires when the folder watcher sees a change. Returns an unsubscribe function. */
     onChanged(cb: (projects: Project[]) => void): () => void
   }
@@ -154,6 +172,54 @@ export interface HubApi {
   persona: {
     /** One fresh line from Claude for `event`, or null (failure/timeout/not signed in): use the bank then. */
     freshLine(event: PersonaEvent): Promise<string | null>
+  }
+  voice: {
+    /** Start the voice engine early (hover the mic) so the first press is not slow. */
+    warm(): Promise<void>
+    /** Opens the microphone; rejects with a readable message when unavailable. */
+    startListening(): Promise<void>
+    /** Closes the microphone and resolves with what was heard ('' = nothing). */
+    stopListening(): Promise<string>
+    /** Speak `text` aloud (replaces anything being spoken); events follow on `onEvent`. */
+    speak(text: string): Promise<void>
+    stopSpeaking(): Promise<void>
+    onEvent(cb: (e: VoiceEvent) => void): () => void
+  }
+  notes: {
+    /** `null` path = global scratch list. Stored in the hub's userData only. */
+    get(path: string | null): Promise<NoteDoc>
+    set(path: string | null, doc: NoteDoc): Promise<void>
+  }
+  commands: {
+    /** Saved commands of a project (hub userData, never the repo). */
+    get(path: string): Promise<SavedCommand[]>
+    set(path: string, list: SavedCommand[]): Promise<void>
+  }
+  terminal: {
+    /** Start or re-attach: `commandId` null = the project's shell, else run that saved command. */
+    open(path: string, commandId: string | null, cols: number, rows: number): Promise<TermOpenResult>
+    /** Output so far of a run, or null if it never started. */
+    peek(id: string): Promise<TermOpenResult | null>
+    runs(): Promise<TermRun[]>
+    write(id: string, data: string): void
+    resize(id: string, cols: number, rows: number): void
+    kill(id: string): Promise<void>
+    onEvent(cb: (e: TermEvent) => void): () => void
+  }
+  quick: {
+    getHotkey(): Promise<HotkeyState>
+    /** Save + (re)register the global hotkey; resolves with whether the OS granted it. */
+    setHotkey(s: HotkeySettings): Promise<HotkeyState>
+    /** Quick window: send `text` to the project's session in the HUD, then close the window. */
+    submit(req: QuickPromptRequest): Promise<void>
+    /** HUD: open the quick-prompt window (same as the hotkey; works when the hotkey is off or taken). */
+    open(): void
+    /** Quick window: close without sending. */
+    hide(): void
+    /** Quick window: fires each time it is shown (reset + refocus). */
+    onShown(cb: () => void): () => void
+    /** HUD side: a prompt arrived from the quick window. */
+    onPrompt(cb: (req: QuickPromptRequest) => void): () => void
   }
   sessions: {
     open(req: OpenSessionRequest): Promise<OpenSessionResult>
@@ -184,7 +250,19 @@ export const IPC = {
   projectsRemoveManual: 'projects:remove-manual',
   projectsSetPinned: 'projects:set-pinned',
   projectsSetHidden: 'projects:set-hidden',
+  projectsGitInfo: 'projects:git-info',
   projectsChanged: 'projects:changed',
+  commandsGet: 'commands:get',
+  commandsSet: 'commands:set',
+  termOpen: 'term:open',
+  termPeek: 'term:peek',
+  termRuns: 'term:runs',
+  termWrite: 'term:write',
+  termResize: 'term:resize',
+  termKill: 'term:kill',
+  termEvent: 'term:event',
+  notesGet: 'notes:get',
+  notesSet: 'notes:set',
   personaFreshLine: 'persona:fresh-line',
   petPushInputs: 'pet:push-inputs',
   petInputs: 'pet:inputs',
@@ -194,6 +272,19 @@ export const IPC = {
   petDragMove: 'pet:drag-move',
   petDragEnd: 'pet:drag-end',
   petClick: 'pet:click',
+  voiceWarm: 'voice:warm',
+  voiceListenStart: 'voice:listen-start',
+  voiceListenStop: 'voice:listen-stop',
+  voiceSpeak: 'voice:speak',
+  voiceStopSpeak: 'voice:stop-speak',
+  voiceEvent: 'voice:event',
+  quickGetHotkey: 'quick:get-hotkey',
+  quickSetHotkey: 'quick:set-hotkey',
+  quickSubmit: 'quick:submit',
+  quickOpen: 'quick:open',
+  quickHide: 'quick:hide',
+  quickShown: 'quick:shown',
+  quickPrompt: 'quick:prompt',
   sessionOpen: 'session:open',
   sessionSend: 'session:send',
   sessionInterrupt: 'session:interrupt',

@@ -7,6 +7,9 @@ import { freshPersonaLine } from './claude/persona'
 import { oneShot } from './claude/ping'
 import { registerProjectIpc } from './projects/service'
 import { registerSessionIpc } from './claude/sessionIpc'
+import { createNotesStore } from './store/notes'
+import { registerVoiceIpc } from './voice/voiceIpc'
+import { registerTerminalIpc } from './terminal/terminalIpc'
 
 const win = (e: Electron.IpcMainEvent | IpcMainInvokeEvent): BrowserWindow | null =>
   BrowserWindow.fromWebContents(e.sender)
@@ -25,6 +28,12 @@ export function registerIpc(): void {
     if (!THEMES.includes(theme as ThemeId)) throw new Error('Unknown theme')
     settings().set('theme', theme as ThemeId)
   })
+
+  const notes = createNotesStore()
+  ipcMain.handle(IPC.notesGet, (_e, path: unknown) => notes.get(typeof path === 'string' ? path : null))
+  ipcMain.handle(IPC.notesSet, (_e, path: unknown, doc: unknown) =>
+    notes.set(typeof path === 'string' ? path : null, doc)
+  )
 
   ipcMain.handle(IPC.authGetState, () => getAuthState())
   ipcMain.handle(IPC.authChoose, (_e, choice: unknown) => chooseAuth(validateChoice(choice)))
@@ -56,6 +65,8 @@ export function registerIpc(): void {
 
   registerProjectIpc()
   registerSessionIpc()
+  registerVoiceIpc()
+  registerTerminalIpc()
 }
 
 function validateChoice(c: unknown): AuthChoice {
