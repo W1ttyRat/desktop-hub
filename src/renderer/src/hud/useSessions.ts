@@ -5,6 +5,8 @@ export interface TabInfo {
   tabId: string
   name: string
   path: string
+  /** Text prefilled in the composer when the tab opened (not sent). */
+  draft?: string
 }
 
 export interface Sessions {
@@ -13,9 +15,10 @@ export interface Sessions {
   /** null = the Home view. */
   active: string | null
   setActive: (id: string | null) => void
-  open: (project: { name: string; path: string }, resumeSessionId?: string) => Promise<void>
+  /** `draft` prefills the composer; the user edits and sends it. */
+  open: (project: { name: string; path: string }, resumeSessionId?: string, draft?: string) => Promise<void>
   /** Same as `open`, but resolves with the new tab id. */
-  openTab: (project: { name: string; path: string }, resumeSessionId?: string) => Promise<string>
+  openTab: (project: { name: string; path: string }, resumeSessionId?: string, draft?: string) => Promise<string>
   close: (tabId: string) => void
 }
 
@@ -33,16 +36,16 @@ export function useSessions(): Sessions {
     []
   )
 
-  const openTab = useCallback<Sessions['openTab']>(async (project, resumeSessionId) => {
+  const openTab = useCallback<Sessions['openTab']>(async (project, resumeSessionId, draft) => {
     const { tabId, history } = await window.hub.sessions.open({ path: project.path, resumeSessionId })
     setChats((c) => ({ ...c, [tabId]: withHistory(c[tabId] ?? emptyChat(), history) }))
-    setTabs((t) => [...t, { tabId, name: project.name, path: project.path }])
+    setTabs((t) => [...t, { tabId, name: project.name, path: project.path, draft }])
     setActive(tabId)
     return tabId
   }, [])
 
-  const open = useCallback<Sessions['open']>(async (project, resumeSessionId) => {
-    await openTab(project, resumeSessionId)
+  const open = useCallback<Sessions['open']>(async (project, resumeSessionId, draft) => {
+    await openTab(project, resumeSessionId, draft)
   }, [openTab])
 
   const close = useCallback((tabId: string) => {

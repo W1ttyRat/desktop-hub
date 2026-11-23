@@ -110,6 +110,7 @@ export function App(): React.JSX.Element {
                 tabId={t.tabId}
                 chat={sessions.chats[t.tabId] ?? emptyChat()}
                 visible={sessions.active === t.tabId}
+                initialDraft={t.draft}
               />
             ))}
             {sessions.active === null && page && (

@@ -41,6 +41,9 @@ const api: HubApi = {
     get: (path) => ipcRenderer.invoke(IPC.notesGet, path),
     set: (path, doc) => ipcRenderer.invoke(IPC.notesSet, path, doc)
   },
+  clipboard: {
+    writeText: (text) => ipcRenderer.invoke(IPC.clipboardWrite, text)
+  },
   commands: {
     get: (path) => ipcRenderer.invoke(IPC.commandsGet, path),
     set: (path, list) => ipcRenderer.invoke(IPC.commandsSet, path, list)

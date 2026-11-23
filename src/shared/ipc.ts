@@ -193,6 +193,10 @@ export interface HubApi {
     get(path: string | null): Promise<NoteDoc>
     set(path: string | null, doc: NoteDoc): Promise<void>
   }
+  clipboard: {
+    /** Write plain text to the system clipboard (main process; rejects over MAX_CLIP_CHARS). */
+    writeText(text: string): Promise<void>
+  }
   commands: {
     /** Saved commands of a project (hub userData, never the repo). */
     get(path: string): Promise<SavedCommand[]>
@@ -291,6 +295,7 @@ export const IPC = {
   termEvent: 'term:event',
   notesGet: 'notes:get',
   notesSet: 'notes:set',
+  clipboardWrite: 'clipboard:write',
   personaFreshLine: 'persona:fresh-line',
   petPushInputs: 'pet:push-inputs',
   petInputs: 'pet:inputs',

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { AuthState, PingResult, Project } from '@shared/ipc'
 import { ProjectGrid } from './ProjectGrid'
 import { NotesTodo } from './NotesTodo'
+import { ProjectPicker } from './ProjectPicker'
 import { HotkeySettings } from './HotkeySettings'
 import { NotifySettingsPanel } from './NotifySettingsPanel'
 import { PcNotifyPanel } from './PcNotifyPanel'
@@ -13,7 +14,7 @@ interface Props {
   auth: AuthState
   onResetAuth: () => void
   onOpenPage: (project: Project) => void
-  onOpenSession: (project: { name: string; path: string }, resumeSessionId?: string) => Promise<void>
+  onOpenSession: (project: { name: string; path: string }, resumeSessionId?: string, draft?: string) => Promise<void>
 }
 
 /** Home: an icon rail on the left and one focused subpage on the right (projects first, since that is where prompting starts). */
@@ -21,6 +22,9 @@ export function HudHome({ auth, onResetAuth, onOpenSession, onOpenPage }: Props)
   const [section, setSection] = useState<HomeSection>(loadHomeSection)
   const [ping, setPing] = useState<PingResult | null>(null)
   const [busy, setBusy] = useState(false)
+  /** Scratch item waiting for a project choice. */
+  const [scratchDraft, setScratchDraft] = useState<string | null>(null)
+  const [startError, setStartError] = useState<string | null>(null)
 
   const select = (s: HomeSection): void => {
     saveHomeSection(s)
@@ -42,7 +46,18 @@ export function HudHome({ auth, onResetAuth, onOpenSession, onOpenPage }: Props)
         {section === 'scratch' && (
           <section className="panel">
             <h1 className="panel-title">Scratch list</h1>
-            <NotesTodo path={null} />
+            <NotesTodo path={null} onStart={(d) => (setStartError(null), setScratchDraft(d))} />
+            {startError && <p className="error">{startError}</p>}
+            {scratchDraft !== null && (
+              <ProjectPicker
+                title="Start the session in which project?"
+                onClose={() => setScratchDraft(null)}
+                onPick={(p) => {
+                  setScratchDraft(null)
+                  onOpenSession(p, undefined, scratchDraft).catch((e: unknown) => setStartError(e instanceof Error ? e.message : String(e)))
+                }}
+              />
+            )}
           </section>
         )}
         {section === 'prompt' && (

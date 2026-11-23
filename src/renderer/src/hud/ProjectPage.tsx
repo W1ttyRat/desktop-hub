@@ -14,7 +14,7 @@ const SECTIONS: ReadonlyArray<readonly [Section, string]> = [
 interface Props {
   project: Project
   onBack: () => void
-  onOpenSession: (project: Project, resumeSessionId?: string) => Promise<void>
+  onOpenSession: (project: Project, resumeSessionId?: string, draft?: string) => Promise<void>
 }
 
 /** Per-project workspace: header, git/last-session dashboard, and sub-sections. */
@@ -41,9 +41,9 @@ export function ProjectPage({ project, onBack, onOpenSession }: Props): React.JS
     }
   }, [project.path])
 
-  const open = (resumeId?: string): void => {
+  const open = (resumeId?: string, draft?: string): void => {
     setError(null)
-    onOpenSession(project, resumeId).catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+    onOpenSession(project, resumeId, draft).catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
   }
   const last = past?.[0]
 
@@ -121,7 +121,7 @@ export function ProjectPage({ project, onBack, onOpenSession }: Props): React.JS
             ))}
           </ul>
         )}
-        {section === 'notes' && <NotesTodo path={project.path} />}
+        {section === 'notes' && <NotesTodo path={project.path} onStart={(d) => open(undefined, d)} />}
         {section === 'terminal' && <TerminalScripts path={project.path} />}
       </section>
     </div>

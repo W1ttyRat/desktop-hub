@@ -1,6 +1,7 @@
-import { BrowserWindow, ipcMain, type IpcMainInvokeEvent } from 'electron'
+import { BrowserWindow, clipboard, ipcMain, type IpcMainInvokeEvent } from 'electron'
 import { IPC, THEMES, type AuthChoice, type PingResult, type ThemeId } from '@shared/ipc'
 import { settings } from './store/settings'
+import { MAX_CLIP_CHARS } from '@shared/notesPrompt'
 import { PERSONA_EVENTS, type PersonaEvent } from '@shared/persona'
 import { apiKeyForDirectCall, chooseAuth, childEnvForCurrentAuth, getAuthState, resetAuth } from './claude/auth'
 import { freshPersonaLine } from './claude/persona'
@@ -35,6 +36,11 @@ export function registerIpc(): void {
   ipcMain.handle(IPC.notesSet, (_e, path: unknown, doc: unknown) =>
     notes.set(typeof path === 'string' ? path : null, doc)
   )
+
+  ipcMain.handle(IPC.clipboardWrite, (_e, text: unknown) => {
+    if (typeof text !== 'string' || text.length > MAX_CLIP_CHARS) throw new Error('Invalid clipboard text')
+    clipboard.writeText(text)
+  })
 
   ipcMain.handle(IPC.authGetState, () => getAuthState())
   ipcMain.handle(IPC.authChoose, (_e, choice: unknown) => chooseAuth(validateChoice(choice)))

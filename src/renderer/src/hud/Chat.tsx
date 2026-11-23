@@ -18,6 +18,8 @@ interface Props {
   tabId: string
   chat: ChatState
   visible: boolean
+  /** Prefilled composer text (from a note or todo); never sent automatically. */
+  initialDraft?: string
 }
 
 function ToolCall({ item }: { item: Extract<ChatItem, { kind: 'tool' }> }): React.JSX.Element {
@@ -33,12 +35,22 @@ function ToolCall({ item }: { item: Extract<ChatItem, { kind: 'tool' }> }): Reac
   )
 }
 
-export function Chat({ tabId, chat, visible }: Props): React.JSX.Element {
-  const [text, setText] = useState('')
+export function Chat({ tabId, chat, visible, initialDraft }: Props): React.JSX.Element {
+  const [text, setText] = useState(initialDraft ?? '')
+  const composer = useRef<HTMLTextAreaElement>(null)
   const [error, setError] = useState<string | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
   const busy = chat.status === 'running' || chat.status === 'starting'
   const dead = chat.status === 'closed' || chat.status === 'error'
+
+  // A prefilled draft gets focus with the caret at the end, ready to edit and send.
+  useEffect(() => {
+    const el = composer.current
+    if (!initialDraft || !el) return
+    el.focus()
+    el.setSelectionRange(el.value.length, el.value.length)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     if (visible) endRef.current?.scrollIntoView({ block: 'end' })
@@ -170,8 +182,9 @@ export function Chat({ tabId, chat, visible }: Props): React.JSX.Element {
           </ul>
         )}
         <textarea
+          ref={composer}
           className="composer"
-          rows={2}
+          rows={initialDraft && text === initialDraft ? Math.min(8, Math.max(2, text.split(/\r?\n/).length)) : 2}
           value={text}
           disabled={dead}
           placeholder="Message Claude…  (Enter to send, Shift+Enter for a new line)"

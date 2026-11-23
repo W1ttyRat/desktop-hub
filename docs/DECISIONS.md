@@ -184,3 +184,12 @@ Short entries, newest at the bottom. Format: date — decision — why.
 - Inspired by a faceted cyberpunk-anime look the user shared; only the style vocabulary is used. Face plate, ringed round eyes, zigzag mouth, full mane and pink/mint palette of the references were deliberately not used. Colours stay on theme tokens (no hardcoded pink).
 - Glitch pass (`glitch.ts` pure + tested, `glitchPaint.ts`): fires on poke, state/emotion change, idle every 6-14 s; offscreen buffers are created lazily and used only while active, so the always-on pet costs nothing extra at rest.
 - Pet hit ellipse widened (`petHit.ts`) for the larger crest. `curious` now has its own look (bigger right eye, raised brow, extra tilt).
+
+## Phase 19 - Notes and todos -> Claude session
+- `sessions.open(project, resumeId?, draft?)`: the draft is kept on the tab and used once as the composer's initial text (focused, caret at end). It is never sent automatically, so model and permission mode are the tab's normal defaults and the user can edit first.
+- Prompt/copy text is built in `src/shared/notesPrompt.ts` (pure, tested): one todo -> its text; several -> a `- [ ]` checklist; notes -> wrapped with a trailing blank line to type a request. Copy of todos is always the checklist.
+- Clipboard goes through main (`clipboard:write`, string only, max 200k chars): the sandboxed preload has no `clipboard` module.
+- Multi-select: clicking a todo's text toggles selection (the checkbox stays "done"); a bar with Start session / Copy / Clear appears when something is selected. Selection is in memory only.
+- Scratch list: `ProjectPicker.tsx` (same palette look, `filterPalette` and keys as Ctrl+K) asks for the project first.
+- Optional "mark todo done when the session finishes" not built: it needs a tab -> todo link across restarts; left for later.
+- Verified live in the dev app over CDP: scratch multi-select -> picker -> prefilled tab in the chosen project; project single todo and notes -> prefilled tab in that project; copy of a todo and of notes read back with `Get-Clipboard`. Test data restored afterwards.

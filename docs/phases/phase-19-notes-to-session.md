@@ -14,7 +14,7 @@ Picks up the "Ask Claude" action deferred in phase 12.
 `src/renderer/src/hud/` (notes/todo panels), `src/shared/ipc.ts`, `src/preload/`, `src/main/` (clipboard, session open)
 
 ## Done check
-- [ ] Note, single todo and selected todos each open a prefilled session in the right project
-- [ ] Copy puts the expected text on the clipboard
-- [ ] Scratch list asks for a project first
-- [ ] Vitest for the prompt/clipboard text builders; typecheck; live check in the dev app
+- [x] Note, single todo and selected todos each open a prefilled session in the right project
+- [x] Copy puts the expected text on the clipboard
+- [x] Scratch list asks for a project first
+- [x] Vitest for the prompt/clipboard text builders; typecheck; live check in the dev app (over CDP)
