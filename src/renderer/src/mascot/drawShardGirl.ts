@@ -1,5 +1,6 @@
 import type { MascotInputs } from '@shared/mascot'
 import type { HoloColors } from './HologramLayer'
+import { BONES, GROUND, HIP_X, SHOULDER, hipHeight, solveLegs, solveLimb, type Rig, type Vec } from '@shared/rig'
 
 /** Mouth openness for each viseme (0 = closed). */
 const MOUTH_OPEN = [0, 0.25, 0.6, 0.9, 0.45, 0.7, 0.35, 0.8]
@@ -130,9 +131,54 @@ function mouth(ctx: Ctx, cx: number, y: number, u: number, s: MascotInputs): voi
   ctx.stroke()
 }
 
+/** A tapered two-tone limb segment from `a` to `b` (half-widths `w0` at a, `w1` at b). */
+function segment(ctx: Ctx, a: Pt, b: Pt, w0: number, w1: number, fill: string, edge: number): void {
+  const dx = b[0] - a[0]
+  const dy = b[1] - a[1]
+  const len = Math.hypot(dx, dy) || 1
+  const nx = -dy / len
+  const ny = dx / len
+  const q: Pt[] = [[a[0] + nx * w0, a[1] + ny * w0], [b[0] + nx * w1, b[1] + ny * w1], [b[0] - nx * w1, b[1] - ny * w1], [a[0] - nx * w0, a[1] - ny * w0]]
+  poly(ctx, q, fill)
+  poly(ctx, [a, b, q[2], q[3]], SHADE)
+  path(ctx, q)
+  ctx.strokeStyle = INK
+  ctx.lineWidth = edge
+  ctx.stroke()
+}
+
+/** Leg: thigh + shin as shards, a knee pad and a boot. All joint positions are in px relative to the pelvis. */
+function drawLeg(ctx: Ctx, hip: Pt, knee: Pt, ankle: Pt, u: number, S: string, edge: number): void {
+  segment(ctx, hip, knee, u * 0.52, u * 0.4, INK_LIT, edge)
+  segment(ctx, knee, ankle, u * 0.4, u * 0.28, INK, edge)
+  const kr = u * 0.17
+  poly(ctx, [[knee[0], knee[1] - kr], [knee[0] + kr * 0.8, knee[1]], [knee[0], knee[1] + kr], [knee[0] - kr * 0.8, knee[1]]], S, edge * 0.7)
+  const [x, y] = ankle
+  const bt = BONES.boot * u
+  poly(ctx, [[x - u * 0.3, y - u * 0.12], [x + u * 0.3, y - u * 0.12], [x + u * 0.34, y + bt - u * 0.12], [x + u * 0.74, y + bt], [x - u * 0.36, y + bt]], INK, edge)
+  poly(ctx, [[x - u * 0.3, y - u * 0.12], [x + u * 0.3, y - u * 0.12], [x + u * 0.31, y + u * 0.06], [x - u * 0.31, y + u * 0.06]], S)
+  poly(ctx, [[x + u * 0.34, y + bt - u * 0.12], [x + u * 0.74, y + bt], [x - u * 0.36, y + bt]], SHADE)
+}
+
+/** Arm: sleeve + forearm with a cuff stripe and a pale diamond hand. Positions in px in the torso frame. */
+function drawArm(ctx: Ctx, sh: Pt, elbow: Pt, hand: Pt, u: number, S: string, edge: number): void {
+  segment(ctx, sh, elbow, u * 0.4, u * 0.32, INK_LIT, edge)
+  segment(ctx, elbow, hand, u * 0.32, u * 0.24, INK, edge)
+  const dx = hand[0] - elbow[0]
+  const dy = hand[1] - elbow[1]
+  const len = Math.hypot(dx, dy) || 1
+  const ux = dx / len
+  const uy = dy / len
+  const cuff: Pt = [hand[0] - ux * u * 0.12, hand[1] - uy * u * 0.12]
+  segment(ctx, [cuff[0] - ux * u * 0.12, cuff[1] - uy * u * 0.12], cuff, u * 0.26, u * 0.26, S, edge * 0.6)
+  const r = u * 0.26
+  poly(ctx, [[hand[0] + ux * r * 1.1, hand[1] + uy * r * 1.1], [hand[0] - uy * r * 0.8, hand[1] + ux * r * 0.8], [hand[0] - ux * r * 0.2, hand[1] - uy * r * 0.2], [hand[0] + uy * r * 0.8, hand[1] - ux * r * 0.8]], FACE, edge * 0.7)
+}
+
 /**
- * Original faceted netrunner girl: flat two-tone polygon shards, a swept blade crest, cat-eye liner,
- * cheek glyphs and an ear fin. Hair/iris/panel colours come from the active theme tokens. See docs/mascot-style.md.
+ * Original faceted netrunner girl, full body: flat two-tone polygon shards, a swept blade crest, cat-eye liner,
+ * cheek glyphs, an ear fin, long coat tails and boots. Limbs follow `rig` (phase 29); the canvas is `w` x `h` with
+ * the soles at `GROUND * h`. Hair/iris/panel colours come from the active theme tokens. See docs/mascot-style.md.
  */
 export function drawShardGirl(
   ctx: Ctx,
@@ -143,44 +189,83 @@ export function drawShardGirl(
   t: number,
   look: { x: number; y: number },
   blink: number,
-  pokeAge: number
+  pokeAge: number,
+  rig: Rig
 ): void {
   const sleeping = s.state === 'sleeping'
   const thinking = s.state === 'thinking'
   const curious = s.emotion === 'curious'
   const u = w * 0.15
-  const cx = w * 0.46 // crest sweeps right, so the figure sits a little left
+  const px = w * 0.46 // crest sweeps right, so the figure sits a little left
   const edge = Math.max(1, u * 0.035)
-  const bob = Math.sin(t * (sleeping ? 0.8 : 1.6)) * h * 0.008
+  const bob = Math.sin(t * (sleeping ? 0.8 : 1.6)) * u * 0.05
   const wobble = pokeAge < 0.6 ? Math.sin((pokeAge / 0.6) * Math.PI * 4) * (1 - pokeAge / 0.6) * 0.08 : 0
-  const tilt = look.x * 0.05 + wobble + (sleeping ? 0.12 : 0) + (s.emotion === 'worried' ? -0.04 : 0) + (curious ? 0.1 : 0)
+  const tilt = look.x * 0.05 + wobble + rig.head + (sleeping ? 0.12 : 0) + (s.emotion === 'worried' ? -0.04 : 0) + (curious ? 0.1 : 0)
   const sway = Math.sin(t * 1.3)
-  const fy = h * 0.46 + bob + (sleeping ? h * 0.025 : 0)
-  const sy = fy + u * 1.6
+  const hh = hipHeight(rig)
+  const hipY = h * GROUND - hh * u - rig.lift * u
+  const T = BONES.torso * u
+  // Frame of the torso: origin at the shoulder centre, so the bust code below keeps cx = 0, sy = 0.
+  const cx = 0
+  const sy = 0
+  const fy = -u * 1.6 + bob
   const blinkK = blink > 0 ? Math.abs(1 - blink * 2) : 1
   const P = c.primary
   const S = c.secondary
+  const legs = solveLegs(rig)
+  const toPx = (v: { x: number; y: number }): Pt => [v.x * u, v.y * u]
 
   ctx.save()
   ctx.lineJoin = 'miter'
 
-  // ---- bust ----
-  poly(ctx, [[cx - u * 2.5, h], [cx - u * 2.15, sy + u * 0.55], [cx - u * 1.3, sy], [cx - u * 0.35, sy - u * 0.12], [cx + u * 0.35, sy - u * 0.12], [cx + u * 1.3, sy], [cx + u * 2.15, sy + u * 0.55], [cx + u * 2.5, h]], INK)
-  poly(ctx, [[cx - u * 1.3, sy], [cx - u * 0.35, sy - u * 0.12], [cx - u * 0.6, h], [cx - u * 2.0, h]], INK_LIT)
+  // ---- legs + coat tails (pelvis frame, not leaned) ----
+  ctx.save()
+  ctx.translate(px, hipY)
+  drawLeg(ctx, [-HIP_X * u, 0], toPx(legs.L.knee), toPx(legs.L.ankle), u, S, edge)
+  drawLeg(ctx, [HIP_X * u, 0], toPx(legs.R.knee), toPx(legs.R.ankle), u, S, edge)
+  const tail = Math.min(2.1, hh - 0.35) * u
+  both((side) => {
+    const swing = (rig.coat * 0.35 + Math.sin(t * 1.9 + side) * 0.05) * u
+    const tip: Pt = [side * 1.12 * u + swing, tail]
+    shard(ctx, [side * 0.45 * u, -0.35 * u], [side * 1.05 * u, -0.3 * u], tip, INK, edge)
+    poly(ctx, [[side * 1.05 * u, -0.3 * u], [tip[0], tip[1]], [side * 1.05 * u - side * 0.1 * u + swing * 0.9, tail - 0.5 * u]], P)
+  })
+  ctx.restore()
+
+  // ---- torso frame: leans around the hip ----
+  ctx.save()
+  ctx.translate(px, hipY - T)
+  ctx.rotate(rig.lean)
+
+  // ---- torso ----
+  const W = T
+  poly(ctx, [[-1.3 * u, 0], [-0.35 * u, -0.12 * u], [0.35 * u, -0.12 * u], [1.3 * u, 0], [1.15 * u, 0.9 * u], [0.85 * u, W], [-0.85 * u, W], [-1.15 * u, 0.9 * u]], INK, edge)
+  poly(ctx, [[-1.3 * u, 0], [-0.35 * u, -0.12 * u], [-0.5 * u, W], [-0.85 * u, W], [-1.15 * u, 0.9 * u]], INK_LIT)
   // diagonal chest panel
-  poly(ctx, [[cx - u * 1.25, sy + u * 0.05], [cx - u * 0.75, sy - u * 0.02], [cx + u * 1.05, h], [cx + u * 0.35, h]], P, edge)
-  poly(ctx, [[cx - u * 0.75, sy - u * 0.02], [cx + u * 1.05, h], [cx + u * 0.7, h], [cx - u * 0.95, sy + u * 0.02]], SHADE)
-  poly(ctx, [[cx + u * 1.0, sy + u * 0.45], [cx + u * 1.6, sy + u * 0.6], [cx + u * 1.1, sy + u * 0.62]], S)
-  poly(ctx, [[cx + u * 1.15, sy + u * 0.8], [cx + u * 1.75, sy + u * 0.95], [cx + u * 1.25, sy + u * 0.97]], S)
-  // pauldrons (asymmetric)
-  shard(ctx, [cx - u * 2.1, sy + u * 0.5], [cx - u * 1.15, sy + u * 0.02], [cx - u * 2.35, sy - u * 0.5], P, edge)
-  shard(ctx, [cx + u * 1.2, sy + u * 0.05], [cx + u * 2.05, sy + u * 0.5], [cx + u * 2.15, sy - u * 0.15], P, edge)
+  poly(ctx, [[-1.1 * u, 0.05 * u], [-0.65 * u, -0.02 * u], [0.75 * u, W], [0.15 * u, W]], P, edge)
+  poly(ctx, [[-0.65 * u, -0.02 * u], [0.75 * u, W], [0.45 * u, W], [-0.85 * u, 0.02 * u]], SHADE)
+  poly(ctx, [[0.72 * u, 0.5 * u], [1.12 * u, 0.62 * u], [0.78 * u, 0.64 * u]], S)
+  poly(ctx, [[0.66 * u, 0.95 * u], [1.04 * u, 1.07 * u], [0.7 * u, 1.09 * u]], S)
+  // waist / hip shard line
+  poly(ctx, [[-0.9 * u, W - 0.3 * u], [0.9 * u, W - 0.36 * u], [0.85 * u, W + 0.02 * u], [-0.85 * u, W + 0.06 * u]], INK, edge)
+  poly(ctx, [[-0.9 * u, W - 0.3 * u], [-0.1 * u, W - 0.32 * u], [-0.2 * u, W - 0.1 * u], [-0.88 * u, W - 0.08 * u]], S)
   // neck + high collar
   poly(ctx, [[cx - u * 0.24, fy + u * 0.9], [cx + u * 0.24, fy + u * 0.9], [cx + u * 0.3, sy], [cx - u * 0.3, sy]], FACE_SHADE)
   both((side) => {
     poly(ctx, [[cx + side * u * 0.28, sy + u * 0.1], [cx + side * u * 0.85, sy + u * 0.05], [cx + side * u * 0.58, sy - u * 0.62]], INK, edge)
     poly(ctx, [[cx + side * u * 0.58, sy - u * 0.62], [cx + side * u * 0.66, sy - u * 0.4], [cx + side * u * 0.36, sy + u * 0.05], [cx + side * u * 0.3, sy + u * 0.05]], S)
   })
+
+  // ---- arms (shoulder joints just outside the torso) ----
+  both((side) => {
+    const sh: Vec = { x: side * SHOULDER.x, y: SHOULDER.y }
+    const l = side === -1 ? rig.armL : rig.armR
+    const { mid, end } = solveLimb(sh, l, BONES.armUp, BONES.armLo)
+    drawArm(ctx, toPx(sh), toPx(mid), toPx(end), u, S, edge)
+  })
+  // pauldrons (asymmetric)
+  shard(ctx, [-u * 2.1, u * 0.5], [-u * 1.15, u * 0.02], [-u * 2.35, -u * 0.5], P, edge)
+  shard(ctx, [u * 1.2, u * 0.05], [u * 2.05, u * 0.5], [u * 2.15, -u * 0.15], P, edge)
 
   // ---- head (tilts around the neck) ----
   ctx.save()
@@ -272,11 +357,11 @@ export function drawShardGirl(
   // ---- extras ----
   if (sleeping) {
     ctx.fillStyle = S
-    ctx.font = `700 ${Math.round(h * 0.07)}px monospace`
+    ctx.font = `700 ${Math.round(u * 0.5)}px monospace`
     for (let i = 0; i < 2; i++) {
       const k = (t * 0.4 + i * 0.5) % 1
       ctx.globalAlpha = 1 - k
-      ctx.fillText('z', cx + u * 1.2 + k * u * 0.8, fy - u * 0.6 - k * h * 0.12)
+      ctx.fillText('z', cx + u * 1.2 + k * u * 0.8, fy - u * 0.6 - k * u * 0.8)
     }
     ctx.globalAlpha = 1
   } else if (thinking) {
@@ -290,6 +375,7 @@ export function drawShardGirl(
     }
     ctx.globalAlpha = 1
   }
+  ctx.restore() // torso frame
   ctx.restore()
 }
 

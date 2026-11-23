@@ -270,3 +270,11 @@ Own snap grid instead of a library (react-grid-layout): 12 columns, 40 px rows, 
 - **29 Full-body Shard:** bust framing is dropped; a limb rig replaces whole-body pose transforms. The Rive Wisp stays a bust (known mismatch).
 - **30 Zap movement:** zap/glitch-teleport becomes the default travel style and supersedes phase 27's "non-teleporting" rule; the old smooth walk stays as a setting. Flash rate is capped (about 3/s) with a calm mode.
 - **31 Statistics:** hand-written SVG chart kit, aggregation in main over data already stored (usage, sessions, git log, tasks); a small capped event log only for what is not stored yet; no input logging.
+
+## Phase 29 - Full-body Shard (2026-11-23)
+- Rig is pure data in `src/shared/rig.ts` (angles from straight-down, forward kinematics, `RigSmoother`); the canvas only reads it. Hip height is solved from the legs so feet are anchored for every pose; `poseTransform` (phase 27) stays in `shared/pose.ts` but the canvas no longer uses it.
+- Canvas is tall: aspect `MASCOT_ASPECT` = 1.55 (h/w). `CanvasMascot` `size` is now the character HEIGHT; heights per place and size setting are in `MASCOT_HEIGHTS` (panel/roam/pet x small/medium/large, default medium).
+- Size setting lives in HUD localStorage (`mascot.scale`), applied to the controller as the `scale` input, which is mirrored to the pet with the other inputs (no new IPC). Selector is on the Mascot panel.
+- The pet window is a fixed square (`PET_WINDOW` = 360 = largest pet height); the character stands at its bottom centre, so window position/clamp/stroll code is unchanged. The window is click-through outside the silhouette (`petHit.ts` takes the character height).
+- Roam: `CHAR_SIZE` removed; feet (perch point) are at `GROUND` (98.5 %) of the character box. Roam hit button covers most of the tall box.
+- Rive Wisp is unchanged: still a square bust with its old sizes (260 HUD / 200 pet); it ignores the size setting and, in the pet window, sits top-left of the larger window against the full-body hit area. Use the canvas renderer (default) for the pet.

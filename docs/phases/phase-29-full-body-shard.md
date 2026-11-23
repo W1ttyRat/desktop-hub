@@ -24,7 +24,7 @@ phases 5, 9, 24, 27 and `docs/mascot-style.md`.)
 `src/main/windows/` (pet size), `docs/mascot-style.md`, `docs/ARCHITECTURE.md`
 
 ## Done check
-- [ ] Full body visible in the HUD panel, roaming layer and pet window; face still readable
-- [ ] All poses animate limbs; expressions and visemes still work
-- [ ] Perching/feet alignment correct on panel edges; pet hit-test matches the new silhouette
-- [ ] Size setting works; Vitest for rig interpolation + hit-test; typecheck; CPU not worse than phase 27
+- [x] Full body visible in the HUD panel, roaming layer and pet window; face still readable
+- [x] All poses animate limbs; expressions and visemes still work
+- [x] Perching/feet alignment correct on panel edges; pet hit-test matches the new silhouette
+- [x] Size setting works; Vitest for rig interpolation + hit-test; typecheck; CPU not worse than phase 27

@@ -1080,10 +1080,10 @@ input.search:focus {
 }
 .roam-hit {
   position: absolute;
-  left: 22%;
-  top: 25%;
-  width: 56%;
-  height: 70%;
+  left: 18%;
+  top: 4%;
+  width: 64%;
+  height: 94%;
   padding: 0;
   border: 0;
   background: transparent;

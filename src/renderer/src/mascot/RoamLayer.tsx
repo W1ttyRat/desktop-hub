@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { ASK_TIMEOUT, REMARK_CHANCE, reactTo, type AskAction, type AskQuestion } from '@shared/ask'
 import type { Pose } from '@shared/pose'
-import { CHAR_SIZE, Roamer, perchesFrom, type Perch, type Surface } from '@shared/roam'
+import { MASCOT_ASPECT, MASCOT_HEIGHTS, GROUND } from '@shared/rig'
+import { Roamer, perchesFrom, type Perch, type Surface } from '@shared/roam'
 import { mascotController } from './MascotController'
 import { mascotDirector } from './director'
 import { CanvasMascot } from './CanvasMascot'
@@ -42,6 +43,12 @@ export function RoamLayer({ onAction }: { onAction: (a: AskAction) => void }): R
   const [ask, setAsk] = useState<AskQuestion | null>(null)
   const [side, setSide] = useState<'l' | 'r'>('r')
   const [settled, setSettled] = useState(true)
+  const scale = useSyncExternalStore(mascotController.subscribe, () => mascotController.getInputs().scale)
+  const charH = MASCOT_HEIGHTS.roam[scale]
+  const charW = Math.round(charH / MASCOT_ASPECT)
+  // The layout effect below runs once; it reads the current size from here.
+  const dims = useRef({ w: charW, h: charH })
+  dims.current = { w: charW, h: charH }
   const line = useSyncExternalStore(personaSpeaker.subscribe, personaSpeaker.getLine)
   const askTimer = useRef<number | null>(null)
   const closeAsk = useRef<(accepted: boolean) => void>(() => undefined)
@@ -151,7 +158,7 @@ export function RoamLayer({ onAction }: { onAction: (a: AskAction) => void }): R
         state: s.state,
         busy: s.state === 'thinking' || s.state === 'worried' || s.state === 'talking'
       })
-      el.style.transform = `translate(${Math.round(roamer.x - CHAR_SIZE / 2)}px, ${Math.round(roamer.y - CHAR_SIZE)}px)`
+      el.style.transform = `translate(${Math.round(roamer.x - dims.current.w / 2)}px, ${Math.round(roamer.y - dims.current.h * GROUND)}px)`
       mascotController.dispatch({ type: 'pose', pose: roamer.pose, facing: roamer.facing })
       const st = !roamer.moving
       if (st !== lastSettled) {
@@ -187,8 +194,8 @@ export function RoamLayer({ onAction }: { onAction: (a: AskAction) => void }): R
 
   return (
     <div className="roam-layer" data-testid="roam-layer">
-      <div className="roam-char" ref={box} style={{ width: CHAR_SIZE, height: CHAR_SIZE }}>
-        <CanvasMascot size={CHAR_SIZE} fps={FPS} pet />
+      <div className="roam-char" ref={box} style={{ width: charW, height: charH }}>
+        <CanvasMascot size={charH} fps={FPS} pet />
         {settled && (
           <button
             type="button"

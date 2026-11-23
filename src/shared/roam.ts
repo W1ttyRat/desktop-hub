@@ -33,7 +33,6 @@ export interface Perch {
   y: number
 }
 
-export const CHAR_SIZE = 96
 const MIN_PERCH_W = 90
 const EDGE_MARGIN = 28
 /** Feet above this would put the head outside the window. */

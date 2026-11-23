@@ -9,6 +9,7 @@ export type MascotEmotion = (typeof MASCOT_EMOTIONS)[number]
 export const VISEME_COUNT = 8
 
 import type { Facing, Pose } from './pose'
+import type { MascotScale } from './rig'
 
 /** Independent switches for the four reaction groups of phase 6. */
 export interface MascotToggles {
@@ -52,6 +53,8 @@ export interface MascotInputs {
   /** Phase 27: body pose and facing (Rive ignores them). */
   pose: Pose
   facing: Facing
+  /** Phase 29: size setting (small / medium / large); the HUD owns it and mirrors it to the pet. */
+  scale: MascotScale
 }
 
 export type MascotAction =
@@ -63,6 +66,7 @@ export type MascotAction =
   | { type: 'poke' }
   | { type: 'viseme'; index: number }
   | { type: 'pose'; pose: Pose; facing?: Facing }
+  | { type: 'scale'; scale: MascotScale }
 
 export const initialMascot: MascotInputs = {
   state: 'idle',
@@ -74,7 +78,8 @@ export const initialMascot: MascotInputs = {
   poke: 0,
   visemeIndex: 0,
   pose: 'stand',
-  facing: 1
+  facing: 1,
+  scale: 'medium'
 }
 
 /** The emotion a state implies when it is set directly. */
@@ -119,6 +124,8 @@ export function reduceMascot(s: MascotInputs, a: MascotAction): MascotInputs {
     case 'pose':
       if (s.pose === a.pose && s.facing === (a.facing ?? s.facing)) return s
       return { ...s, pose: a.pose, facing: a.facing ?? s.facing }
+    case 'scale':
+      return s.scale === a.scale ? s : { ...s, scale: a.scale }
     case 'viseme':
       return { ...s, visemeIndex: Math.round(clamp(a.index, 0, VISEME_COUNT - 1)) }
   }

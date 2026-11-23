@@ -8,6 +8,8 @@ import { loadBreakMode, saveBreakMode, loadLevel, loadPersonaSettings, saveLevel
 import { SpeechBubble } from './SpeechBubble'
 import { CHATTINESS, type Chattiness } from '@shared/ask'
 import { askGate, saveChattiness } from './roamSettings'
+import { MASCOT_SCALES, type MascotScale } from '@shared/rig'
+import { applyScale } from './scaleSetting'
 
 const TOGGLES: [keyof MascotToggles, string][] = [
   ['activity', '6a Claude activity'],
@@ -114,6 +116,14 @@ export function MascotDebugPanel(): React.JSX.Element {
               >
                 {REACTION_LEVELS.map((l) => (
                   <option key={l}>{l}</option>
+                ))}
+              </select>
+            </label>
+            <label className="dim">
+              size{' '}
+              <select data-testid="mascot-size" value={m.scale} onChange={(e) => applyScale(e.target.value as MascotScale)}>
+                {MASCOT_SCALES.map((c) => (
+                  <option key={c}>{c}</option>
                 ))}
               </select>
             </label>

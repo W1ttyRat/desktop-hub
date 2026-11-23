@@ -7,8 +7,9 @@ import { MascotController } from './mascot/MascotController'
 import { isOverMascot } from './mascot/petHit'
 import { initialMascot, type MascotInputs } from '@shared/mascot'
 import type { Facing, Pose } from '@shared/pose'
+import { MASCOT_HEIGHTS, PET_WINDOW } from '@shared/rig'
 
-const SIZE = 200
+const SIZE = PET_WINDOW
 /** Same pixels as the pet window; its own controller, fed by the HUD over IPC. */
 const petController = new MascotController()
 /** Pixels the pointer must move after press before it counts as a drag, not a click. */
@@ -78,10 +79,10 @@ function Pet(): React.JSX.Element {
         if (press.dragging) window.hub.pet.dragMove()
         return
       }
-      setInteractive(isOverMascot(e.clientX, e.clientY, SIZE))
+      setInteractive(isOverMascot(e.clientX, e.clientY, SIZE, MASCOT_HEIGHTS.pet[lastIn.scale]))
     }
     const onDown = (e: MouseEvent): void => {
-      if (e.button === 0 && isOverMascot(e.clientX, e.clientY, SIZE)) press = { x: e.screenX, y: e.screenY, dragging: false }
+      if (e.button === 0 && isOverMascot(e.clientX, e.clientY, SIZE, MASCOT_HEIGHTS.pet[lastIn.scale])) press = { x: e.screenX, y: e.screenY, dragging: false }
     }
     const onUp = (e: MouseEvent): void => {
       const p = press
@@ -89,7 +90,7 @@ function Pet(): React.JSX.Element {
       if (!p) return
       if (p.dragging) window.hub.pet.dragEnd()
       else window.hub.pet.click()
-      setInteractive(isOverMascot(e.clientX, e.clientY, SIZE))
+      setInteractive(isOverMascot(e.clientX, e.clientY, SIZE, MASCOT_HEIGHTS.pet[lastIn.scale]))
     }
     window.addEventListener('mousemove', onMove)
     window.addEventListener('mousedown', onDown)
@@ -107,7 +108,7 @@ function Pet(): React.JSX.Element {
     }
   }, [])
 
-  return <Mascot controller={petController} size={SIZE} pet fps={30} />
+  return <Mascot controller={petController} place="pet" pet fps={30} />
 }
 
 createRoot(document.getElementById('root')!).render(

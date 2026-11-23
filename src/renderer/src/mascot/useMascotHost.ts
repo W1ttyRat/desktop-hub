@@ -4,6 +4,7 @@ import { isBreakMode, type BreakMode } from '@shared/breaks'
 import { REACTION_LEVELS, type ReactionLevel } from '@shared/reactions'
 import { mascotDirector } from './director'
 import { mascotController } from './MascotController'
+import { applyScale, loadScale } from './scaleSetting'
 import { defaultPersonaSettings, PersonaSpeaker, type PersonaSettings } from './speaker'
 
 const KEY = 'mascot.toggles'
@@ -128,6 +129,7 @@ export function useMascotHost(): void {
     // Phase 8: mirror the inputs to the desktop pet (main relays; it only shows while the HUD is away).
     const unsubCursor = window.hub.pet.onCursor((g) => (g ? mascotDirector.petCursor(g) : mascotDirector.petCursorGone()))
     const unsubClick = window.hub.pet.onClicked(() => mascotDirector.petClicked())
+    applyScale(loadScale(), false)
     const push = (): void => window.hub.pet.pushInputs(mascotController.getInputs())
     push()
     const unsubPet = mascotController.subscribe(push)

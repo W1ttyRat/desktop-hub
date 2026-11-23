@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { BrowserWindow, ipcMain, screen } from 'electron'
 import { IPC } from '@shared/ipc'
+import { PET_WINDOW } from '@shared/rig'
 import type { MascotInputs } from '@shared/mascot'
 import { settings } from '../store/settings'
 import { gazeFromCursor, quantizeGaze, sameGaze, type Gaze } from '@shared/gaze'
@@ -9,8 +10,8 @@ import { clampPetPosition, defaultPetPosition, strollTarget } from './petPositio
 /** Cursor poll period (ms): ~20 Hz, only while the pet is visible. */
 const GAZE_POLL_MS = 50
 
-/** Pet window edge in DIPs (square, transparent). */
-export const PET_SIZE = 200
+/** Pet window edge in DIPs (square, transparent). Fits the large character; smaller ones stand at its bottom centre. */
+export const PET_SIZE = PET_WINDOW
 
 export interface PetHandle {
   show(): void

@@ -1,15 +1,17 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { mascotController, MascotController, useFakeVisemes } from './MascotController'
 import { HologramLayer, type HoloColors } from './HologramLayer'
 import { usePointerInteractions } from './usePointerInteractions'
 import { drawShardGirl } from './drawShardGirl'
 import { Glitch } from './glitch'
 import { GlitchPainter } from './glitchPaint'
-import { poseTransform } from '@shared/pose'
+import { MASCOT_ASPECT, MASCOT_HEIGHTS, RigSmoother, rigFor, type MascotPlace } from '@shared/rig'
 
 interface Props {
   controller?: MascotController
+  /** Character height in px; defaults to the size setting for `place`. The width is height / MASCOT_ASPECT. */
   size?: number
+  place?: MascotPlace
   /** Desktop pet window: the window owns pointer handling, so the HUD's poke/drag handlers are off. */
   pet?: boolean
   /** Frame cap (0 = every display frame). Drawing also pauses while the window is hidden. */
@@ -22,17 +24,20 @@ function readColors(): HoloColors {
   return { primary: v('--primary', '#a56bff'), secondary: v('--secondary', '#4dffc3'), glow: v('--glow', '#a56bff88') }
 }
 
-export function CanvasMascot({ controller = mascotController, size = 260, pet = false, fps = 0 }: Props): React.JSX.Element {
+export function CanvasMascot({ controller = mascotController, size: sizeProp, place = 'panel', pet = false, fps = 0 }: Props): React.JSX.Element {
   const ref = useRef<HTMLCanvasElement>(null)
   useFakeVisemes(controller)
   const pointer = usePointerInteractions(ref)
+  const scale = useSyncExternalStore(controller.subscribe, () => controller.getInputs().scale)
+  const size = sizeProp ?? MASCOT_HEIGHTS[place][scale]
+  const width = Math.round(size / MASCOT_ASPECT)
 
   useEffect(() => {
     const canvas = ref.current
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx) return
     const dpr = window.devicePixelRatio || 1
-    canvas.width = size * dpr
+    canvas.width = width * dpr
     canvas.height = size * dpr
     ctx.scale(dpr, dpr)
 
@@ -46,6 +51,7 @@ export function CanvasMascot({ controller = mascotController, size = 260, pet = 
     let lastBlink = controller.getInputs().blink
     let pokeAt = -10
     let lastPoke = controller.getInputs().poke
+    const smoother = new RigSmoother()
     let last = performance.now()
     let frame = 0
     let raf = 0
@@ -81,40 +87,39 @@ export function CanvasMascot({ controller = mascotController, size = 260, pet = 
       look.x += (s.lookX - look.x) * k
       look.y += (s.lookY - look.y) * k
 
-      ctx.clearRect(0, 0, size, size)
+      ctx.clearRect(0, 0, width, size)
       const busy = s.state === 'thinking' ? 1.5 : s.isTalking ? 1 : s.state === 'sleeping' ? -0.4 : 0
       holo.update(dt, busy)
-      holo.drawBack(ctx, size, size, colors, t)
-      // Phase 27: body pose (walk bob, sit squash, ...) and facing, as a transform anchored at the feet.
+      holo.drawBack(ctx, width, size, colors, t)
+      // Phase 29: limbs follow the rig (eased toward the pose's keyframes); facing mirrors the whole figure.
+      const rig = smoother.update(rigFor(s.pose, t), dt)
       const drawPosed = (target: CanvasRenderingContext2D): void => {
-        const p = poseTransform(s.pose, t)
         target.save()
-        target.translate(size / 2, size)
-        target.rotate(p.rot * s.facing)
-        target.scale(p.sx * s.facing, p.sy)
-        target.translate(-size / 2, -size + p.dy * size)
-        drawShardGirl(target, size, size, s, colors, t, look, blinkT, t - pokeAt)
+        target.translate(width / 2, 0)
+        target.scale(s.facing, 1)
+        target.translate(-width / 2, 0)
+        drawShardGirl(target, width, size, s, colors, t, look, blinkT, t - pokeAt, rig)
         target.restore()
       }
       if (glitch.active) {
-        painter ??= new GlitchPainter(size, dpr)
+        painter ??= new GlitchPainter(width, size, dpr)
         drawPosed(painter.begin())
         painter.paint(ctx, glitch, colors)
       } else {
         drawPosed(ctx)
       }
-      holo.drawFront(ctx, size, size, colors, t)
+      holo.drawFront(ctx, width, size, colors, t)
       raf = requestAnimationFrame(loop)
     }
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
-  }, [controller, size, fps])
+  }, [controller, size, width, fps])
 
   return (
     <canvas
       ref={ref}
       className="mascot-canvas"
-      style={{ width: size, height: size }}
+      style={{ width, height: size }}
       {...(pet ? {} : pointer)}
     />
   )
