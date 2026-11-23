@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { MASCOT_ASPECT } from '@shared/rig'
 import { isOverMascot } from './petHit'
+
+// The silhouette tests cover the code-drawn figure; picture characters are tested in pictureLayout.test.ts.
+vi.mock('./characters', () => ({ getCharacter: () => 'classic', pictureOf: () => null }))
 
 // A 360 px square window with a 280 px tall character: it is 160 px wide, centred, standing on the bottom edge.
 const WIN = 360

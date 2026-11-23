@@ -106,10 +106,10 @@ function Pet(): React.JSX.Element {
         if (press.dragging) window.hub.pet.dragMove()
         return
       }
-      setInteractive(!zapping() && isOverMascot(e.clientX, e.clientY, SIZE, MASCOT_HEIGHTS.pet[lastIn.scale]))
+      setInteractive(!zapping() && isOverMascot(e.clientX, e.clientY, SIZE, MASCOT_HEIGHTS.pet[lastIn.scale], petController.getInputs().facing))
     }
     const onDown = (e: MouseEvent): void => {
-      if (e.button === 0 && !zapping() && isOverMascot(e.clientX, e.clientY, SIZE, MASCOT_HEIGHTS.pet[lastIn.scale])) press = { x: e.screenX, y: e.screenY, dragging: false }
+      if (e.button === 0 && !zapping() && isOverMascot(e.clientX, e.clientY, SIZE, MASCOT_HEIGHTS.pet[lastIn.scale], petController.getInputs().facing)) press = { x: e.screenX, y: e.screenY, dragging: false }
     }
     const onUp = (e: MouseEvent): void => {
       const p = press
@@ -117,7 +117,7 @@ function Pet(): React.JSX.Element {
       if (!p) return
       if (p.dragging) window.hub.pet.dragEnd()
       else window.hub.pet.click()
-      setInteractive(!zapping() && isOverMascot(e.clientX, e.clientY, SIZE, MASCOT_HEIGHTS.pet[lastIn.scale]))
+      setInteractive(!zapping() && isOverMascot(e.clientX, e.clientY, SIZE, MASCOT_HEIGHTS.pet[lastIn.scale], petController.getInputs().facing))
     }
     window.addEventListener('mousemove', onMove)
     window.addEventListener('mousedown', onDown)

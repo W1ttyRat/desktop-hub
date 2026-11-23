@@ -1,7 +1,8 @@
 # Status
 Mascot restyled as "Shard", a faceted netrunner girl with a glitch effect (see DECISIONS, post phase 18; brief in docs/mascot-style.md).
 
-**Next up:** nothing planned. Phases 0-32 done (see docs/phases for later ideas). Start each in a new session.
+Mascot now shows AI-drawn characters (Shard default, Volt, Nyx; picker on the Mascot page) as a stopgap; see DECISIONS.
+**Next up:** phase 33 (sprite Shard: engine + baked Smooth/Pixel art), then 34 (perch, dangle/toss, nap, beam, dance), then 35 (optional AI art pass). Phases 0-32 done. Start each in a new session.
 Open from phase 32 (1): not run live. By hand: pet at small/medium/large and the roam layer look slim, hit area follows the figure, zap lands right.
 Open from phase 31 (1): verified live in an isolated dev instance (Statistics page, 3 themes, keyboard tooltips, dashboard + project panels). By hand: layout editor (drag/resize/hide) on the new panels, empty state on a fresh profile, a live session recording events (busiest hours, run time, tasks), mascot remark on a record day.
 Open from phase 30 (1): not run live. By hand: watch it zap between panels (wind-up, gap, reveal), movement smooth/zap and calm in the Mascot panel, no click blocking at old/new spot, minimize (pet materializes) and restore, pet stroll zaps; CPU in Task Manager idle and roaming.
@@ -134,3 +135,12 @@ Decided (phase 4): mode (a) isolates `CLAUDE_CONFIG_DIR` in the public build onl
 
 ## Phase 32 — Slim Shard
 - [x] `SHARD_DIMS` + rescaled bones, tapered curved torso, slim limbs/boots/pauldrons, larger head via `headScale`, curved face/limbs, outline weights + light rule/rim, `shardSilhouette()` hit-test (Vitest, typecheck, 425 tests green, build). Pose sheet checked in 3 themes; not run live in Electron
+
+## Phase 33 — Sprite Shard (engine + baked art)
+- [ ] clip manifest, redrawn Shard, bake script (Smooth + Pixel), sprite player with blink/mouth overlays, theme recolor, pixel hit-test, art-style setting, Rive + old drawer removed
+
+## Phase 34 — Perch, dangle, nap, beam, dance
+- [ ] window tracker, perch planner + clips, drag dangle + toss, lie down + nap, beam in/out, dance to music, settings
+
+## Phase 35 — AI art pass (optional)
+- [ ] free generator check (Gemini first), character sheet, per-clip prompts, pack script, Illustrated style with Smooth fallback

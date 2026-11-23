@@ -3,6 +3,8 @@ import { mascotController, MascotController, useFakeVisemes } from './MascotCont
 import { HologramLayer, type HoloColors } from './HologramLayer'
 import { usePointerInteractions } from './usePointerInteractions'
 import { drawShardGirl } from './drawShardGirl'
+import { drawPicture } from './drawPicture'
+import { getCharacter, pictureOf } from './characters'
 import { Glitch } from './glitch'
 import { GlitchPainter } from './glitchPaint'
 import { GROUND, MASCOT_ASPECT, MASCOT_HEIGHTS, RigSmoother, rigFor, type MascotPlace } from '@shared/rig'
@@ -110,7 +112,11 @@ export function CanvasMascot({ controller = mascotController, size: sizeProp, pl
         target.translate(width / 2, 0)
         target.scale(s.facing, 1)
         target.translate(-width / 2, 0)
-        drawShardGirl(target, width, size, s, colors, t, look, blinkT, t - pokeAt, rig)
+        // AI-drawn characters are pictures; 'classic' is the code-drawn Shard. Nothing is drawn while a picture loads.
+        const character = getCharacter()
+        const pic = pictureOf(character)
+        if (pic) drawPicture(target, pic, width, size, s, t, look, t - pokeAt, rig)
+        else if (character === 'classic') drawShardGirl(target, width, size, s, colors, t, look, blinkT, t - pokeAt, rig)
         target.restore()
       }
       if (zv && look2) {

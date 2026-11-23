@@ -2,6 +2,8 @@
 
 Original holographic mascot "Shard": a faceted netrunner girl built from flat two-tone polygon shards (`drawShardGirl.ts`, style brief in `docs/mascot-style.md`; the Rive file still holds the older "Wisp" art). Code-drawn; no assets.
 
+**AI characters (default since 2026-11-23):** `characters.ts` picks Shard / Volt / Nyx (Gemini-drawn stills in `art/`, cut by `scripts/cut-ai-mascots.py`) or `classic` (the code-drawn Shard). `drawPicture.ts` animates a still with transforms; `pictureLayout.ts` (tested) places it and hit-tests its alpha. Sprite strips replace this in phase 33.
+
 - `src/shared/mascot.ts` — input types (Rive-compatible: state, emotion, isTalking, lookX/lookY, blink/poke counters,
   visemeIndex) and the pure `reduceMascot` reducer (tested).
 - `MascotController.ts` — holds inputs, `dispatch(action)`, `subscribe`; `useMascotInputs` hook. Later phases feed it

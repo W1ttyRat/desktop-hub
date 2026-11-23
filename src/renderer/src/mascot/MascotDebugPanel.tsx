@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { Feat } from '../hud/Feat'
 import { MASCOT_EMOTIONS, MASCOT_STATES, type MascotToggles } from '@shared/mascot'
 import { mascotDirector } from './director'
@@ -10,6 +10,8 @@ import { CHATTINESS, type Chattiness } from '@shared/ask'
 import { askGate, saveChattiness } from './roamSettings'
 import { MASCOT_SCALES, type MascotScale } from '@shared/rig'
 import { applyScale } from './scaleSetting'
+import { getCharacter, setCharacter, subscribeCharacter } from './characters'
+import { CHARACTER_LABELS, MASCOT_CHARACTERS, type MascotCharacter } from './pictureLayout'
 import { MOVE_STYLES, type MoveStyle } from '@shared/zap'
 import { moveSettings, saveCalm, saveMoveStyle } from './roamSettings'
 
@@ -33,6 +35,7 @@ export function MascotDebugPanel(): React.JSX.Element {
   const d = mascotController.dispatch
   const [persona, setPersona] = useState(() => ({ ...personaSpeaker.settings, ...loadPersonaSettings() }))
   const [renderer, setRenderer] = useState<MascotRenderer>(loadMascotRenderer)
+  const character = useSyncExternalStore(subscribeCharacter, getCharacter)
   const [level, setLevel] = useState<ReactionLevel>(loadLevel)
   const [breakMode, setBreakMode] = useState<BreakMode>(loadBreakMode)
   const [snoozed, setSnoozed] = useState(() => mascotDirector.breaksSnoozed)
@@ -119,6 +122,16 @@ export function MascotDebugPanel(): React.JSX.Element {
               >
                 {REACTION_LEVELS.map((l) => (
                   <option key={l}>{l}</option>
+                ))}
+              </select>
+            </label>
+            <label className="dim">
+              character{' '}
+              <select data-testid="mascot-character" value={character} onChange={(e) => setCharacter(e.target.value as MascotCharacter)}>
+                {MASCOT_CHARACTERS.map((c) => (
+                  <option key={c} value={c}>
+                    {CHARACTER_LABELS[c]}
+                  </option>
                 ))}
               </select>
             </label>
