@@ -1,6 +1,7 @@
 # Status
 
-**Next up:** Phase 17 — Scheduled routines (later), in a new session.
+**Next up:** nothing planned (phases 0-17 done); pick the next goal with the user.
+Open from phase 17 (1): run the morning briefing in the live Electron app once (Home → Routines → Run now) and see the toast/mascot greeting; only unit + real-git tests so far.
 Open from phase 16 (1): a real new Outlook mail making the mascot react (pipeline verified live with a synthetic toast from another app id; Outlook is matched by app id `Microsoft.OutlookForWindows…`, which was seen in the action center).
 Open from phase 15 (2): a real toast click by hand (toasts were shown and logged live; the click → focus path is code-only); the tray badge dot by eye (painter is unit-tested, tooltip/menu not seen).
 Open from phase 14 (1): press the global hotkey (Ctrl+Alt+H, configurable on Home) by hand with another app focused; registration and the whole send flow were verified over CDP.
@@ -74,5 +75,5 @@ Decided (phase 4): mode (a) isolates `CLAUDE_CONFIG_DIR` in the public build onl
 ## Phase 16 — PC notifications
 - [x] Windows `UserNotificationListener` via one PowerShell child (polled every 3 s, app id + toast id only), per-source switches (master off by default, Outlook, Other apps) on Home, mascot reacts through `onSystem({type:'notification'})` (Vitest for classifier/detector/parser, typecheck; verified live in the dev app over CDP with a synthetic toast)
 
-## Phase 17 — Scheduled routines (later)
-- [ ] scheduled routines
+## Phase 17 — Scheduled routines
+- [x] morning git briefing: daily time + weekdays-only, catch-up on launch, Run now, last result on Home, toast, mascot greeting (Vitest incl. real-git scan, typecheck; NOT run live in Electron yet)

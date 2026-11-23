@@ -114,6 +114,12 @@ export async function listKnownProjectPaths(): Promise<string[]> {
   return current.map((p) => p.path)
 }
 
+/** Visible (not hidden, not missing) projects, for background routines. */
+export async function listVisibleProjects(): Promise<Project[]> {
+  if (current.length === 0) await rescan()
+  return current.filter((p) => !p.hidden && !p.missing)
+}
+
 export async function stopProjectWatcher(): Promise<void> {
   await watcher?.close()
   watcher = null

@@ -247,6 +247,9 @@ export class MascotDirector {
       this.c.dispatch({ type: 'poke' })
       this.systemHold = { state: 'thinking', until: t + T.notifyHold }
       this.speak?.('notification')
+    } else if (e.type === 'briefing') {
+      this.systemHold = { state: 'happy', until: t + T.greetHold }
+      this.speak?.('morning')
     } else if (e.value) {
       this.systemHold = { state: 'happy', until: t + T.greetHold }
       this.speak?.('online')

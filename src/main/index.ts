@@ -4,6 +4,7 @@ import { createHudWindow } from './windows/hud'
 import { createPet, type PetHandle } from './windows/pet'
 import { createTray, type TrayHandle } from './tray'
 import { startTaskAlerts } from './tasks/tasksIpc'
+import { shutdownRoutines, startRoutines } from './routines/routinesIpc'
 import { shutdownPcNotify, startPcNotify } from './pcnotify/pcnotifyIpc'
 import { registerIpc } from './ipc'
 import { createQuick, type QuickHandle } from './quick/quickWindow'
@@ -63,6 +64,13 @@ async function main(): Promise<void> {
   // Phase 16: mascot reacts to new PC notifications (opt-in; listener runs only while switched on).
   startPcNotify()
 
+  // Phase 17: scheduled routines (morning git briefing); toasts follow the same focus rule as phase 15.
+  startRoutines({
+    hudFocused: () => !!hud && hud.isVisible() && !hud.isMinimized() && hud.isFocused(),
+    showHud,
+    log: (l) => console.log(l)
+  })
+
   // Pet mode: the mascot sits on the desktop while the HUD is minimized or hidden to the tray.
   pet = createPet(() => hud, showHud)
   hud.on('minimize', () => pet?.show())
@@ -113,6 +121,7 @@ if (!spikeArg && !app.requestSingleInstanceLock()) {
     closeAllSessions()
     shutdownVoice()
     shutdownPcNotify()
+    shutdownRoutines()
     shutdownTerminals()
     hotkey?.dispose()
     quitting = true

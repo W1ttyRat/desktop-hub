@@ -1,6 +1,7 @@
 import Store from 'electron-store'
 import { DEFAULT_HOTKEY, type HotkeySettings } from '@shared/hotkey'
 import { DEFAULT_PCNOTIFY, type PcNotifySettings } from '@shared/pcnotify'
+import { DEFAULT_ROUTINES, type Briefing, type RoutineSettings } from '@shared/routines'
 import { DEFAULT_NOTIFY, type NotifySettings } from '@shared/tasks'
 import { THEMES, type AuthMode, type ThemeId } from '@shared/ipc'
 
@@ -18,6 +19,10 @@ export interface Settings {
   notify: NotifySettings
   /** PC-notification reactions (phase 16); always read through `sanitizePcNotify`. */
   pcNotify: PcNotifySettings
+  /** Scheduled routines (phase 17); always read through `sanitizeRoutines`. */
+  routines: RoutineSettings
+  /** The last morning briefing (git subjects only), shown on Home. */
+  routinesLast: Briefing | null
 }
 
 let store: Store<Settings> | null = null
@@ -34,7 +39,9 @@ export function settings(): Store<Settings> {
         petPosition: null,
         hotkey: DEFAULT_HOTKEY,
         notify: DEFAULT_NOTIFY,
-        pcNotify: DEFAULT_PCNOTIFY
+        pcNotify: DEFAULT_PCNOTIFY,
+        routines: DEFAULT_ROUTINES,
+        routinesLast: null
       },
       schema: {
         theme: { type: 'string', enum: [...THEMES] },
@@ -52,7 +59,9 @@ export function settings(): Store<Settings> {
           required: ['enabled', 'accelerator']
         },
         notify: { type: 'object' },
-        pcNotify: { type: 'object' }
+        pcNotify: { type: 'object' },
+        routines: { type: 'object' },
+        routinesLast: { type: ['object', 'null'] }
       }
     })
   }

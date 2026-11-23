@@ -5,6 +5,7 @@ import type { VoiceEvent } from '@shared/voice'
 import type { TermEvent } from '@shared/terminal'
 import type { QuickPromptRequest } from '@shared/hotkey'
 import type { Task } from '@shared/tasks'
+import type { Briefing, RoutinesState } from '@shared/routines'
 import type { PcNotifySource, PcNotifyState } from '@shared/pcnotify'
 
 const api: HubApi = {
@@ -134,6 +135,21 @@ const api: HubApi = {
       const listener = (_e: Electron.IpcRendererEvent, s: PcNotifyState): void => cb(s)
       ipcRenderer.on(IPC.pcNotifyState, listener)
       return () => ipcRenderer.removeListener(IPC.pcNotifyState, listener)
+    }
+  },
+  routines: {
+    get: () => ipcRenderer.invoke(IPC.routinesGet),
+    set: (s) => ipcRenderer.invoke(IPC.routinesSet, s),
+    runNow: () => ipcRenderer.invoke(IPC.routinesRun),
+    onState: (cb) => {
+      const listener = (_e: Electron.IpcRendererEvent, s: RoutinesState): void => cb(s)
+      ipcRenderer.on(IPC.routinesState, listener)
+      return () => ipcRenderer.removeListener(IPC.routinesState, listener)
+    },
+    onBriefing: (cb) => {
+      const listener = (_e: Electron.IpcRendererEvent, b: Briefing): void => cb(b)
+      ipcRenderer.on(IPC.routinesBriefing, listener)
+      return () => ipcRenderer.removeListener(IPC.routinesBriefing, listener)
     }
   },
   sessions: {

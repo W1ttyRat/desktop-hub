@@ -153,6 +153,13 @@ describe('6d system events', () => {
     expect(c.getInputs().state).toBe('happy')
   })
 
+  it('greets happily when a briefing arrives', () => {
+    d.onSystem({ type: 'briefing' })
+    expect(c.getInputs().state).toBe('happy')
+    advance(T.greetHold + 10)
+    expect(c.getInputs().state).not.toBe('happy')
+  })
+
   it('reacts to a notification, and is sad offline until back online', () => {
     d.onSystem({ type: 'notification' })
     expect(c.getInputs()).toMatchObject({ state: 'thinking', poke: 1 })

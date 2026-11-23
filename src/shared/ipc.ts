@@ -5,6 +5,7 @@ import type { PersonaEvent } from './persona'
 import type { VoiceEvent } from './voice'
 import type { HotkeySettings, HotkeyState, QuickPromptRequest } from './hotkey'
 import type { NotifySettings, Task } from './tasks'
+import type { Briefing, RoutineSettings, RoutinesState } from './routines'
 import type { PcNotifySettings, PcNotifySource, PcNotifyState } from './pcnotify'
 import type { SavedCommand, TermEvent, TermOpenResult, TermRun } from './terminal'
 
@@ -239,6 +240,15 @@ export interface HubApi {
     onEvent(cb: (e: { source: PcNotifySource }) => void): () => void
     onState(cb: (s: PcNotifyState) => void): () => void
   }
+  routines: {
+    get(): Promise<RoutinesState>
+    set(s: RoutineSettings): Promise<RoutinesState>
+    /** Run the morning briefing now (counts as a run). */
+    runNow(): Promise<RoutinesState>
+    onState(cb: (s: RoutinesState) => void): () => void
+    /** A briefing just finished (scheduled or manual); the mascot greets. */
+    onBriefing(cb: (b: Briefing) => void): () => void
+  }
   sessions: {
     open(req: OpenSessionRequest): Promise<OpenSessionResult>
     send(tabId: string, text: string): Promise<void>
@@ -307,6 +317,11 @@ export const IPC = {
   pcNotifySet: 'pcnotify:set',
   pcNotifyEvent: 'pcnotify:event',
   pcNotifyState: 'pcnotify:state',
+  routinesGet: 'routines:get',
+  routinesSet: 'routines:set',
+  routinesRun: 'routines:run',
+  routinesState: 'routines:state',
+  routinesBriefing: 'routines:briefing',
   tasksList: 'tasks:list',
   tasksChanged: 'tasks:changed',
   tasksFocus: 'tasks:focus',

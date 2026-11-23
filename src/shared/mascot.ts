@@ -23,7 +23,7 @@ export interface MascotToggles {
 export const defaultToggles: MascotToggles = { activity: true, interactions: true, idle: true, system: true }
 
 /** Things the OS or app can tell the mascot about (6d). */
-export type MascotSystemEvent = { type: 'notification' } | { type: 'online'; value: boolean }
+export type MascotSystemEvent = { type: 'notification' } | { type: 'briefing' } | { type: 'online'; value: boolean }
 
 export interface MascotInputs {
   state: MascotState

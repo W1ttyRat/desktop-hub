@@ -168,3 +168,9 @@ Short entries, newest at the bottom. Format: date — decision — why.
 - Switches (`settings.pcNotify`, sanitized): master (default off, since it polls and needs Windows permission), Outlook (default on), Other apps (default off). The child runs only while the master switch is on; killed on switch-off and before-quit.
 - Reaction reuses `director.onSystem({type:'notification'})` (so the mascot's "system events" toggle also applies); `director.ts` needed no change.
 - Not verified: a real Outlook mail (synthetic toast from the PowerShell app id was seen as `other`).
+
+## Phase 17 - Scheduled routines
+- Scope chosen (phase file left it open): ONE built-in routine, the morning briefing = new commits per project (all branches) since the last briefing plus uncommitted-file counts. Deliberately no Claude call: free, offline, deterministic, nothing to authorize. A generic routine/prompt scheduler is left for later.
+- Runs in main (`routines/routinesIpc.ts`): checked every 60 s and 5 s after launch. Due = enabled, today's slot passed, `lastRun` before the slot, weekday if weekdays-only. So a PC that was off at 08:00 catches up on next launch; a manual run before the slot does not suppress it. A run always stamps `lastRun` (even on failure) so it cannot loop; overlapping runs are ignored.
+- Window = since `lastRun`, max 7 days, 24 h when never run. git is asked with an ISO `--since` (a bare unix number was misparsed by git). Projects: visible, not missing; scanned 4 at a time; only subjects (max 5/project) and counts are stored in `settings.json` (`routinesLast`).
+- `lastRun` is owned by main; the renderer cannot set it. Toast follows the phase-15 rule (only when the HUD is not focused), click shows the HUD. Mascot: new `MascotSystemEvent` `briefing` -> happy + persona `morning` line, under the existing "system events" toggle.
