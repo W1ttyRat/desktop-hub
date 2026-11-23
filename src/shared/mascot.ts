@@ -24,9 +24,11 @@ export interface MascotToggles {
   petClick: boolean
   /** Phase 24: wake-up when the user returns after a long rest. */
   petWake: boolean
+  /** Phase 26: the praise button / palette entry makes the mascot react. */
+  praise: boolean
 }
 
-export const defaultToggles: MascotToggles = { activity: true, interactions: true, idle: true, system: true, petHover: true, petClick: true, petWake: true }
+export const defaultToggles: MascotToggles = { activity: true, interactions: true, idle: true, system: true, petHover: true, petClick: true, petWake: true, praise: true }
 
 /** Things the OS or app can tell the mascot about (6d). */
 export type MascotSystemEvent = { type: 'notification' } | { type: 'briefing' } | { type: 'online'; value: boolean }

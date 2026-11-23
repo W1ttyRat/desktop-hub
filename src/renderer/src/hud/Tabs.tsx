@@ -1,6 +1,7 @@
 import type { ChatState } from './chatState'
 import type { Sessions } from './useSessions'
 import { useTabTask } from './tasksStore'
+import type { BrowserTabs } from './useBrowserTabs'
 import { afterHalf, allowDrop, altArrow, dragEnd, dragStart, dragging, refocus } from './dnd'
 
 const DOT: Record<string, string> = { running: 'run', starting: 'run', error: 'err', closed: 'err', idle: '' }
@@ -14,7 +15,7 @@ function TabDot({ tabId, status }: { tabId: string; status: string }): React.JSX
 }
 
 /** Session tabs. Reorder by dragging or with Alt+Left/Right on a focused tab. */
-export function Tabs({ s, onHome }: { s: Sessions; onHome: () => void }): React.JSX.Element {
+export function Tabs({ s, b, onHome }: { s: Sessions; b: BrowserTabs; onHome: () => void }): React.JSX.Element {
   const onDrop = (e: React.DragEvent, index: number): void => {
     const id = dragging('tab')
     if (!id) return
@@ -27,8 +28,9 @@ export function Tabs({ s, onHome }: { s: Sessions; onHome: () => void }): React.
 
   return (
     <nav className="tabs" aria-label="Sessions">
-      <button className={`tab${s.active === null ? ' active' : ''}`} onClick={() => {
+      <button className={`tab${s.active === null && b.active === null ? ' active' : ''}`} onClick={() => {
           s.setActive(null)
+          b.setActive(null)
           onHome()
         }}>
         Home
@@ -68,6 +70,25 @@ export function Tabs({ s, onHome }: { s: Sessions; onHome: () => void }): React.
           </div>
         )
       })}
+      {b.tabs.map((t) => (
+        <div key={t.id} className={`tab${b.active === t.id ? ' active' : ''}`} data-testid="browser-tab-btn" title={t.title}>
+          <button
+            className="tab-main"
+            onClick={() => {
+              s.setActive(null)
+              b.setActive(t.id)
+            }}
+          >
+            <span className="tab-kind" aria-hidden>
+              ◎
+            </span>
+            {t.title.length > 24 ? `${t.title.slice(0, 23)}…` : t.title}
+          </button>
+          <button className="tab-x" aria-label={`Close ${t.title}`} onClick={() => b.close(t.id)}>
+            ✕
+          </button>
+        </div>
+      ))}
     </nav>
   )
 }

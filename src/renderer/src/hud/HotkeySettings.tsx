@@ -1,3 +1,4 @@
+import { Feat } from './Feat'
 import { useEffect, useState } from 'react'
 import { acceleratorFromEvent, type HotkeyState } from '@shared/hotkey'
 
@@ -19,7 +20,7 @@ export function HotkeySettings(): React.JSX.Element {
     <div data-testid="hotkey-settings">
       <label className="row check">
         <input type="checkbox" checked={state.enabled} onChange={(e) => apply({ enabled: e.target.checked, accelerator: state.accelerator })} />
-        Global hotkey opens the quick prompt from any app
+        <Feat id="quick-prompt">Global hotkey opens the quick prompt from any app</Feat>
       </label>
       <div className="row">
         <button

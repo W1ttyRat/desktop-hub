@@ -5,7 +5,9 @@ import * as pty from 'node-pty'
 import { IPC } from '@shared/ipc'
 import {
   appendReplay,
+  SCRIPT_BOOTSTRAP,
   sanitizeCommands,
+  scanDone,
   termId,
   type SavedCommand,
   type TermEvent,
@@ -23,6 +25,10 @@ interface Entry {
   replay: string
   /** Killed from the HUD on purpose: not a failure. */
   stopped?: boolean
+  /** The shell process is still alive (a finished saved command leaves its shell open for typing). */
+  alive: boolean
+  /** Held-back partial done-marker between pty chunks. */
+  carry: string
 }
 
 const entries = new Map<string, Entry>()
@@ -57,22 +63,48 @@ function childEnv(): Record<string, string> {
 function spawnEntry(path: string, cmd: SavedCommand | null, cols: number, rows: number): Entry {
   const cwd = cmd?.cwd ? (isAbsolute(cmd.cwd) ? cmd.cwd : resolve(path, cmd.cwd)) : path
   if (!existsSync(cwd)) throw new Error(`Working directory not found: ${cwd}`)
-  const args = cmd ? ['-NoLogo', '-Command', cmd.command] : ['-NoLogo']
-  const proc = pty.spawn(SHELL, args, { name: 'xterm-256color', cols, rows, cwd, env: childEnv(), useConpty: true })
+  // Saved commands run in a shell that stays open (-NoExit); the command text goes via HUB_CMD, completion is a hidden marker.
+  const args = cmd ? ['-NoLogo', '-NoExit', '-Command', SCRIPT_BOOTSTRAP] : ['-NoLogo']
+  const env = childEnv()
+  if (cmd) env.HUB_CMD = cmd.command
+  const proc = pty.spawn(SHELL, args, { name: 'xterm-256color', cols, rows, cwd, env, useConpty: true })
   const id = termId(path, cmd?.id ?? null)
-  const entry: Entry = { run: { id, path, commandId: cmd?.id ?? null, running: true, exitCode: null }, proc, replay: '' }
+  const entry: Entry = {
+    run: { id, path, commandId: cmd?.id ?? null, running: true, exitCode: null },
+    proc,
+    replay: '',
+    alive: true,
+    carry: ''
+  }
   if (cmd) tracker.scriptState(entry.run, cmd.name)
-  proc.onData((data) => {
-    entry.replay = appendReplay(entry.replay, data)
-    broadcast({ kind: 'data', id, data })
-  })
-  proc.onExit(({ exitCode }) => {
+  const finish = (exitCode: number): void => {
+    if (!entry.run.running) return
     entry.run = { ...entry.run, running: false, exitCode }
     broadcast({ kind: 'state', run: entry.run })
     if (cmd) {
       if (entry.stopped) tracker.scriptStopped(id)
       else tracker.scriptState(entry.run, cmd.name)
     }
+  }
+  proc.onData((raw) => {
+    let data = raw
+    if (cmd) {
+      const scan = scanDone(entry.carry, raw)
+      entry.carry = scan.carry
+      data = scan.text
+      if (data) {
+        entry.replay = appendReplay(entry.replay, data)
+        broadcast({ kind: 'data', id, data })
+      }
+      if (scan.exitCode !== null) finish(scan.exitCode)
+      return
+    }
+    entry.replay = appendReplay(entry.replay, data)
+    broadcast({ kind: 'data', id, data })
+  })
+  proc.onExit(({ exitCode }) => {
+    entry.alive = false
+    finish(exitCode)
   })
   return entry
 }
@@ -97,6 +129,15 @@ export function registerTerminalIpc(): void {
       const id = termId(project, cmdId)
       const existing = entries.get(id)
       if (existing?.run.running) return { run: existing.run, replay: existing.replay }
+      if (existing?.alive) {
+        // Finished command whose shell is still open: close it before re-running.
+        existing.alive = false
+        try {
+          existing.proc.kill()
+        } catch {
+          /* already gone */
+        }
+      }
       const cmd = cmdId === null ? null : (commands.get(project).find((c) => c.id === cmdId) ?? null)
       if (cmdId !== null && !cmd) throw new Error('Unknown saved command')
       const entry = spawnEntry(project, cmd, dim(cols, 80), dim(rows, 24))
@@ -113,11 +154,11 @@ export function registerTerminalIpc(): void {
   ipcMain.handle(IPC.termRuns, (): TermRun[] => [...entries.values()].map((e) => e.run))
   ipcMain.on(IPC.termWrite, (_e, id: unknown, data: unknown) => {
     const en = typeof id === 'string' ? entries.get(id) : undefined
-    if (en?.run.running && typeof data === 'string') en.proc.write(data)
+    if (en?.alive && typeof data === 'string') en.proc.write(data)
   })
   ipcMain.on(IPC.termResize, (_e, id: unknown, cols: unknown, rows: unknown) => {
     const en = typeof id === 'string' ? entries.get(id) : undefined
-    if (en?.run.running) {
+    if (en?.alive) {
       try {
         en.proc.resize(dim(cols, 80), dim(rows, 24))
       } catch {
@@ -137,7 +178,7 @@ export function registerTerminalIpc(): void {
 export function shutdownTerminals(): void {
   for (const e of entries.values()) {
     try {
-      if (e.run.running) e.proc.kill()
+      if (e.alive) e.proc.kill()
     } catch {
       /* ignore */
     }

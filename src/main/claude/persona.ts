@@ -17,6 +17,8 @@ const SITUATION: Record<PersonaEvent, string> = {
   multitask: 'several background tasks (coding sessions or scripts) are now running at the same time',
   hover: 'the user moved their mouse cursor close to you on the desktop',
   wake: 'the user came back after a long time away and you just woke up',
+  praise: 'the user just complimented you or gave you a treat, and you are pleased',
+  break: 'the user has been working for a long time without a pause; gently suggest a short break, a stretch or a glass of water',
   sleepy: 'nothing has happened for a long while and you are getting sleepy'
 }
 

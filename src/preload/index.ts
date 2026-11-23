@@ -3,6 +3,7 @@ import { IPC, type HubApi, type Project, type SessionEvent } from '@shared/ipc'
 import type { MascotInputs } from '@shared/mascot'
 import type { VoiceEvent } from '@shared/voice'
 import type { TermEvent } from '@shared/terminal'
+import type { BrowserState } from '@shared/browser'
 import type { QuickPromptRequest } from '@shared/hotkey'
 import type { Task } from '@shared/tasks'
 import type { Briefing, RoutinesState } from '@shared/routines'
@@ -69,6 +70,19 @@ const api: HubApi = {
       const listener = (_e: Electron.IpcRendererEvent, ev: TermEvent): void => cb(ev)
       ipcRenderer.on(IPC.termEvent, listener)
       return () => ipcRenderer.removeListener(IPC.termEvent, listener)
+    }
+  },
+  browser: {
+    open: (id, url) => ipcRenderer.invoke(IPC.browserOpen, id, url),
+    setBounds: (id, bounds) => ipcRenderer.send(IPC.browserBounds, id, bounds),
+    nav: (id, action) => ipcRenderer.invoke(IPC.browserNav, id, action),
+    go: (id, url) => ipcRenderer.invoke(IPC.browserGo, id, url),
+    openExternal: (id) => ipcRenderer.invoke(IPC.browserExternal, id),
+    close: (id) => ipcRenderer.invoke(IPC.browserClose, id),
+    onState: (cb) => {
+      const listener = (_e: Electron.IpcRendererEvent, s: BrowserState): void => cb(s)
+      ipcRenderer.on(IPC.browserState, listener)
+      return () => ipcRenderer.removeListener(IPC.browserState, listener)
     }
   },
   pet: {

@@ -12,6 +12,7 @@ import type { UsageEntry } from './usage'
 import type { GitAction, GitActionResult, GitBranch, GitLogEntry, GitMessageResult, GitStash, GitStatus } from './git'
 import type { Report, ReportSettings, ReportState } from './report'
 import type { PcNotifySettings, PcNotifySource, PcNotifyState } from './pcnotify'
+import type { BrowserAction, BrowserBounds, BrowserState } from './browser'
 import type { SavedCommand, TermEvent, TermOpenResult, TermRun } from './terminal'
 
 export const THEMES = ['violet-mint', 'amber-ice', 'crimson-white'] as const
@@ -236,6 +237,17 @@ export interface HubApi {
     kill(id: string): Promise<void>
     onEvent(cb: (e: TermEvent) => void): () => void
   }
+  browser: {
+    /** Create (or re-attach) the browser tab `id`; optional first address. */
+    open(id: string, url?: string): Promise<BrowserState>
+    /** Where the tab's page area is, in window coordinates; null hides the view. */
+    setBounds(id: string, bounds: BrowserBounds | null): void
+    nav(id: string, action: BrowserAction): Promise<void>
+    go(id: string, url: string): Promise<void>
+    openExternal(id: string): Promise<void>
+    close(id: string): Promise<void>
+    onState(cb: (s: BrowserState) => void): () => void
+  }
   quick: {
     getHotkey(): Promise<HotkeyState>
     /** Save + (re)register the global hotkey; resolves with whether the OS granted it. */
@@ -366,6 +378,13 @@ export const IPC = {
   termResize: 'term:resize',
   termKill: 'term:kill',
   termEvent: 'term:event',
+  browserOpen: 'browser:open',
+  browserBounds: 'browser:bounds',
+  browserNav: 'browser:nav',
+  browserGo: 'browser:go',
+  browserExternal: 'browser:external',
+  browserClose: 'browser:close',
+  browserState: 'browser:state',
   notesGet: 'notes:get',
   notesSet: 'notes:set',
   clipboardWrite: 'clipboard:write',

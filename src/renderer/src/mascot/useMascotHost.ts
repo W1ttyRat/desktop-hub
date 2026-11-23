@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { defaultToggles, type MascotToggles } from '@shared/mascot'
+import { isBreakMode, type BreakMode } from '@shared/breaks'
 import { REACTION_LEVELS, type ReactionLevel } from '@shared/reactions'
 import { mascotDirector } from './director'
 import { mascotController } from './MascotController'
@@ -17,7 +18,8 @@ export function loadToggles(): MascotToggles {
       system: raw.system ?? defaultToggles.system,
       petHover: raw.petHover ?? defaultToggles.petHover,
       petClick: raw.petClick ?? defaultToggles.petClick,
-      petWake: raw.petWake ?? defaultToggles.petWake
+      petWake: raw.petWake ?? defaultToggles.petWake,
+      praise: raw.praise ?? defaultToggles.praise
     }
   } catch {
     return { ...defaultToggles }
@@ -48,6 +50,26 @@ export function saveLevel(l: ReactionLevel): void {
   mascotDirector.setLevel(l)
   try {
     localStorage.setItem(LEVEL_KEY, l)
+  } catch {
+    /* applies for this run only */
+  }
+}
+
+const BREAK_KEY = 'mascot.breaks'
+
+export function loadBreakMode(): BreakMode {
+  try {
+    const v = localStorage.getItem(BREAK_KEY)
+    return isBreakMode(v) ? v : 'normal'
+  } catch {
+    return 'normal'
+  }
+}
+
+export function saveBreakMode(m: BreakMode): void {
+  mascotDirector.setBreakMode(m)
+  try {
+    localStorage.setItem(BREAK_KEY, m)
   } catch {
     /* applies for this run only */
   }
@@ -86,6 +108,7 @@ export function useMascotHost(): void {
     const saved = loadToggles()
     for (const k of Object.keys(saved) as (keyof MascotToggles)[]) mascotDirector.setToggle(k, saved[k])
     mascotDirector.setLevel(loadLevel())
+    mascotDirector.setBreakMode(loadBreakMode())
     personaSpeaker.configure(loadPersonaSettings())
     if (!navigator.onLine) mascotDirector.onSystem({ type: 'online', value: false })
 

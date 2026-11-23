@@ -1,7 +1,8 @@
 # Status
 Mascot restyled as "Shard", a faceted netrunner girl with a glitch effect (see DECISIONS, post phase 18; brief in docs/mascot-style.md).
 
-**Next up:** phase 26 (`docs/phases/phase-26-fixes-clarity-browser.md`), then 27 (living mascot), then 28 (phone notifications). Written from the user's test notes on 2026-11-23. Start each in a new session.
+**Next up:** phase 27 (`docs/phases/phase-27-living-mascot.md`, living mascot), then 28 (phone notifications). Start each in a new session.
+Open from phase 26 (1): nothing was run live (code + Vitest + typecheck + build only). By hand in the dev app: run a saved command then type in its terminal; stop a reply ("Stopped"); open the browser tab (palette → Open browser), try back/forward/reload and `file:///x`; press Praise; use "remind me now"; dev-only Claude tags visible, gone in a build.
 Open from phase 25 (1): edit the project-page layout by eye once (verified live on Home Dashboard; project page only checked that it renders).
 Open from phase 24 (1): not run live — look at the pet by hand on both monitors (eyes follow, hover/click/wake lines), and check Task Manager CPU with the pet idle.
 Open from phase 23 (1): the toolbar was verified live against a scratch repo + local bare remote; force push and branch delete confirms were seen/coded but a real remote (auth prompts disabled via `GIT_TERMINAL_PROMPT=0`) was not tried.
@@ -106,3 +107,6 @@ Decided (phase 4): mode (a) isolates `CLAUDE_CONFIG_DIR` in the public build onl
 
 ## Phase 25 — Customizable layout
 - [x] own 12-col snap grid (`shared/layout.ts`: clamp, push-down collisions, gravity, hide/show, migration of saved layouts), `PanelGrid` with Edit-layout mode (drag handle, corner resize, arrow-key fallback, hide/restore, reset), saved per page in `layouts.json`; project page panels (overview, sessions, git, notes, terminal) + new Home "Dashboard" (attention, routines, usage, scratch); below 760 px it stacks in one column (Vitest for model + store, typecheck, 286 tests green). Verified live in an isolated dev instance over CDP (Home Dashboard: drag, resize clamped to minimums, hide/restore, reload persistence via `layouts.json`, reset, narrow stack at the 900 px minimum window; project page renders its 5 panels). Pop-out windows not built
+
+## Phase 26 — Fixes, clarity, browser tab, small mascot touches
+- [x] saved command runs in a `-NoExit` shell with a hidden done-marker, pane stays typeable; interrupt shows "Stopped" (`classifyResult`); "what is this" lines on Routines / Attention / Usage / Notifications / PC notifications; `usesClaude` registry + dev-only colored labels, audit in DECISIONS (routines + report use no Claude); in-app browser tab (`WebContentsView`, http(s) only, palette "Open browser", optional setting for reply links); Praise button + palette entry + toggle; break reminders (off/normal/often, snooze, debug trigger) (Vitest for markers, result mapping, registry, URLs, break timing, director; typecheck, 315 tests green, electron-vite build). Not run live

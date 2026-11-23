@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, globalShortcut, ipcMain, nativeImage } from 'electron'
 import { createHudWindow } from './windows/hud'
+import { registerBrowserIpc } from './browser/browserIpc'
 import { createPet, type PetHandle } from './windows/pet'
 import { createTray, type TrayHandle } from './tray'
 import { startTaskAlerts } from './tasks/tasksIpc'
@@ -50,6 +51,7 @@ async function main(): Promise<void> {
   registerIpc()
   const icon = nativeImage.createFromPath(iconPath())
   hud = createHudWindow(icon)
+  registerBrowserIpc(() => hud)
   hud.on('close', (e) => {
     if (!quitting) {
       e.preventDefault()

@@ -11,6 +11,8 @@ import { ReportPanel } from './ReportPanel'
 import { UsagePanel } from './UsagePanel'
 import type { ReportTarget } from '@shared/report'
 import { HomeNav, loadHomeSection, saveHomeSection, type HomeSection } from './HomeNav'
+import { Feat } from './Feat'
+import { linksInBrowser, setLinksInBrowser } from './Markdown'
 import { PanelGrid } from './PanelGrid'
 import type { PanelDef } from '@shared/layout'
 import { MascotDebugPanel } from '../mascot/MascotDebugPanel'
@@ -156,12 +158,21 @@ export function HudHome({ auth, onResetAuth, onOpenSession, onOpenPage, onOpenTa
             </p>
             <div className="row">
               <button className="btn primary" disabled={busy} onClick={() => void test()}>
-                {busy ? 'Pinging Claude…' : 'Test connection'}
+                <Feat id="connection-test">{busy ? 'Pinging Claude…' : 'Test connection'}</Feat>
               </button>
               <button className="btn" onClick={onResetAuth}>
                 Change sign-in
               </button>
             </div>
+            <label className="row check">
+              <input
+                type="checkbox"
+                data-testid="links-in-browser"
+                defaultChecked={linksInBrowser()}
+                onChange={(e) => setLinksInBrowser(e.target.checked)}
+              />
+              Open links from Claude's replies in the hub's browser tab (instead of the system browser)
+            </label>
             {ping && (
               <p className={ping.ok ? 'ok' : 'error'}>{ping.ok ? `Claude says: ${ping.text}` : `Failed: ${ping.error}`}</p>
             )}

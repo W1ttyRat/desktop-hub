@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Feat } from './Feat'
 import {
   fileLabel, hasUnstaged, isStaged, isUntracked,
   type GitAction, type GitBranch, type GitFile, type GitLogEntry, type GitStash, type GitStatus
@@ -238,7 +239,7 @@ export function GitPanel({ path }: { path: string }): React.JSX.Element {
           />
           <div className="row">
             <button className="btn" data-testid="git-suggest" disabled={off || staged.length === 0} onClick={() => void suggest()}>
-              Write message with Claude
+              <Feat id="commit-message">Write message with Claude</Feat>
             </button>
             <button className="btn primary" data-testid="git-commit" disabled={off || staged.length === 0 || !message.trim()} onClick={() => void commit()}>
               Commit

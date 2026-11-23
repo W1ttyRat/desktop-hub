@@ -363,3 +363,82 @@ describe('phase 24 pet mode', () => {
     expect(said).toEqual(['notification', 'permission'])
   })
 })
+
+describe('phase 26 praise + break reminders', () => {
+  const MIN = 60_000
+  let said: string[]
+  beforeEach(() => {
+    said = []
+    d.speak = (e) => said.push(e)
+  })
+  /** Activity every minute (a poke), ticking the clock, for `mins` minutes. */
+  const work = (mins: number): void => {
+    for (let i = 0; i < mins; i++) {
+      d.dragStart()
+      d.dragEnd()
+      advance(MIN)
+    }
+  }
+
+  it('praise makes the mascot happy and speak, honours its toggle and cooldown', () => {
+    expect(d.praise()).toBe(true)
+    expect(said).toEqual(['praise'])
+    expect(c.getInputs().state).toBe('happy')
+    expect(d.praise()).toBe(false) // cooldown
+    advance(4000)
+    d.setToggle('praise', false)
+    expect(d.praise()).toBe(false)
+    expect(said).toEqual(['praise'])
+  })
+
+  it('suggests a break after ~60 min of continuous activity', () => {
+    work(59)
+    expect(said).not.toContain('break')
+    work(3)
+    expect(said.filter((s) => s === 'break')).toHaveLength(1)
+    work(30) // not again until another full interval
+    expect(said.filter((s) => s === 'break')).toHaveLength(1)
+  })
+
+  it('"often" fires at ~30 min, "off" never', () => {
+    d.setBreakMode('often')
+    work(32)
+    expect(said).toContain('break')
+    said.length = 0
+    d.setBreakMode('off')
+    work(70)
+    expect(said).not.toContain('break')
+  })
+
+  it('never during a permission prompt; fires once it is resolved', () => {
+    work(62)
+    said.length = 0
+    d.setBreakMode('off')
+    d.setBreakMode('normal')
+    advance(3000) // clear the gate's global gap after the last bubble
+    d.triggerBreak() // due now
+    expect(said).toEqual(['break'])
+    said.length = 0
+    d.onSession(ev({ kind: 'permission_request', requestId: 'r', toolName: 'Bash', input: '', canAlwaysAllow: false }))
+    work(62)
+    expect(said.filter((s) => s === 'break')).toHaveLength(0)
+    d.onSession(ev({ kind: 'permission_resolved', requestId: 'r' }))
+    d.onSession(ev({ kind: 'result', costUsd: 0, isError: false }))
+    advance(3000)
+    expect(said).toContain('break')
+  })
+
+  it('snooze holds reminders back; the debug trigger overrides it', () => {
+    work(40)
+    d.snoozeBreaks() // 30 min
+    work(25) // 65 min of activity, still snoozed
+    expect(said).not.toContain('break')
+    work(8)
+    expect(said).toContain('break')
+    said.length = 0
+    d.snoozeBreaks()
+    advance(3000)
+    d.triggerBreak() // the debug trigger overrides a snooze
+    expect(said).toContain('break')
+  })
+})

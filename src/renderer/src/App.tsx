@@ -6,6 +6,8 @@ import { AuthSetup } from './hud/AuthSetup'
 import { HudHome } from './hud/HudHome'
 import type { HomeSection } from './hud/HomeNav'
 import { Tabs } from './hud/Tabs'
+import { BrowserTab } from './hud/BrowserTab'
+import { useBrowserTabs } from './hud/useBrowserTabs'
 import { ProjectPage } from './hud/ProjectPage'
 import { Chat } from './hud/Chat'
 import { emptyChat } from './hud/chatState'
@@ -24,6 +26,7 @@ export function App(): React.JSX.Element {
   const [tasksOpen, setTasksOpen] = useState(false)
   const [homeRequest, setHomeRequest] = useState<{ section: HomeSection; n: number } | null>(null)
   const sessions = useSessions()
+  const browser = useBrowserTabs()
   useMascotHost()
   useVoiceReplies(sessions.active)
 
@@ -104,14 +107,34 @@ export function App(): React.JSX.Element {
     []
   )
 
+  // A session tab, a project page or a Home request takes over from the browser tab.
+  useEffect(() => {
+    if (sessions.active !== null) browser.setActive(null)
+  }, [sessions.active, browser.setActive]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (page || homeRequest) browser.setActive(null)
+  }, [page, homeRequest]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Links in Claude replies can open here (optional setting, see Markdown.tsx).
+  useEffect(() => {
+    const onOpen = (e: Event): void => {
+      const url = (e as CustomEvent<string>).detail
+      if (typeof url !== 'string') return
+      sessions.setActive(null)
+      browser.open(url)
+    }
+    window.addEventListener('hub:open-browser', onOpen)
+    return () => window.removeEventListener('hub:open-browser', onOpen)
+  }, [sessions.setActive, browser.open]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const signedIn = auth !== null && auth.mode !== null
+  const browserShown = browser.active !== null && sessions.active === null
 
   return (
     <div className="hud">
       <div className="hud-grid" aria-hidden />
       <TitleBar theme={theme} onTheme={changeTheme} tasksOpen={tasksOpen} onToggleTasks={signedIn ? () => setTasksOpen((o) => !o) : undefined} />
-      {signedIn && <Tabs s={sessions} onHome={() => setPage(null)} />}
-      <main className={`hud-body${sessions.active ? ' chat-body' : ''}`}>
+      {signedIn && <Tabs s={sessions} b={browser} onHome={() => setPage(null)} />}
+      <main className={`hud-body${sessions.active || browserShown ? ' chat-body' : ''}`}>
         {auth === null ? null : auth.mode === null ? (
           <AuthSetup state={auth} onDone={setAuth} />
         ) : (
@@ -126,7 +149,13 @@ export function App(): React.JSX.Element {
                 initialDraft={t.draft}
               />
             ))}
-            {sessions.active === null && page && (
+            {/* Browser tabs stay mounted so a hidden tab keeps its page; only the active one is drawn. */}
+            {browser.tabs.map((t) => (
+              <div key={t.id} style={{ display: browserShown && browser.active === t.id ? 'flex' : 'none', flex: 1, minHeight: 0 }}>
+                <BrowserTab id={t.id} initialUrl={t.url} visible={browserShown && browser.active === t.id && !palette && !tasksOpen} />
+              </div>
+            ))}
+            {sessions.active === null && !browserShown && page && (
               <ProjectPage project={page} onBack={() => setPage(null)} onOpenSession={sessions.open}
                 onOpenUsage={() => {
                   setPage(null)
@@ -134,7 +163,7 @@ export function App(): React.JSX.Element {
                 }}
               />
             )}
-            {sessions.active === null && !page && (
+            {sessions.active === null && !browserShown && !page && (
               <HudHome
                 auth={auth}
                 onResetAuth={() => void window.hub.auth.reset().then(setAuth)}
@@ -161,6 +190,7 @@ export function App(): React.JSX.Element {
           onClose={() => setPalette(false)}
           onHome={() => {
             sessions.setActive(null)
+            browser.setActive(null)
             setPage(null)
           }}
           onPage={(p) => {
@@ -168,6 +198,10 @@ export function App(): React.JSX.Element {
             setPage(p)
           }}
           onSession={sessions.open}
+          onBrowser={() => {
+            sessions.setActive(null)
+            browser.open()
+          }}
           onTheme={changeTheme}
           onScriptStarted={(p) => {
             sessions.setActive(null)

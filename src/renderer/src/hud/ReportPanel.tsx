@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { PanelIntro } from './Feat'
 import { REPORT_SOURCES, reportSummary, SOURCE_LABEL, type ReportSettings, type ReportState, type ReportTarget } from '@shared/report'
 
 const when = (ms: number): string => new Date(ms).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })
@@ -20,6 +21,10 @@ export function ReportPanel({ onJump }: { onJump: (t: ReportTarget) => void }): 
 
   return (
     <div data-testid="report-panel">
+      <PanelIntro>
+        A once-a-day list of things waiting for you: hub tasks that need an answer, Outlook mail, missed Windows notifications, git
+        activity and open todos. Pick the sources below. It runs locally and does not use Claude.
+      </PanelIntro>
       <label className="row check">
         <input type="checkbox" data-testid="report-enabled" checked={settings.enabled} onChange={(e) => save({ ...settings, enabled: e.target.checked })} />
         Show this report on the first launch of each day

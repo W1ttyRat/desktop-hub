@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { PanelIntro } from './Feat'
 import { briefingSummary, type RoutineSettings, type RoutinesState } from '@shared/routines'
 
 const when = (ms: number): string => new Date(ms).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })
@@ -20,9 +21,25 @@ export function RoutinesPanel(): React.JSX.Element {
 
   return (
     <div data-testid="routines-panel">
+      <PanelIntro
+        more={
+          <>
+            <p>
+              Every run looks at each of your projects with plain git: new commits since the last run and files with uncommitted changes.
+              It never calls Claude.
+            </p>
+            <p>
+              If the PC was off or the hub was closed at the chosen time, the run is not lost: the hub does it as soon as it starts the
+              next time (a "missed run").
+            </p>
+          </>
+        }
+      >
+        A daily summary of what changed in your projects: new commits and uncommitted changes since the last run.
+      </PanelIntro>
       <label className="row check">
         <input type="checkbox" checked={settings.enabled} onChange={(e) => save({ ...settings, enabled: e.target.checked })} />
-        Morning briefing of git activity at
+        Run the git summary every day at
         <input
           type="time"
           data-testid="routines-time"
@@ -36,14 +53,14 @@ export function RoutinesPanel(): React.JSX.Element {
       </label>
       <label className="row check">
         <input type="checkbox" checked={settings.toast} onChange={(e) => save({ ...settings, toast: e.target.checked })} />
-        Toast when it is ready
+        Show a Windows notification when the summary is ready
       </label>
       <div className="row">
         <button data-testid="routines-run" disabled={s.running} onClick={() => void window.hub.routines.runNow().then(setS)}>
           {s.running ? 'Running…' : 'Run now'}
         </button>
         <span className="dim">
-          {settings.lastRun ? `last run ${when(settings.lastRun)}` : 'never run'} · missed runs happen when the hub next starts
+          {settings.lastRun ? `last run ${when(settings.lastRun)}` : 'never run'} · if the hub was closed at that time, it runs on the next start
         </span>
       </div>
       {last && (

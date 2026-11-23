@@ -2,6 +2,7 @@ import type { SessionEvent } from '@shared/ipc'
 import type { Task, TaskState } from '@shared/tasks'
 import { defaultToggles, type MascotState, type MascotSystemEvent, type MascotToggles } from '@shared/mascot'
 import type { PersonaEvent } from '@shared/persona'
+import { BreakTracker, type BreakMode } from '@shared/breaks'
 import { ReactionGate, type ReactionLevel, type ReactionSpec } from '@shared/reactions'
 import { MascotController, mascotController } from './MascotController'
 
@@ -37,7 +38,9 @@ const SPECS: Record<PersonaEvent, ReactionSpec> = {
   sleepy: { cooldown: 0, priority: 'normal' },
   multitask: { cooldown: 10_000, priority: 'normal' },
   hover: { cooldown: 25_000, priority: 'normal' },
-  wake: { cooldown: 15_000, priority: 'normal' }
+  wake: { cooldown: 15_000, priority: 'normal' },
+  praise: { cooldown: 3000, priority: 'important' },
+  break: { cooldown: 0, priority: 'normal' }
 }
 
 /** Gaze distance (in reach units) below which the cursor counts as "close", and above which it is "away" again. */
@@ -87,6 +90,7 @@ export class MascotDirector {
   private lastActive = 0
   private hoverArmed = true
   private gate: ReactionGate
+  private breaks: BreakTracker
 
   constructor(
     private c: MascotController = mascotController,
@@ -95,6 +99,7 @@ export class MascotDirector {
     private hour: () => number = () => new Date().getHours()
   ) {
     this.gate = new ReactionGate(SPECS, now)
+    this.breaks = new BreakTracker(now)
     this.lastActivityAt = now()
     this.nextBlinkAt = this.lastActivityAt + this.blinkGap()
   }
@@ -102,6 +107,55 @@ export class MascotDirector {
   /** calm / normal / lively: scales every cooldown. */
   setLevel(l: ReactionLevel): void {
     this.gate.level = l
+  }
+
+  // ---- phase 26: praise + break reminders ----
+  /** The user praises the mascot (button / palette). Returns false when switched off or still cooling down. */
+  praise(): boolean {
+    if (!this.toggles.praise) return false
+    if (!this.gate.allow('praise')) return false
+    this.touch()
+    this.c.dispatch({ type: 'poke' })
+    this.interactHold = { state: 'happy', until: this.now() + T.happyHold }
+    this.speak?.('praise')
+    this.apply()
+    return true
+  }
+
+  setBreakMode(m: BreakMode): void {
+    this.breaks.mode = m
+  }
+
+  get breakMode(): BreakMode {
+    return this.breaks.mode
+  }
+
+  /** Hold reminders back for a while ("snooze"). */
+  snoozeBreaks(): void {
+    this.breaks.snooze()
+  }
+
+  get breaksSnoozed(): boolean {
+    return this.breaks.snoozed
+  }
+
+  /** Debug trigger: make a reminder due right away. */
+  triggerBreak(): void {
+    this.breaks.force()
+    this.checkBreak()
+  }
+
+  private checkBreak(): void {
+    if (!this.breaks.due(this.permissionPending())) return
+    // Goes through the gate like every bubble; if it is refused the reminder stays due and is retried next tick.
+    if (!this.gate.allow('break')) return
+    this.breaks.fired()
+    this.speak?.('break')
+  }
+
+  private permissionPending(): boolean {
+    for (const tab of this.tabs.values()) if (tab.pending.size) return true
+    return false
   }
 
   get level(): ReactionLevel {
@@ -357,6 +411,8 @@ export class MascotDirector {
       this.say('morning')
     }
     this.lastHour = h
+    if (this.tabsBusy()) this.breaks.activity() // waiting on Claude is still time at the PC
+    this.checkBreak()
 
     if (this.toggles.idle && !this.tabsBusy() && !this.dragging) this.idleLife(t)
     this.apply()
@@ -392,6 +448,7 @@ export class MascotDirector {
   }
 
   private touch(): void {
+    this.breaks.activity()
     this.lastActivityAt = this.now()
     this.sleepyFired = false
   }

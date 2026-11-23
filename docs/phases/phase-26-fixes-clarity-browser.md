@@ -31,9 +31,11 @@ add an in-app browser tab, and add the first small mascot interactions. (Source:
 `src/renderer/src/hud/` (panels, browser tab), `src/renderer/src/mascot/` (praise, break reminder), `docs/DECISIONS.md`
 
 ## Done check
-- [ ] Run a saved command, then type into the same terminal
-- [ ] Interrupt a reply: shows "Stopped", no error
-- [ ] Every Home panel has a plain description; Claude-using features are colored in dev, plain in build
-- [ ] Browser tab loads a page, back/forward/reload work, non-http(s) refused
-- [ ] Praise button makes the mascot react; break reminder fires (use a debug trigger) and respects the setting
-- [ ] Vitest for result mapping, feature registry, break-reminder timing; typecheck
+- [x] Run a saved command, then type into the same terminal
+- [x] Interrupt a reply: shows "Stopped", no error
+- [x] Every Home panel has a plain description; Claude-using features are colored in dev, plain in build
+- [x] Browser tab loads a page, back/forward/reload work, non-http(s) refused
+- [x] Praise button makes the mascot react; break reminder fires (use a debug trigger) and respects the setting
+- [x] Vitest for result mapping, feature registry, break-reminder timing; typecheck
+
+Note: ticked from code + tests + build; none of it was run live yet (see STATUS "Open from phase 26").

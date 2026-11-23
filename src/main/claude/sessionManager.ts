@@ -7,6 +7,7 @@ import { AsyncQueue } from './asyncQueue'
 import type { UsageNumbers } from '@shared/usage'
 import { modelsFromSdk } from '@shared/usage'
 import { mapMessageBody } from './mapMessage'
+import { classifyResult } from './resultKind'
 import { rulesForAlwaysAllow, rulesToAllowedTools, ruleMatches, sessionAllowUpdate, type PermissionRule } from './permissions'
 
 type QueryFn = (params: { prompt: AsyncIterable<SDKUserMessage>; options: Options }) => Query
@@ -48,6 +49,8 @@ interface Tab {
   closed: boolean
   mode: PermissionModeId
   pending: Map<string, PendingPermission>
+  /** The user stopped the running reply; its result is "Stopped", not a failure. */
+  interrupted?: boolean
 }
 
 const TITLE_MAX = 60
@@ -139,6 +142,7 @@ export class SessionManager {
     tab.title ??= trimmed.replace(/\s+/g, ' ').slice(0, TITLE_MAX)
     tab.firstPrompt ??= trimmed.replace(/\s+/g, ' ').slice(0, FIRST_PROMPT_MAX)
     this.emit(tab, { kind: 'user', id: randomUUID(), text: trimmed })
+    tab.interrupted = false
     this.setStatus(tab, 'running')
     tab.queue.push({
       type: 'user',
@@ -148,7 +152,9 @@ export class SessionManager {
   }
 
   async interrupt(tabId: string): Promise<void> {
-    await this.need(tabId).query.interrupt()
+    const tab = this.need(tabId)
+    if (tab.status === 'running') tab.interrupted = true
+    await tab.query.interrupt()
   }
 
   async setModel(tabId: string, model: string): Promise<void> {
@@ -311,12 +317,14 @@ export class SessionManager {
     } else if (m.type === 'user' && !m.isSynthetic) {
       for (const b of mapMessageBody('user', m.message, m.uuid ?? randomUUID(), false)) this.emit(tab, b)
     } else if (m.type === 'result') {
-      const isError = m.subtype !== 'success' || m.is_error
+      const out = classifyResult({ subtype: m.subtype, isError: Boolean(m.is_error), result: 'result' in m ? m.result : undefined }, tab.interrupted === true)
+      tab.interrupted = false
+      if (out.kind === 'stopped') this.emit(tab, { kind: 'notice', text: 'Stopped' })
       this.emit(tab, {
         kind: 'result',
         costUsd: m.total_cost_usd,
-        isError,
-        ...(isError ? { error: m.subtype === 'success' ? m.result : m.subtype } : {})
+        isError: out.kind === 'failed',
+        ...(out.kind === 'failed' ? { error: out.error } : {})
       })
       if (tab.sessionId) this.deps.onUsage?.({ sessionId: tab.sessionId, project: tab.cwd, models: modelsFromSdk(m.modelUsage) })
       this.touchIndex(tab)

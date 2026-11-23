@@ -54,7 +54,52 @@ export function appendReplay(buf: string, chunk: string, limit = REPLAY_LIMIT): 
   return next.length > limit ? next.slice(next.length - limit) : next
 }
 
-export const termId = (path: string, commandId: string | null): string =>
+/**
+ * A saved command runs inside a shell that stays open (`-NoExit`), so the terminal accepts typing afterwards.
+ * The command text travels in `HUB_CMD` (no quoting issues); when it finishes the shell prints a hidden OSC marker
+ * carrying the exit code, which main strips from the output and turns into the run's "exited" state.
+ */
+export const DONE_PREFIX = '\x1b]777;hubdone;'
+const DONE_SUFFIX = '\x07'
+export const SCRIPT_BOOTSTRAP =
+  'Invoke-Expression $env:HUB_CMD; $__ok = $?; $__le = $LASTEXITCODE; ' +
+  '$__code = if ($__ok) { 0 } elseif ($__le) { $__le } else { 1 }; ' +
+  "[Console]::Out.Write([string][char]27 + ']777;hubdone;' + $__code + [string][char]7)"
+
+export interface DoneScan {
+  /** Output with every marker removed. */
+  text: string
+  /** Incomplete marker tail held back until the next chunk. */
+  carry: string
+  /** Exit code if a marker completed in this chunk. */
+  exitCode: number | null
+}
+
+/** Strips the done marker from a pty chunk (it may be split across chunks via `carry`). */
+export function scanDone(carry: string, chunk: string): DoneScan {
+  let buf = carry + chunk
+  let text = ''
+  let exitCode: number | null = null
+  for (;;) {
+    const at = buf.indexOf(DONE_PREFIX)
+    if (at < 0) break
+    const end = buf.indexOf(DONE_SUFFIX, at)
+    if (end < 0) return { text: text + buf.slice(0, at), carry: buf.slice(at), exitCode }
+    const n = Number.parseInt(buf.slice(at + DONE_PREFIX.length, end), 10)
+    exitCode = Number.isFinite(n) ? n : 1
+    text += buf.slice(0, at)
+    buf = buf.slice(end + 1)
+  }
+  // Hold back a trailing partial prefix (e.g. just "\x1b]77").
+  for (let k = Math.min(DONE_PREFIX.length - 1, buf.length); k > 0; k--) {
+    if (DONE_PREFIX.startsWith(buf.slice(buf.length - k))) {
+      return { text: text + buf.slice(0, buf.length - k), carry: buf.slice(buf.length - k), exitCode }
+    }
+  }
+  return { text: text + buf, carry: '', exitCode }
+}
+
+export const termId =(path: string, commandId: string | null): string =>
   commandId === null ? `shell|${path}` : `cmd|${commandId}|${path}`
 
 export const runningCount = (runs: Iterable<TermRun>, path: string): number => {

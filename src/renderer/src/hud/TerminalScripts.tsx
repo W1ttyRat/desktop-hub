@@ -127,7 +127,7 @@ export function TerminalScripts({ path }: { path: string }): React.JSX.Element {
           <TerminalPane
             key={`${activeId}:${epoch}`}
             termId={activeId}
-            interactive={view.kind === 'shell'}
+            interactive
             onReady={attach(view.kind === 'shell' ? null : view.id)}
           />
         </div>

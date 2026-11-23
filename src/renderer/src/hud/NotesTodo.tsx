@@ -1,3 +1,4 @@
+import { Feat } from './Feat'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { addTodo, moveTodo, removeTodo, toggleTodo, type NoteDoc, type TodoItem } from '@shared/notes'
 import { notesPrompt, todoPrompt, todosAsMarkdown } from '@shared/notesPrompt'
@@ -122,7 +123,7 @@ export function NotesTodo({ path, onStart }: Props): React.JSX.Element {
         <div className="row todo-selbar" data-testid="todo-selbar">
           <span className="dim">{selected.length} selected</span>
           <button className="btn small primary" onClick={() => start(todoPrompt(selected))}>
-            Start session
+            <Feat id="notes-to-claude">Start session</Feat>
           </button>
           <button className="btn small" onClick={() => copy(todosAsMarkdown(selected))}>
             Copy
@@ -182,7 +183,7 @@ export function NotesTodo({ path, onStart }: Props): React.JSX.Element {
           />
           <div className="row">
             <button className="btn small" disabled={!doc.notes.trim()} onClick={() => start(notesPrompt(doc.notes))}>
-              Start session from notes
+              <Feat id="notes-to-claude">Start session from notes</Feat>
             </button>
             <button className="btn small" disabled={!doc.notes.trim()} onClick={() => copy(doc.notes)}>
               Copy notes

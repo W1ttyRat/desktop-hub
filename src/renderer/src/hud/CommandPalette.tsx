@@ -25,13 +25,15 @@ interface Props {
   onHome: () => void
   onPage: (p: Project) => void
   onSession: (p: Project) => Promise<void>
+  /** Open a new in-app browser tab. */
+  onBrowser: () => void
   onTheme: (t: ThemeId) => void
   /** Open the project page after a script was started, so its output is one click away. */
   onScriptStarted: (p: Project) => void
 }
 
 /** Ctrl+K palette: projects, sessions, themes, mascot reaction groups and saved scripts. */
-export function CommandPalette({ onClose, onHome, onPage, onSession, onTheme, onScriptStarted }: Props): React.JSX.Element {
+export function CommandPalette({ onClose, onHome, onPage, onSession, onBrowser, onTheme, onScriptStarted }: Props): React.JSX.Element {
   const [query, setQuery] = useState('')
   const [sel, setSel] = useState(0)
   const [projects, setProjects] = useState<Project[]>([])
@@ -79,7 +81,12 @@ export function CommandPalette({ onClose, onHome, onPage, onSession, onTheme, on
   }, [])
 
   const items = useMemo<Item[]>(() => {
-    const out: Item[] = [{ id: 'home', group: 'Go', label: 'Home', run: () => (onHome(), onClose()) }]
+    const out: Item[] = [
+      { id: 'home', group: 'Go', label: 'Home', run: () => (onHome(), onClose()) },
+      { id: 'browser', group: 'Go', label: 'Open browser', run: () => (onBrowser(), onClose()) },
+      { id: 'praise', group: 'Mascot', label: 'Praise the mascot', run: () => (mascotDirector.praise(), onClose()) },
+      { id: 'break-snooze', group: 'Mascot', label: 'Snooze break reminders (30 min)', run: () => (mascotDirector.snoozeBreaks(), onClose()) }
+    ]
     for (const p of projects) {
       out.push({ id: `page:${p.path}`, group: 'Project', label: p.name, hint: p.path, run: () => (onPage(p), onClose()) })
     }

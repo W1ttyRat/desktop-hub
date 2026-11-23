@@ -13,7 +13,9 @@ export const PERSONA_EVENTS = [
   'sleepy',
   'multitask',
   'hover',
-  'wake'
+  'wake',
+  'praise',
+  'break'
 ] as const
 export type PersonaEvent = (typeof PERSONA_EVENTS)[number]
 
@@ -66,6 +68,20 @@ export const LINE_BANK: Record<PersonaEvent, readonly string[]> = {
   multitask: ['Juggling a few things at once now.', 'Several things running. I am supervising, loudly.', 'Busy day: more than one thing in flight.'],
   hover: ['Oh, hello there. Looking for me?', 'You are very close. I can see your cursor.', 'Come closer. I do not bite. Holograms cannot.'],
   wake: ['I was not sleeping. I was buffering.', 'Oh, you are back. Good.', 'Mmh. Five more minutes. Kidding. Hi.'],
+  praise: [
+    'Finally, someone with taste.',
+    'Stop it, you are making my pixels blush.',
+    'Compliment accepted. Treat accepted harder.',
+    'I know. But thank you for saying it.',
+    'Best user. Do not tell the other users.'
+  ],
+  break: [
+    'You have been at it a while. Stand up, stretch, I will hold the fort.',
+    'Water time. Real water, not coffee.',
+    'Eyes off the screen for a minute. Look at something far away.',
+    'Break! Walk around. Your chair will still be here.',
+    'Roll your shoulders. Yes, now. I am watching.'
+  ],
   sleepy: ['I am just resting my eyes.', 'Wake me when something breaks.', 'Zzz. Pretend you did not see that.']
 }
 
@@ -98,7 +114,7 @@ export interface RateLimits {
 export const defaultRateLimits: RateLimits = { bubbleGapMs: 6000, freshGapMs: 45_000, freshPerHour: 20 }
 
 /** Events that matter enough to bypass the bubble gap (still never faster than `minUrgentGapMs`). */
-const URGENT: ReadonlySet<PersonaEvent> = new Set(['permission', 'error'])
+const URGENT: ReadonlySet<PersonaEvent> = new Set(['permission', 'error', 'praise', 'break'])
 const minUrgentGapMs = 1500
 
 export class PersonaRateLimiter {

@@ -1,8 +1,10 @@
 import { useState } from 'react'
+import { Feat } from '../hud/Feat'
 import { MASCOT_EMOTIONS, MASCOT_STATES, type MascotToggles } from '@shared/mascot'
 import { mascotDirector } from './director'
 import { REACTION_LEVELS, type ReactionLevel } from '@shared/reactions'
-import { loadLevel, loadPersonaSettings, saveLevel, personaSpeaker, savePersonaSettings, saveToggle } from './useMascotHost'
+import { BREAK_MODES, type BreakMode } from '@shared/breaks'
+import { loadBreakMode, saveBreakMode, loadLevel, loadPersonaSettings, saveLevel, personaSpeaker, savePersonaSettings, saveToggle } from './useMascotHost'
 import { SpeechBubble } from './SpeechBubble'
 
 const TOGGLES: [keyof MascotToggles, string][] = [
@@ -12,7 +14,8 @@ const TOGGLES: [keyof MascotToggles, string][] = [
   ['system', '6d system events'],
   ['petHover', 'pet: hover'],
   ['petClick', 'pet: click'],
-  ['petWake', 'pet: wake-up']
+  ['petWake', 'pet: wake-up'],
+  ['praise', 'praise']
 ]
 import { mascotController, useMascotInputs } from './MascotController'
 import { Mascot, loadMascotRenderer, saveMascotRenderer, type MascotRenderer } from './Mascot'
@@ -24,6 +27,8 @@ export function MascotDebugPanel(): React.JSX.Element {
   const [persona, setPersona] = useState(() => ({ ...personaSpeaker.settings, ...loadPersonaSettings() }))
   const [renderer, setRenderer] = useState<MascotRenderer>(loadMascotRenderer)
   const [level, setLevel] = useState<ReactionLevel>(loadLevel)
+  const [breakMode, setBreakMode] = useState<BreakMode>(loadBreakMode)
+  const [snoozed, setSnoozed] = useState(() => mascotDirector.breaksSnoozed)
   const [toggles, setToggles] = useState(() => ({ ...mascotDirector.toggles }))
   return (
     <section className="panel mascot-panel">
@@ -112,6 +117,41 @@ export function MascotDebugPanel(): React.JSX.Element {
               fake notification
             </button>
           </div>
+          <div className="row" data-testid="mascot-care">
+            <button className="btn primary" data-testid="praise-btn" disabled={!toggles.praise} onClick={() => mascotDirector.praise()}>
+              Praise the mascot
+            </button>
+            <label className="dim">
+              break reminders{' '}
+              <select
+                data-testid="break-mode"
+                value={breakMode}
+                onChange={(e) => {
+                  const m = e.target.value as BreakMode
+                  saveBreakMode(m)
+                  setBreakMode(m)
+                }}
+              >
+                {BREAK_MODES.map((m) => (
+                  <option key={m} value={m}>
+                    {m === 'off' ? 'off' : m === 'normal' ? 'normal (every ~60 min)' : 'often (every ~30 min)'}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              className="btn"
+              onClick={() => {
+                mascotDirector.snoozeBreaks()
+                setSnoozed(true)
+              }}
+            >
+              {snoozed ? 'Snoozed (30 min)' : 'Snooze 30 min'}
+            </button>
+            <button className="btn" data-testid="break-now" title="Debug: show a break reminder now" onClick={() => mascotDirector.triggerBreak()}>
+              remind me now
+            </button>
+          </div>
           <div className="row" data-testid="persona-settings">
             <label className="dim">
               <input
@@ -136,7 +176,7 @@ export function MascotDebugPanel(): React.JSX.Element {
                   setPersona(next)
                 }}
               />{' '}
-              fresh lines from Claude
+              <Feat id="persona-fresh">fresh lines from Claude</Feat>
             </label>
           </div>
           <p className="dim">

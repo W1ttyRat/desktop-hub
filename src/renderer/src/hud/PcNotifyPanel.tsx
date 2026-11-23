@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { PanelIntro } from './Feat'
 import type { PcNotifySettings, PcNotifyState, PcNotifyStatus } from '@shared/pcnotify'
 
 const STATUS: Record<PcNotifyStatus, string> = {
@@ -31,6 +32,7 @@ export function PcNotifyPanel(): React.JSX.Element {
 
   return (
     <div data-testid="pcnotify-settings">
+      <PanelIntro>Lets the mascot notice new Windows notifications (like Outlook mail) and react. It does not read their text.</PanelIntro>
       {box('Mascot reacts to new PC notifications', 'enabled')}
       {box('New Outlook mail', 'outlook', !s.settings.enabled)}
       {box('Other apps', 'other', !s.settings.enabled)}

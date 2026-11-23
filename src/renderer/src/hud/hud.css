@@ -1037,3 +1037,18 @@ input.search:focus {
 .grid-handle { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; cursor: grab; touch-action: none; background: color-mix(in srgb, var(--primary) 22%, transparent); letter-spacing: 0.12em; font-size: 12px; text-transform: uppercase; }
 .grid-handle:active { cursor: grabbing; }
 .grid-resize { position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg, transparent 50%, var(--secondary) 50%); }
+
+/* Phase 26: dev-only Claude marking + panel intros */
+.uses-claude { color: var(--secondary); }
+.claude-tag { margin-left: 6px; padding: 0 5px; font-size: 10px; border: 1px solid var(--secondary); border-radius: 8px; vertical-align: middle; }
+.panel-intro p { margin: 0 0 8px; }
+.info-btn { margin-left: 8px; width: 18px; height: 18px; padding: 0; border-radius: 50%; border: 1px solid var(--text-dim); background: none; color: var(--text-dim); font-size: 11px; cursor: pointer; }
+.info-pop { margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--glow); border-radius: 6px; font-size: 12px; line-height: 1.5; }
+
+/* Phase 26: browser tab */
+.browser-tab { flex: 1; width: 100%; display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.browser-bar { display: flex; gap: 6px; align-items: center; padding: 6px 0; }
+.browser-address { flex: 1; min-width: 0; }
+.browser-view { flex: 1; min-height: 0; border: 1px solid var(--glow); border-radius: 4px; }
+.browser-error { margin: 4px 0; }
+.tab-kind { opacity: 0.6; margin-right: 4px; font-size: 11px; }

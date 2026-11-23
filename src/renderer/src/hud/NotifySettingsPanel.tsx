@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { PanelIntro } from './Feat'
 import type { NotifySettings } from '@shared/tasks'
 
 /** Which task events show a Windows toast, plus quiet hours. Saved in main as soon as it changes. */
@@ -22,6 +23,7 @@ export function NotifySettingsPanel(): React.JSX.Element {
 
   return (
     <div data-testid="notify-settings">
+      <PanelIntro>Windows pop-ups for things that happen while you are in another window: a session needs your answer, or a task ends.</PanelIntro>
       {box('Show Windows toasts for background tasks', 'enabled')}
       {box('A session needs permission', 'permission', !s.enabled)}
       {box('A session or script finished', 'finished', !s.enabled)}
