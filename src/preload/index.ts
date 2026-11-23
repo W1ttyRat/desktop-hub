@@ -82,7 +82,17 @@ const api: HubApi = {
     dragStart: () => ipcRenderer.send(IPC.petDragStart),
     dragMove: () => ipcRenderer.send(IPC.petDragMove),
     dragEnd: () => ipcRenderer.send(IPC.petDragEnd),
-    click: () => ipcRenderer.send(IPC.petClick)
+    click: () => ipcRenderer.send(IPC.petClick),
+    onCursor: (cb) => {
+      const listener = (_e: Electron.IpcRendererEvent, g: { x: number; y: number; dist: number } | null): void => cb(g)
+      ipcRenderer.on(IPC.petCursor, listener)
+      return () => ipcRenderer.removeListener(IPC.petCursor, listener)
+    },
+    onClicked: (cb) => {
+      const listener = (): void => cb()
+      ipcRenderer.on(IPC.petClicked, listener)
+      return () => ipcRenderer.removeListener(IPC.petClicked, listener)
+    }
   },
   persona: {
     freshLine: (event) => ipcRenderer.invoke(IPC.personaFreshLine, event)

@@ -230,3 +230,9 @@ Short entries, newest at the bottom. Format: date — decision — why.
 - Destructive actions (discard, force push, branch delete which uses `-D`, stash drop) are confirmed with an inline bar in the renderer before the action is sent. Stash includes untracked files.
 - Commit message: a one-shot SDK call (no tools, no setting sources, Haiku) over `--stat` + staged diff capped at 24k chars; the text lands in the editable box, nothing is committed automatically. Usage is recorded under source `git`.
 - The panel stays disabled until the lists are refreshed after an action (avoids clicking stale rows) and refreshes on window focus (external edits); the phase 11 dashboard reloads on `git:changed`. No file watcher on the repo.
+
+## Phase 24 — livelier pet
+- Cursor polling lives in main (`windows/pet.ts`, 50 ms, only while the pet is shown, sends only when the quantized gaze changes); it sends gaze + distance to the HUD renderer, where the director already runs, and the existing mirror pushes the inputs to the pet. Gaze math is `shared/gaze.ts` in DIPs, so mixed-DPI monitors work (window bounds and cursor are both DIPs).
+- Central throttle is `shared/reactions.ts` `ReactionGate` used by the director for every bubble: per-reaction cooldown, global 2.5 s gap, `important` (permission, error, done, offline) skips the global gap, calm/normal/lively = cooldown ×2 / ×1 / ×0.5. Persona limiter (6 s) still sits behind it.
+- Any cursor movement while the pet shows counts as user activity (keeps it awake; the first movement after sleep = wake-up). Positions are never stored.
+- New toggles: pet hover, pet click, pet wake-up. Long idle → sleepy and session/script events already existed (idle / activity toggles). App focus switch reactions NOT built (needs a polling window watcher; not cheap).

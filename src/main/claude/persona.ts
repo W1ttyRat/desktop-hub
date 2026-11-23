@@ -15,6 +15,8 @@ const SITUATION: Record<PersonaEvent, string> = {
   notification: 'a desktop notification just arrived',
   morning: 'it is early morning and the user just started their day',
   multitask: 'several background tasks (coding sessions or scripts) are now running at the same time',
+  hover: 'the user moved their mouse cursor close to you on the desktop',
+  wake: 'the user came back after a long time away and you just woke up',
   sleepy: 'nothing has happened for a long while and you are getting sleepy'
 }
 

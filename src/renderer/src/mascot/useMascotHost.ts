@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { defaultToggles, type MascotToggles } from '@shared/mascot'
+import { REACTION_LEVELS, type ReactionLevel } from '@shared/reactions'
 import { mascotDirector } from './director'
 import { mascotController } from './MascotController'
 import { defaultPersonaSettings, PersonaSpeaker, type PersonaSettings } from './speaker'
@@ -13,7 +14,10 @@ export function loadToggles(): MascotToggles {
       activity: raw.activity ?? defaultToggles.activity,
       interactions: raw.interactions ?? defaultToggles.interactions,
       idle: raw.idle ?? defaultToggles.idle,
-      system: raw.system ?? defaultToggles.system
+      system: raw.system ?? defaultToggles.system,
+      petHover: raw.petHover ?? defaultToggles.petHover,
+      petClick: raw.petClick ?? defaultToggles.petClick,
+      petWake: raw.petWake ?? defaultToggles.petWake
     }
   } catch {
     return { ...defaultToggles }
@@ -26,6 +30,26 @@ export function saveToggle(k: keyof MascotToggles, v: boolean): void {
     localStorage.setItem(KEY, JSON.stringify(mascotDirector.toggles))
   } catch {
     /* storage unavailable: the toggle still applies for this run */
+  }
+}
+
+const LEVEL_KEY = 'mascot.level'
+
+export function loadLevel(): ReactionLevel {
+  try {
+    const v = localStorage.getItem(LEVEL_KEY)
+    return (REACTION_LEVELS as readonly string[]).includes(v ?? '') ? (v as ReactionLevel) : 'normal'
+  } catch {
+    return 'normal'
+  }
+}
+
+export function saveLevel(l: ReactionLevel): void {
+  mascotDirector.setLevel(l)
+  try {
+    localStorage.setItem(LEVEL_KEY, l)
+  } catch {
+    /* applies for this run only */
   }
 }
 
@@ -61,6 +85,7 @@ export function useMascotHost(): void {
   useEffect(() => {
     const saved = loadToggles()
     for (const k of Object.keys(saved) as (keyof MascotToggles)[]) mascotDirector.setToggle(k, saved[k])
+    mascotDirector.setLevel(loadLevel())
     personaSpeaker.configure(loadPersonaSettings())
     if (!navigator.onLine) mascotDirector.onSystem({ type: 'online', value: false })
 
@@ -75,11 +100,15 @@ export function useMascotHost(): void {
     const unsubReport = window.hub.report.onDone(() => mascotDirector.onSystem({ type: 'briefing' }))
     const unsubTasks = window.hub.tasks.onChange((tasks) => mascotDirector.onTasks(tasks))
     // Phase 8: mirror the inputs to the desktop pet (main relays; it only shows while the HUD is away).
+    const unsubCursor = window.hub.pet.onCursor((g) => (g ? mascotDirector.petCursor(g) : mascotDirector.petCursorGone()))
+    const unsubClick = window.hub.pet.onClicked(() => mascotDirector.petClicked())
     const push = (): void => window.hub.pet.pushInputs(mascotController.getInputs())
     push()
     const unsubPet = mascotController.subscribe(push)
     return () => {
       unsubPet()
+      unsubCursor()
+      unsubClick()
       window.clearInterval(id)
       window.removeEventListener('online', on)
       window.removeEventListener('offline', off)

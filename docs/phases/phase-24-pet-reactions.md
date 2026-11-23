@@ -16,7 +16,7 @@ and reacts to what the user does, without spamming.
 `src/main/windows/` (pet, cursor poll), `src/renderer/src/mascot/` (director, gaze), `src/shared/`
 
 ## Done check
-- [ ] Eyes follow the cursor in pet mode on both monitors; no polling when the pet is hidden
-- [ ] Each reaction fires; rapid triggers are throttled by the cooldown
-- [ ] CPU stays low with the pet idle (check Task Manager)
-- [ ] Vitest for the cooldown/priority logic and gaze mapping; typecheck; by-hand look in the real app
+- [~] (code only, not seen live) Eyes follow the cursor in pet mode on both monitors; no polling when the pet is hidden
+- [x] Each reaction fires; rapid triggers are throttled by the cooldown (Vitest)
+- [~] (not measured) CPU stays low with the pet idle (check Task Manager)
+- [x] Vitest for the cooldown/priority logic and gaze mapping; typecheck (by-hand look in the real app still open)

@@ -1,14 +1,18 @@
 import { useState } from 'react'
 import { MASCOT_EMOTIONS, MASCOT_STATES, type MascotToggles } from '@shared/mascot'
 import { mascotDirector } from './director'
-import { loadPersonaSettings, personaSpeaker, savePersonaSettings, saveToggle } from './useMascotHost'
+import { REACTION_LEVELS, type ReactionLevel } from '@shared/reactions'
+import { loadLevel, loadPersonaSettings, saveLevel, personaSpeaker, savePersonaSettings, saveToggle } from './useMascotHost'
 import { SpeechBubble } from './SpeechBubble'
 
 const TOGGLES: [keyof MascotToggles, string][] = [
   ['activity', '6a Claude activity'],
   ['interactions', '6b interactions'],
   ['idle', '6c idle life'],
-  ['system', '6d system events']
+  ['system', '6d system events'],
+  ['petHover', 'pet: hover'],
+  ['petClick', 'pet: click'],
+  ['petWake', 'pet: wake-up']
 ]
 import { mascotController, useMascotInputs } from './MascotController'
 import { Mascot, loadMascotRenderer, saveMascotRenderer, type MascotRenderer } from './Mascot'
@@ -19,6 +23,7 @@ export function MascotDebugPanel(): React.JSX.Element {
   const d = mascotController.dispatch
   const [persona, setPersona] = useState(() => ({ ...personaSpeaker.settings, ...loadPersonaSettings() }))
   const [renderer, setRenderer] = useState<MascotRenderer>(loadMascotRenderer)
+  const [level, setLevel] = useState<ReactionLevel>(loadLevel)
   const [toggles, setToggles] = useState(() => ({ ...mascotDirector.toggles }))
   return (
     <section className="panel mascot-panel">
@@ -88,6 +93,21 @@ export function MascotDebugPanel(): React.JSX.Element {
                 {label}
               </label>
             ))}
+            <label className="dim">
+              reactions{' '}
+              <select
+                value={level}
+                onChange={(e) => {
+                  const l = e.target.value as ReactionLevel
+                  saveLevel(l)
+                  setLevel(l)
+                }}
+              >
+                {REACTION_LEVELS.map((l) => (
+                  <option key={l}>{l}</option>
+                ))}
+              </select>
+            </label>
             <button className="btn" onClick={() => mascotDirector.onSystem({ type: 'notification' })}>
               fake notification
             </button>

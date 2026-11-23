@@ -18,9 +18,15 @@ export interface MascotToggles {
   idle: boolean
   /** 6d: system events (time of day, notifications, offline). */
   system: boolean
+  /** Phase 24: cursor comes close to the pet. */
+  petHover: boolean
+  /** Phase 24: click on the pet. */
+  petClick: boolean
+  /** Phase 24: wake-up when the user returns after a long rest. */
+  petWake: boolean
 }
 
-export const defaultToggles: MascotToggles = { activity: true, interactions: true, idle: true, system: true }
+export const defaultToggles: MascotToggles = { activity: true, interactions: true, idle: true, system: true, petHover: true, petClick: true, petWake: true }
 
 /** Things the OS or app can tell the mascot about (6d). */
 export type MascotSystemEvent = { type: 'notification' } | { type: 'briefing' } | { type: 'online'; value: boolean }

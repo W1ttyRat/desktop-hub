@@ -3,7 +3,11 @@ import { BrowserWindow, ipcMain, screen } from 'electron'
 import { IPC } from '@shared/ipc'
 import type { MascotInputs } from '@shared/mascot'
 import { settings } from '../store/settings'
+import { gazeFromCursor, quantizeGaze, sameGaze, type Gaze } from '@shared/gaze'
 import { clampPetPosition, defaultPetPosition } from './petPosition'
+
+/** Cursor poll period (ms): ~20 Hz, only while the pet is visible. */
+const GAZE_POLL_MS = 50
 
 /** Pet window edge in DIPs (square, transparent). */
 export const PET_SIZE = 200
@@ -33,6 +37,32 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
   let win: BrowserWindow | null = null
   let lastInputs: MascotInputs | null = null
   let drag: { cursor: Electron.Point; origin: { x: number; y: number } } | null = null
+
+  let pollTimer: ReturnType<typeof setInterval> | null = null
+  let lastGaze: Gaze | null = null
+  const toHud = (g: Gaze | null): void => {
+    const hud = getHud()
+    if (hud && !hud.isDestroyed()) hud.webContents.send(IPC.petCursor, g)
+  }
+  const poll = (): void => {
+    if (!win || win.isDestroyed() || !win.isVisible()) return
+    const g = quantizeGaze(gazeFromCursor(screen.getCursorScreenPoint(), win.getBounds()))
+    if (sameGaze(lastGaze, g)) return // idle cursor: no IPC at all
+    lastGaze = g
+    toHud(g)
+  }
+  const startPolling = (): void => {
+    if (pollTimer) return
+    lastGaze = null
+    pollTimer = setInterval(poll, GAZE_POLL_MS)
+  }
+  const stopPolling = (): void => {
+    if (!pollTimer) return
+    clearInterval(pollTimer)
+    pollTimer = null
+    lastGaze = null
+    toHud(null)
+  }
 
   const own = (e: Electron.IpcMainEvent): boolean => win !== null && e.sender === win.webContents
   const place = (pos: { x: number; y: number }): void => {
@@ -70,7 +100,10 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
     settings().set('petPosition', fixed)
   })
   ipcMain.on(IPC.petClick, (e) => {
-    if (own(e)) onRestore()
+    if (!own(e)) return
+    const hud = getHud()
+    if (hud && !hud.isDestroyed()) hud.webContents.send(IPC.petClicked)
+    onRestore()
   })
 
   screen.on('display-removed', recheck)
@@ -130,12 +163,15 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
       w.setIgnoreMouseEvents(true, { forward: true })
       w.showInactive()
       w.webContents.send(IPC.petShown)
+      startPolling()
     },
     hide() {
       drag = null
+      stopPolling()
       if (win && !win.isDestroyed()) win.hide()
     },
     destroy() {
+      stopPolling()
       if (win && !win.isDestroyed()) win.destroy()
       win = null
     }

@@ -14,7 +14,10 @@ const TOGGLE_LABELS: [keyof MascotToggles, string][] = [
   ['activity', 'Claude activity'],
   ['interactions', 'interactions'],
   ['idle', 'idle life'],
-  ['system', 'system events']
+  ['system', 'system events'],
+  ['petHover', 'pet hover'],
+  ['petClick', 'pet click'],
+  ['petWake', 'pet wake-up']
 ]
 
 interface Props {

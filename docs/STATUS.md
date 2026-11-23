@@ -1,7 +1,8 @@
 # Status
 Mascot restyled as "Shard", a faceted netrunner girl with a glitch effect (see DECISIONS, post phase 18; brief in docs/mascot-style.md).
 
-**Next up:** phase 24 — livelier desktop pet (`docs/phases/phase-24-pet-reactions.md`). Phases 24-25 planned; start each in a new session.
+**Next up:** phase 25 — customizable layout (`docs/phases/phase-25-*.md`). Start it in a new session.
+Open from phase 24 (1): not run live — look at the pet by hand on both monitors (eyes follow, hover/click/wake lines), and check Task Manager CPU with the pet idle.
 Open from phase 23 (1): the toolbar was verified live against a scratch repo + local bare remote; force push and branch delete confirms were seen/coded but a real remote (auth prompts disabled via `GIT_TERMINAL_PROMPT=0`) was not tried.
 Open from phase 21 (2): turn on auto-start in the installed app and reboot (login item + hidden start were only checked via `--startup` in dev); click the report toast by hand.
 Open from phase 17 (1): see the briefing toast on screen and click it by hand (toast was logged live; the click → show HUD path is code-only).
@@ -100,7 +101,7 @@ Decided (phase 4): mode (a) isolates `CLAUDE_CONFIG_DIR` in the public build onl
 - [x] "Git" section on the project page: changes with per-file stage/unstage/discard + diff, commit box with "Write message with Claude" (editable), fetch/pull/push/force push, branches (switch/new/delete), stash (push/pop/drop), log; destructive actions confirm inline; dashboard refreshes after each action (Vitest for parsers + a real temp repo incl. a local bare remote, typecheck, 254 tests green; verified live in an isolated dev instance over CDP on a scratch repo)
 
 ## Phase 24 — Livelier desktop pet
-- [ ] cursor eye tracking in pet mode; activity reactions; central cooldown/priority
+- [x] cursor eye tracking in pet mode (main polls 20 Hz only while visible, sends on change), hover / click / wake-up reactions with toggles, central `ReactionGate` (global gap, per-reaction cooldown, important events skip the queue, calm/normal/lively) (Vitest for gaze mapping + gate + director, typecheck, 270 tests green). Not checked live
 
 ## Phase 25 — Customizable layout
 - [ ] drag, resize, hide/restore panels; edit mode; per-page saved layout + reset

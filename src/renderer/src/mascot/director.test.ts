@@ -183,9 +183,13 @@ describe('phase 7 speech hooks', () => {
     const said: string[] = []
     d.speak = (e) => said.push(e)
     d.onSession(ev({ kind: 'permission_request', requestId: 'r', toolName: 'Bash', input: '', canAlwaysAllow: false }))
+    advance(1000)
     d.onSession(ev({ kind: 'result', costUsd: 0, isError: false }))
+    advance(1000)
     d.onSession(ev({ kind: 'result', costUsd: 0, isError: true }))
+    advance(3000)
     d.poke()
+    advance(3000)
     d.onSystem({ type: 'online', value: false })
     expect(said).toEqual(['permission', 'done', 'error', 'poke', 'offline'])
     d.setToggle('activity', false)
@@ -239,6 +243,7 @@ describe('phase 15 cross-project summary', () => {
     expect(c.getInputs().state).toBe('sad')
     expect(said).toContain('error')
     d.onTasks([task('s1', 'script', 'running')])
+    advance(1000)
     d.onTasks([task('s1', 'script', 'done')])
     expect(c.getInputs().state).toBe('happy')
     expect(said).toContain('done')
@@ -262,5 +267,99 @@ describe('phase 15 cross-project summary', () => {
     d.onTasks([task('s1', 'script', 'running')])
     d.onTasks([])
     expect(c.getInputs().state).not.toBe('thinking')
+  })
+})
+
+describe('phase 24 pet mode', () => {
+  const said: string[] = []
+  beforeEach(() => {
+    said.length = 0
+    d.speak = (e) => said.push(e)
+  })
+  const near = { x: 0.1, y: 0, dist: 0.1 }
+  const far = { x: 1, y: 0, dist: 3 }
+
+  it('turns the eyes toward the cursor and straightens when tracking stops', () => {
+    d.petCursor({ x: 0.5, y: -0.25, dist: 0.6 })
+    expect(c.getInputs().lookX).toBe(0.5)
+    expect(c.getInputs().lookY).toBe(-0.25)
+    d.petCursorGone()
+    expect(c.getInputs().lookX).toBe(0)
+  })
+
+  it('reacts once per approach, then needs the cursor to go away again; the cooldown also holds', () => {
+    d.petCursor(near)
+    d.petCursor(near)
+    expect(said).toEqual(['hover'])
+    advance(100)
+    d.petCursor(far)
+    d.petCursor(near) // approached again, but the 25 s cooldown has not passed
+    expect(said).toEqual(['hover'])
+    advance(26_000)
+    d.petCursor(far)
+    d.petCursor(near)
+    expect(said).toEqual(['hover', 'hover'])
+  })
+
+  it('calm doubles the cooldown, lively halves it', () => {
+    d.setLevel('calm')
+    d.petCursor(near)
+    advance(30_000)
+    d.petCursor(far)
+    d.petCursor(near)
+    expect(said).toEqual(['hover']) // 30 s < 50 s
+    d.setLevel('lively')
+    advance(100)
+    d.petCursor(far)
+    d.petCursor(near)
+    expect(said).toEqual(['hover', 'hover']) // 12.5 s cooldown passed
+  })
+
+  it('hover has its own toggle and keeps the eyes working', () => {
+    d.setToggle('petHover', false)
+    d.petCursor(near)
+    expect(said).toEqual([])
+    expect(c.getInputs().lookX).toBe(0.1)
+  })
+
+  it('wakes up when the cursor moves after a long rest, once', () => {
+    advance(T.sleepAfter + 10)
+    advance(3000) // past the global gap after the "sleepy" bubble
+    expect(c.getInputs().state).toBe('sleeping')
+    said.length = 0
+    d.petCursor(far)
+    expect(said).toEqual(['wake'])
+    expect(c.getInputs().state).toBe('happy')
+    d.petCursor({ ...far, x: 0.9 })
+    expect(said).toEqual(['wake'])
+  })
+
+  it('cursor movement anywhere keeps it from falling asleep, and wake can be switched off', () => {
+    for (let i = 0; i < 5; i++) {
+      advance(T.sleepAfter / 2)
+      d.petCursor({ ...far, x: 1 - i / 100 })
+    }
+    expect(said).not.toContain('sleepy')
+    d.setToggle('petWake', false)
+    advance(T.sleepAfter + 10)
+    advance(3000)
+    said.length = 0
+    d.petCursor(far)
+    expect(said).toEqual([])
+  })
+
+  it('a click on the pet pokes, honours its toggle and cooldown', () => {
+    d.petClicked()
+    expect(said).toEqual(['poke'])
+    d.setToggle('petClick', false)
+    advance(5000)
+    d.petClicked()
+    expect(said).toEqual(['poke'])
+  })
+
+  it('an important event skips the queue behind ordinary chatter', () => {
+    d.onSystem({ type: 'notification' })
+    d.onSession(ev({ kind: 'permission_request', requestId: 'r', toolName: 'Bash', input: '', canAlwaysAllow: false }))
+    expect(said).toEqual(['notification', 'permission'])
   })
 })

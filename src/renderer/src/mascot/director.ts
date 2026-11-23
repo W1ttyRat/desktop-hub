@@ -2,6 +2,7 @@ import type { SessionEvent } from '@shared/ipc'
 import type { Task, TaskState } from '@shared/tasks'
 import { defaultToggles, type MascotState, type MascotSystemEvent, type MascotToggles } from '@shared/mascot'
 import type { PersonaEvent } from '@shared/persona'
+import { ReactionGate, type ReactionLevel, type ReactionSpec } from '@shared/reactions'
 import { MascotController, mascotController } from './MascotController'
 
 /** Timings in ms. */
@@ -21,6 +22,27 @@ export const T = {
   pettingTurns: 4,
   pettingWindow: 1500
 }
+
+/** Cooldown/priority per persona reaction (phase 24). Cooldowns are for the "normal" level. */
+const SPECS: Record<PersonaEvent, ReactionSpec> = {
+  permission: { cooldown: 0, priority: 'important' },
+  error: { cooldown: 0, priority: 'important' },
+  done: { cooldown: 0, priority: 'important' },
+  offline: { cooldown: 0, priority: 'important' },
+  online: { cooldown: 0, priority: 'normal' },
+  notification: { cooldown: 4000, priority: 'normal' },
+  morning: { cooldown: 0, priority: 'normal' },
+  poke: { cooldown: 0, priority: 'normal' },
+  petted: { cooldown: 6000, priority: 'normal' },
+  sleepy: { cooldown: 0, priority: 'normal' },
+  multitask: { cooldown: 10_000, priority: 'normal' },
+  hover: { cooldown: 25_000, priority: 'normal' },
+  wake: { cooldown: 15_000, priority: 'normal' }
+}
+
+/** Gaze distance (in reach units) below which the cursor counts as "close", and above which it is "away" again. */
+export const HOVER_NEAR = 0.45
+export const HOVER_FAR = 1.2
 
 interface Hold {
   state: MascotState
@@ -63,6 +85,8 @@ export class MascotDirector {
   private lastHour = -1
   private scriptStates = new Map<string, TaskState>()
   private lastActive = 0
+  private hoverArmed = true
+  private gate: ReactionGate
 
   constructor(
     private c: MascotController = mascotController,
@@ -70,8 +94,23 @@ export class MascotDirector {
     private rand: () => number = Math.random,
     private hour: () => number = () => new Date().getHours()
   ) {
+    this.gate = new ReactionGate(SPECS, now)
     this.lastActivityAt = now()
     this.nextBlinkAt = this.lastActivityAt + this.blinkGap()
+  }
+
+  /** calm / normal / lively: scales every cooldown. */
+  setLevel(l: ReactionLevel): void {
+    this.gate.level = l
+  }
+
+  get level(): ReactionLevel {
+    return this.gate.level
+  }
+
+  /** Every bubble goes through the central gate. */
+  private say(e: PersonaEvent): void {
+    if (this.gate.allow(e)) this.speak?.(e)
   }
 
   setToggle(k: keyof MascotToggles, v: boolean): void {
@@ -101,7 +140,7 @@ export class MascotDirector {
         tab.running = e.status === 'running'
         if (e.status === 'error') {
           this.resultHold = { state: 'sad', until: t + T.sadHold }
-          this.speak?.('error')
+          this.say('error')
         }
         if (e.status === 'closed') this.tabs.delete(e.tabId)
         break
@@ -117,7 +156,7 @@ export class MascotDirector {
         break
       case 'permission_request':
         tab.pending.add(e.requestId)
-        this.speak?.('permission')
+        this.say('permission')
         break
       case 'permission_resolved':
         tab.pending.delete(e.requestId)
@@ -127,7 +166,7 @@ export class MascotDirector {
         this.resultHold = e.isError
           ? { state: 'sad', until: t + T.sadHold }
           : { state: 'happy', until: t + T.happyHold }
-        this.speak?.(e.isError ? 'error' : 'done')
+        this.say(e.isError ? 'error' : 'done')
         break
     }
     this.apply()
@@ -160,7 +199,7 @@ export class MascotDirector {
         this.touch()
         const failed = task.state === 'failed'
         this.resultHold = { state: failed ? 'sad' : 'happy', until: t + (failed ? T.sadHold : T.happyHold) }
-        this.speak?.(failed ? 'error' : 'done')
+        this.say(failed ? 'error' : 'done')
       }
     }
     for (const key of [...this.scriptStates.keys()]) {
@@ -171,7 +210,7 @@ export class MascotDirector {
     const active = tasks.filter((x) => x.state === 'running' || x.state === 'waiting').length
     if (active >= 2 && this.lastActive < 2) {
       this.touch()
-      this.speak?.('multitask')
+      this.say('multitask')
     }
     this.lastActive = active
     this.apply()
@@ -182,11 +221,56 @@ export class MascotDirector {
   pointer(x: number, y: number, overMascot: boolean): void {
     if (!this.toggles.interactions) return
     this.lastPointerAt = this.now()
-    this.touch()
+    this.userActive()
     this.c.dispatch({ type: 'look', x, y })
     if (overMascot) this.detectPetting(x)
     else this.lastX = null
     this.apply()
+  }
+
+  // ---- phase 24: pet mode (cursor polled by main; positions only, nothing is stored) ----
+  /** Gaze from the global cursor relative to the pet, plus its distance in reach units. */
+  petCursor(g: { x: number; y: number; dist: number }): void {
+    const t = this.now()
+    this.userActive() // any cursor movement means the user is back
+    if (this.toggles.interactions) {
+      this.c.dispatch({ type: 'look', x: g.x, y: g.y })
+      if (g.dist < 2) this.lastPointerAt = t
+    }
+    if (g.dist >= HOVER_FAR) this.hoverArmed = true
+    else if (g.dist < HOVER_NEAR && this.hoverArmed) {
+      this.hoverArmed = false
+      if (this.toggles.petHover && this.gate.allow('hover')) {
+        this.c.dispatch({ type: 'poke' })
+        this.interactHold = { state: 'thinking', until: t + T.pokeHold }
+        this.speak?.('hover')
+      }
+    }
+    this.apply()
+  }
+
+  /** Pet hidden (HUD is back) or cursor tracking stopped: stand straight again. */
+  petCursorGone(): void {
+    this.hoverArmed = true
+    if (this.toggles.interactions) this.c.dispatch({ type: 'look', x: 0, y: 0 })
+  }
+
+  /** The pet was clicked (main is about to bring the HUD back). */
+  petClicked(): void {
+    if (!this.toggles.petClick || !this.toggles.interactions) return
+    if (!this.gate.allow('click')) return
+    this.poke()
+  }
+
+  /** User input after a long rest: wake up. Must run before `touch()` resets the idle clock. */
+  private userActive(): void {
+    const wasSleeping = this.toggles.idle && this.sleeping(this.now())
+    this.touch()
+    if (wasSleeping && this.toggles.petWake && this.gate.allow('wake')) {
+      this.c.dispatch({ type: 'blink' })
+      this.interactHold = { state: 'happy', until: this.now() + T.pokeHold }
+      this.speak?.('wake')
+    }
   }
 
   pointerLeft(): void {
@@ -200,7 +284,7 @@ export class MascotDirector {
     this.touch()
     this.c.dispatch({ type: 'poke' })
     this.interactHold = { state: 'thinking', until: this.now() + T.pokeHold }
-    this.speak?.('poke')
+    this.say('poke')
     this.apply()
   }
 
@@ -234,7 +318,7 @@ export class MascotDirector {
     if (this.turns.length >= T.pettingTurns) {
       this.turns = []
       this.interactHold = { state: 'happy', until: t + T.pettingHold }
-      this.speak?.('petted')
+      this.say('petted')
     }
   }
 
@@ -246,16 +330,16 @@ export class MascotDirector {
     if (e.type === 'notification') {
       this.c.dispatch({ type: 'poke' })
       this.systemHold = { state: 'thinking', until: t + T.notifyHold }
-      this.speak?.('notification')
+      this.say('notification')
     } else if (e.type === 'briefing') {
       this.systemHold = { state: 'happy', until: t + T.greetHold }
-      this.speak?.('morning')
+      this.say('morning')
     } else if (e.value) {
       this.systemHold = { state: 'happy', until: t + T.greetHold }
-      this.speak?.('online')
+      this.say('online')
     } else {
       this.systemHold = { state: 'sad', until: Infinity }
-      this.speak?.('offline')
+      this.say('offline')
     }
     this.apply()
   }
@@ -270,7 +354,7 @@ export class MascotDirector {
     const h = this.hour()
     if (this.toggles.system && this.lastHour !== -1 && h !== this.lastHour && h >= 6 && h < 10 && this.lastHour < 6) {
       this.systemHold = { state: 'happy', until: t + T.greetHold } // good morning
-      this.speak?.('morning')
+      this.say('morning')
     }
     this.lastHour = h
 
@@ -282,7 +366,7 @@ export class MascotDirector {
     if (this.sleeping(t)) {
       if (!this.sleepyFired) {
         this.sleepyFired = true
-        this.speak?.('sleepy')
+        this.say('sleepy')
       }
       return
     }
