@@ -1,5 +1,6 @@
 import Store from 'electron-store'
 import { DEFAULT_HOTKEY, type HotkeySettings } from '@shared/hotkey'
+import { DEFAULT_PHONE, type PhoneResult, type PhoneSettings } from '@shared/phone'
 import { DEFAULT_PCNOTIFY, type PcNotifySettings } from '@shared/pcnotify'
 import { DEFAULT_REPORT, type Report, type ReportSettings } from '@shared/report'
 import { DEFAULT_ROUTINES, type Briefing, type RoutineSettings } from '@shared/routines'
@@ -28,6 +29,11 @@ export interface Settings {
   report: ReportSettings
   /** The last report with notification text stripped (the full one is memory only). */
   reportLast: Report | null
+  /** Phone notifications (phase 28); always read through `sanitizePhone`. */
+  phone: PhoneSettings
+  /** ntfy topic encrypted with safeStorage, base64. Never sent to the renderer or logged. */
+  phoneTopic: string | null
+  phoneLast: PhoneResult | null
 }
 
 let store: Store<Settings> | null = null
@@ -48,7 +54,10 @@ export function settings(): Store<Settings> {
         routines: DEFAULT_ROUTINES,
         routinesLast: null,
         report: DEFAULT_REPORT,
-        reportLast: null
+        reportLast: null,
+        phone: DEFAULT_PHONE,
+        phoneTopic: null,
+        phoneLast: null
       },
       schema: {
         theme: { type: 'string', enum: [...THEMES] },
@@ -70,7 +79,10 @@ export function settings(): Store<Settings> {
         routines: { type: 'object' },
         routinesLast: { type: ['object', 'null'] },
         report: { type: 'object' },
-        reportLast: { type: ['object', 'null'] }
+        reportLast: { type: ['object', 'null'] },
+        phone: { type: 'object' },
+        phoneTopic: { type: ['string', 'null'] },
+        phoneLast: { type: ['object', 'null'] }
       }
     })
   }

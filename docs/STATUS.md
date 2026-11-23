@@ -1,7 +1,8 @@
 # Status
 Mascot restyled as "Shard", a faceted netrunner girl with a glitch effect (see DECISIONS, post phase 18; brief in docs/mascot-style.md).
 
-**Next up:** phase 28 (`docs/phases/phase-28-phone-notifications.md`). Start it in a new session.
+**Next up:** nothing planned (phases 0-28 done). Pick the next item from the open live checks below or add a phase.
+Open from phase 28 (1): nothing run live. Subscribe to a topic in the ntfy app, paste it on Home → Notifications → Phone, press "Send test", then let a session finish/ask for permission while the HUD is in the background.
 Open from phase 27 (1): nothing was run live (code + Vitest + typecheck + build only). By hand in the dev app: watch the mascot walk/jump between panels and not block clicks; open a project page (it walks over), add a todo (question with buttons), open a dirty repo; chattiness quiet/normal/chatty; minimize: the pet waves and strolls, restore; measure CPU idle and roaming in Task Manager (frame cap 30 fps).
 Open from phase 26 (1): nothing was run live (code + Vitest + typecheck + build only). By hand in the dev app: run a saved command then type in its terminal; stop a reply ("Stopped"); open the browser tab (palette → Open browser), try back/forward/reload and `file:///x`; press Praise; use "remind me now"; dev-only Claude tags visible, gone in a build.
 Open from phase 25 (1): edit the project-page layout by eye once (verified live on Home Dashboard; project page only checked that it renders).
@@ -114,3 +115,6 @@ Decided (phase 4): mode (a) isolates `CLAUDE_CONFIG_DIR` in the public build onl
 
 ## Phase 27 — Living mascot
 - [x] click-through roaming layer with perches from the DOM panels, behavior weights + non-teleporting walker/jumps, 9 poses as canvas transforms, in-memory watcher (page / git dirty / todo / session result), buttoned questions throttled by `AskGate` + quiet/normal/chatty setting + `roam` toggle, remarks through `ReactionGate`, pet arrives waving and strolls the desktop edge (Vitest for roam/pose/ask/stroll/director/reducer, typecheck, 344 tests green, electron-vite build). Not run live; CPU not measured
+
+## Phase 28 — Notifications to the phone
+- [x] ntfy sink behind `PhoneSink`, topic in safeStorage (write-only), Home → Notifications → Phone panel (master off, per-event switches, hide names, only-when-away, quiet hours, min gap, send test, last result), hooks on task/briefing/report alerts, dedupe + retry/backoff, never blocks the tracker (Vitest for formatting/throttle/quiet hours/retry/sink, typecheck, 367 tests green). Not run live

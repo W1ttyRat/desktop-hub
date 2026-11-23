@@ -2,6 +2,8 @@ import { BrowserWindow, ipcMain, Notification } from 'electron'
 import { IPC } from '@shared/ipc'
 import { briefingSummary, isDue, sanitizeRoutines, sinceFor, type Briefing, type RoutineSettings, type RoutinesState } from '@shared/routines'
 import { listVisibleProjects } from '../projects/service'
+import { reportMessage } from '@shared/phone'
+import { notifyPhone } from '../phone/phoneIpc'
 import { settings } from '../store/settings'
 import { runGitBriefing } from './gitBriefing'
 
@@ -27,6 +29,7 @@ function broadcast(channel: string, payload: unknown): void {
 }
 
 function toast(b: Briefing): void {
+  notifyPhone('briefing', `briefing:${b.at}`, (hide) => reportMessage('briefing', briefingSummary(b), hide))
   if (!deps || !get().toast || deps.hudFocused() || !Notification.isSupported()) return
   const title = 'Morning briefing'
   const body = briefingSummary(b)

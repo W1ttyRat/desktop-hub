@@ -9,6 +9,7 @@ import type { Task } from '@shared/tasks'
 import type { Briefing, RoutinesState } from '@shared/routines'
 import type { Report, ReportState } from '@shared/report'
 import type { PcNotifySource, PcNotifyState } from '@shared/pcnotify'
+import type { PhoneState } from '@shared/phone'
 
 const api: HubApi = {
   window: {
@@ -171,6 +172,17 @@ const api: HubApi = {
     },
     getSettings: () => ipcRenderer.invoke(IPC.tasksGetSettings),
     setSettings: (s) => ipcRenderer.invoke(IPC.tasksSetSettings, s)
+  },
+  phone: {
+    get: () => ipcRenderer.invoke(IPC.phoneGet),
+    set: (s) => ipcRenderer.invoke(IPC.phoneSet, s),
+    setTopic: (t) => ipcRenderer.invoke(IPC.phoneSetTopic, t),
+    test: () => ipcRenderer.invoke(IPC.phoneTest),
+    onState: (cb) => {
+      const listener = (_e: Electron.IpcRendererEvent, s: PhoneState): void => cb(s)
+      ipcRenderer.on(IPC.phoneState, listener)
+      return () => ipcRenderer.removeListener(IPC.phoneState, listener)
+    }
   },
   pcNotify: {
     get: () => ipcRenderer.invoke(IPC.pcNotifyGet),

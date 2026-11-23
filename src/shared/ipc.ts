@@ -6,6 +6,7 @@ import type { MascotInputs } from './mascot'
 import type { PersonaEvent } from './persona'
 import type { VoiceEvent } from './voice'
 import type { HotkeySettings, HotkeyState, QuickPromptRequest } from './hotkey'
+import type { PhoneSettings, PhoneState } from './phone'
 import type { NotifySettings, Task } from './tasks'
 import type { Briefing, RoutineSettings, RoutinesState } from './routines'
 import type { UsageEntry } from './usage'
@@ -280,6 +281,15 @@ export interface HubApi {
     getSettings(): Promise<NotifySettings>
     setSettings(s: NotifySettings): Promise<NotifySettings>
   }
+  phone: {
+    get(): Promise<PhoneState>
+    set(s: PhoneSettings): Promise<PhoneState>
+    /** Store (or clear with null) the ntfy topic. It is write-only: it never comes back. */
+    setTopic(topic: string | null): Promise<PhoneState>
+    /** Send a test message now; resolves with the new state (last result included). */
+    test(): Promise<PhoneState>
+    onState(cb: (s: PhoneState) => void): () => void
+  }
   pcNotify: {
     get(): Promise<PcNotifyState>
     set(s: PcNotifySettings): Promise<PcNotifyState>
@@ -449,6 +459,11 @@ export const IPC = {
   tasksFocus: 'tasks:focus',
   tasksGetSettings: 'tasks:get-settings',
   tasksSetSettings: 'tasks:set-settings',
+  phoneGet: 'phone:get',
+  phoneSet: 'phone:set',
+  phoneSetTopic: 'phone:set-topic',
+  phoneTest: 'phone:test',
+  phoneState: 'phone:state',
   sessionOpen: 'session:open',
   sessionSend: 'session:send',
   sessionInterrupt: 'session:interrupt',

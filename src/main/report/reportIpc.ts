@@ -4,7 +4,9 @@ import {
   buildReport, gitCard, isReportDue, notificationCards, reportSummary, sanitizeReport, stripDetails, tasksCard, todosCard,
   type OpenTodos, type Report, type ReportCard, type ReportSettings, type ReportState
 } from '@shared/report'
+import { reportMessage } from '@shared/phone'
 import { sinceFor } from '@shared/routines'
+import { notifyPhone } from '../phone/phoneIpc'
 import { listVisibleProjects } from '../projects/service'
 import { createNotesStore } from '../store/notes'
 import { runGitBriefing } from '../routines/gitBriefing'
@@ -69,6 +71,7 @@ async function build(s: ReportSettings, now: number): Promise<Report> {
 }
 
 function toast(r: Report): void {
+  notifyPhone('report', `report:${r.at}`, (hide) => reportMessage('report', reportSummary(r), hide))
   if (!deps || !get().toast || deps.hudFocused() || !Notification.isSupported()) return
   const title = 'Needs your attention'
   const body = reportSummary(r)

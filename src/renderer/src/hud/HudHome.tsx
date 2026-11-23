@@ -5,6 +5,7 @@ import { NotesTodo } from './NotesTodo'
 import { ProjectPicker } from './ProjectPicker'
 import { HotkeySettings } from './HotkeySettings'
 import { NotifySettingsPanel } from './NotifySettingsPanel'
+import { PhoneSettingsPanel } from './PhoneSettingsPanel'
 import { PcNotifyPanel } from './PcNotifyPanel'
 import { RoutinesPanel } from './RoutinesPanel'
 import { ReportPanel } from './ReportPanel'
@@ -129,6 +130,8 @@ export function HudHome({ auth, onResetAuth, onOpenSession, onOpenPage, onOpenTa
             <NotifySettingsPanel />
             <h2 className="panel-title">PC notifications</h2>
             <PcNotifyPanel />
+            <h2 className="panel-title">Phone</h2>
+            <PhoneSettingsPanel />
           </section>
         )}
         {section === 'report' && (

@@ -1,6 +1,8 @@
 import { BrowserWindow, ipcMain, Notification } from 'electron'
 import { IPC } from '@shared/ipc'
 import { sanitizeNotify, shouldToast, summarize, toastText, type NotifySettings, type Task, type TaskSummary } from '@shared/tasks'
+import { taskMessage } from '@shared/phone'
+import { notifyPhone } from '../phone/phoneIpc'
 import { settings } from '../store/settings'
 import { TaskTracker, type TaskChange } from './tracker'
 
@@ -38,6 +40,8 @@ export interface TaskAlertDeps {
 export function startTaskAlerts(d: TaskAlertDeps): void {
   const live = new Set<Notification>()
   const toast = (c: NonNullable<TaskChange['toast']>): void => {
+    // Phone push has its own switches; one message per (kind, task, state change), never blocks the toast.
+    notifyPhone(c.kind, `${c.kind}:${c.task.id}:${c.task.since}`, (hide) => taskMessage(c.kind, c.task, hide))
     const nowD = (d.now ?? ((): Date => new Date()))()
     if (!shouldToast(getNotify(), c.kind, nowD.getHours() * 60 + nowD.getMinutes())) return
     if (d.hudFocused() || !Notification.isSupported()) return

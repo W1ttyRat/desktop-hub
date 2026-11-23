@@ -5,6 +5,7 @@ import { registerBrowserIpc } from './browser/browserIpc'
 import { createPet, type PetHandle } from './windows/pet'
 import { createTray, type TrayHandle } from './tray'
 import { startTaskAlerts } from './tasks/tasksIpc'
+import { registerPhoneIpc } from './phone/phoneIpc'
 import { shutdownRoutines, startRoutines } from './routines/routinesIpc'
 import { startReport } from './report/reportIpc'
 import { isStartupLaunch } from '@shared/report'
@@ -66,6 +67,9 @@ async function main(): Promise<void> {
     onSummary: (s) => tray?.setSummary(s),
     log: (l) => console.log(l)
   })
+
+  // Phase 28: optional phone push (ntfy); topic in safeStorage, off by default.
+  registerPhoneIpc(() => !!hud && hud.isVisible() && !hud.isMinimized() && hud.isFocused())
 
   // Phase 16: mascot reacts to new PC notifications (opt-in; listener runs only while switched on).
   startPcNotify()

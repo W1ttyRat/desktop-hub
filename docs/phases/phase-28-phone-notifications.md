@@ -17,6 +17,6 @@ routine and attention reports) to the user's phone. (Source: user notes, 2026-11
 `src/main/` (new `phone/` sink + settings), `src/shared/` (IPC types), `src/renderer/src/hud/` (settings UI), `docs/DECISIONS.md`
 
 ## Done check
-- [ ] Test notification arrives on the phone
-- [ ] A session finishing/needing permission sends once (no duplicates), respects switches and quiet hours
-- [ ] Token never appears in logs/IPC; Vitest for sink formatting, throttling, quiet hours; typecheck
+- [ ] Test notification arrives on the phone (not run live: needs a phone + topic)
+- [x] A session finishing/needing permission sends once (no duplicates), respects switches and quiet hours (Vitest)
+- [x] Token never appears in logs/IPC; Vitest for sink formatting, throttling, quiet hours; typecheck
