@@ -37,8 +37,8 @@ export function MascotDebugPanel(): React.JSX.Element {
   const m = useMascotInputs()
   const d = mascotController.dispatch
   const [persona, setPersona] = useState(() => ({ ...personaSpeaker.settings, ...loadPersonaSettings() }))
-  const artStyle = useSyncExternalStore(subscribeArtStyle, () => getArtStyle(character))
   const character = useSyncExternalStore(subscribeCharacter, getCharacter)
+  const artStyle = useSyncExternalStore(subscribeArtStyle, () => getArtStyle(character))
   const [level, setLevel] = useState<ReactionLevel>(loadLevel)
   const [breakMode, setBreakMode] = useState<BreakMode>(loadBreakMode)
   const [snoozed, setSnoozed] = useState(() => mascotDirector.breaksSnoozed)
