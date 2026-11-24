@@ -42,20 +42,22 @@ interface Sheet {
   mul?: number
   /** shared ground only: how much of the hop height to keep (cells are only so tall) */
   hop?: number
+  /** output frames whose eyes are closed (laughing): no iris is looked for, so hair tips are not taken for eyes */
+  noEyes?: number[]
 }
 
 /** What has been generated so far. Add a row per accepted sheet. */
 const SHEETS: Sheet[] = [
   { clip: 'idle', file: 'ai-idle.jpg', cells: 6, use: [0, 3, 5, 3], ground: 'feet' },
-  { clip: 'perch', file: 'ai-perch.jpg', cells: 6, ground: 'ledge' },
+  { clip: 'perch', file: 'ai-perch.jpg', cells: 6, ground: 'ledge', mul: 0.82 },
   { clip: 'sleep', file: 'ai-sleep.jpg', cells: 6, ground: 'feet' },
-  { clip: 'walk', file: 'ai-walk.jpg', cells: 8, use: [1, 0, 4, 0], ground: 'feet', align: 'torso' },
+  { clip: 'walk', file: 'ai-walk.jpg', cells: 8, use: [1, 2, 3, 4, 6, 7, 0], ground: 'feet', align: 'torso' },
   { clip: 'dance', file: 'ai-dance.jpg', cells: 6, ground: 'feet', align: 'torso' },
   { clip: 'wave', file: 'ai-wave.jpg', cells: 6, use: [0, 1, 2, 3, 2, 1], ground: 'feet', align: 'torso' },
   { clip: 'think', file: 'ai-think.jpg', cells: 6, ground: 'feet', align: 'torso' },
   { clip: 'surprised', file: 'ai-surprised.jpg', cells: 6, use: [1, 2, 3, 4, 3, 2], ground: 'shared', align: 'torso', hop: 0.5 },
   { clip: 'worried', file: 'ai-worried.jpg', cells: 6, ground: 'feet', align: 'torso' },
-  { clip: 'happy', file: 'ai-happy.jpg', cells: 6, ground: 'shared', align: 'torso', mul: 1.1, hop: 0.45 }
+  { clip: 'happy', file: 'ai-happy.jpg', cells: 6, use: [5, 1, 2, 3, 1, 5], ground: 'shared', align: 'torso', mul: 1.1, hop: 0.45, noEyes: [2, 3] }
 ]
 
 /** Frame picks per character (add `use` / `mul` / `hop` here as sheets come in); Shard keeps the rows above. */
@@ -64,7 +66,7 @@ const OTHER: Record<string, Sheet[]> = {
     { clip: 'idle', file: 'ai-idle.jpg', cells: 6, use: [0, 1, 2, 1], ground: 'feet' },
     { clip: 'perch', file: 'ai-perch.jpg', cells: 6, use: [0, 1, 2, 3, 4, 5], ground: 'ledge', mul: 0.82 },
     { clip: 'sleep', file: 'ai-sleep.jpg', cells: 6, use: [0, 1, 2, 1], ground: 'feet' },
-    { clip: 'walk', file: 'ai-walk.jpg', cells: 6, use: [1, 2, 3, 4], ground: 'feet', align: 'torso' },
+    { clip: 'walk', file: 'ai-walk.jpg', cells: 8, use: [0, 1, 2, 3, 4, 5, 6, 7], ground: 'feet', align: 'torso' },
     { clip: 'happy', file: 'ai-happy.jpg', cells: 6, ground: 'shared', align: 'torso', mul: 1.1, hop: 0.45 },
     { clip: 'wave', file: 'ai-wave.jpg', cells: 6, use: [2, 3, 2, 3], ground: 'feet', align: 'torso' },
     { clip: 'dance', file: 'ai-dance.jpg', cells: 6, use: [0, 1, 2, 3, 4, 3], ground: 'feet', align: 'torso' },
@@ -75,11 +77,12 @@ const OTHER: Record<string, Sheet[]> = {
     { clip: 'idle', file: 'ai-idle.jpg', cells: 6, use: [0, 1, 5, 1], ground: 'feet' },
     { clip: 'perch', file: 'ai-perch.jpg', cells: 6, use: [0, 1, 2, 3, 4, 5], ground: 'ledge', mul: 0.82 },
     { clip: 'sleep', file: 'ai-sleep.jpg', cells: 6, use: [0, 1, 2, 1], ground: 'feet', mul: 0.84 },
-    { clip: 'walk', file: 'ai-walk.jpg', cells: 6, use: [1, 3, 4, 3], ground: 'feet', align: 'torso' },
-    { clip: 'happy', file: 'ai-happy.jpg', cells: 6, ground: 'shared', align: 'torso', mul: 1.1, hop: 0.45 },
-    { clip: 'wave', file: 'ai-wave.jpg', cells: 6, use: [0, 1, 2, 1], ground: 'feet', align: 'torso', mul: 0.84 },
+    { clip: 'walk', file: 'ai-walk.jpg', cells: 8, use: [0, 1, 2, 3, 4, 5, 6, 7], ground: 'feet', align: 'torso' },
+    { clip: 'happy', file: 'ai-happy.jpg', cells: 6, use: [0, 2, 5, 2], ground: 'shared', align: 'torso', mul: 1.1, hop: 0.45 },
+    // wave/think are 3-frame sheets (Gemini ignored gap requests with 6 figures); ping-pong 0,1,2,1
+    { clip: 'wave', file: 'ai-wave.jpg', cells: 3, use: [0, 1, 2, 1], ground: 'feet', align: 'torso', mul: 0.84 },
     { clip: 'dance', file: 'ai-dance.jpg', cells: 6, use: [0, 1, 2, 3, 2, 1], ground: 'feet', align: 'torso', mul: 0.84 },
-    { clip: 'think', file: 'ai-think.jpg', cells: 6, use: [0, 1, 2, 1], ground: 'feet', align: 'torso', mul: 0.84 },
+    { clip: 'think', file: 'ai-think.jpg', cells: 3, use: [0, 1, 2, 1], ground: 'feet', align: 'torso', mul: 0.84 },
     { clip: 'surprised', file: 'ai-surprised.jpg', cells: 6, use: [1, 2, 3, 2], ground: 'shared', align: 'torso', hop: 0.5 }
   ]
 }
@@ -144,7 +147,7 @@ async function cut(s: Sheet): Promise<Cut> {
   const alpha = cutBackground(rgba, w, h, keyFromCorners(rgba, w, h))
   // keyed before the frame/ledge erase: the legs under the ledge stay connected to the body through the ledge's dark line
   const alpha0 = cutBackground(rawRgba, w, h, keyFromCorners(rawRgba, w, h))
-  const ledge = s.ground === 'ledge' ? removeLedge(rgba, w, h) : null
+  const ledge = s.ground === 'ledge' ? removeLedge(rgba, w, h, s.cells) : null
   if (ledge !== null) for (let i = 0; i < alpha.length; i++) alpha[i] = rgba[i * 4 + 3]
   const cw = Math.floor(w / s.cells)
   const blobs: Uint8Array[] = []
@@ -232,7 +235,7 @@ async function pack(s: Sheet, scale: number, refH: number): Promise<void> {
   })
   const out = ac.getImageData(0, 0, art.width, CH)
   // eyes-only gaze: lift the irises out of the body strip into their own layer (phase 36)
-  const eyes = extractEyes(out.data, CW, CH, pick.length)
+  const eyes = extractEyes(out.data, CW, CH, pick.length, 0.5, s.noEyes)
   ac.putImageData(out, 0, 0)
   const m = tintMask(out.data)
   mc.putImageData(new ImageData(m, art.width, CH), 0, 0)

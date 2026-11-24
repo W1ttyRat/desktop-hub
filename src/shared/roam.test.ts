@@ -29,6 +29,11 @@ describe('perchesFrom', () => {
     const p = perchesFrom([{ id: 'tabs', kind: 'bar', rect: { x: 0, y: 60, w: 800, h: 30 } }], vp)
     expect(p.find((q) => q.id === 'tabs')?.y).toBe(90)
   })
+  it('drops perches nearer the window top than the figure is tall (head would be hidden)', () => {
+    const bar: Surface = { id: 'tabs', kind: 'bar', rect: { x: 0, y: 60, w: 800, h: 30 } }
+    expect(perchesFrom([bar], vp, 0, 200).find((q) => q.id === 'tabs')).toBeUndefined()
+    expect(perchesFrom([bar], vp, 0, 80).find((q) => q.id === 'tabs')?.y).toBe(90)
+  })
 })
 
 describe('behavior selection', () => {

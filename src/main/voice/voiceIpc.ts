@@ -1,6 +1,6 @@
 import { BrowserWindow, ipcMain } from 'electron'
 import { IPC } from '@shared/ipc'
-import { MAX_SPOKEN_CHARS, type VoiceEvent } from '@shared/voice'
+import { MAX_SPOKEN_CHARS, isVoiceCharacter, type VoiceEvent } from '@shared/voice'
 import { VoiceHost } from './host'
 
 let host: VoiceHost | null = null
@@ -29,9 +29,9 @@ export function registerVoiceIpc(): void {
   })
   ipcMain.handle(IPC.voiceListenStart, () => getHost().startListening())
   ipcMain.handle(IPC.voiceListenStop, () => getHost().stopListening())
-  ipcMain.handle(IPC.voiceSpeak, async (_e, text: unknown) => {
+  ipcMain.handle(IPC.voiceSpeak, async (_e, text: unknown, character: unknown) => {
     if (typeof text !== 'string' || !text.trim()) return
-    await getHost().speak(text.slice(0, MAX_SPOKEN_CHARS * 2))
+    await getHost().speak(text.slice(0, MAX_SPOKEN_CHARS * 2), isVoiceCharacter(character) ? character : undefined)
   })
   ipcMain.handle(IPC.voiceStopSpeak, () => {
     host?.stopSpeaking()

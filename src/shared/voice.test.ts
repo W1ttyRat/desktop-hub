@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { VISEME_COUNT } from './mascot'
-import { mouthForSapiViseme, parseHostLine, SAPI_TO_MOUTH, stripForSpeech } from './voice'
+import { mouthForSapiViseme, parseHostLine, SAPI_TO_MOUTH, ssmlFor, stripForSpeech, VOICE_CHARACTERS, VOICE_PROFILES } from './voice'
 
 describe('viseme map', () => {
   it('covers all 22 SAPI visemes and stays inside the mascot range', () => {
@@ -64,5 +64,19 @@ describe('parseHostLine', () => {
     expect(parseHostLine('{"t":"nope"}')).toBeNull()
     expect(parseHostLine('{"t":"viseme"}')).toBeNull()
     expect(parseHostLine('﻿{"t":"listening"}')).toEqual({ t: 'listening' })
+  })
+})
+
+describe('voice profiles', () => {
+  it('every character has its own pitch/rate combination', () => {
+    const keys = VOICE_CHARACTERS.map((c) => `${VOICE_PROFILES[c].pitch}/${VOICE_PROFILES[c].rate}`)
+    expect(new Set(keys).size).toBe(VOICE_CHARACTERS.length)
+  })
+  it('ssml escapes the text and carries signed prosody', () => {
+    const x = ssmlFor('a < b & "c"', VOICE_PROFILES.shard)
+    expect(x).toContain('a &lt; b &amp; &quot;c&quot;')
+    expect(x).toContain('pitch="-12%"')
+    expect(x).toContain('rate="+6%"')
+    expect(x).not.toMatch(/<b/)
   })
 })

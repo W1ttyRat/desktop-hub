@@ -40,6 +40,19 @@ describe.skipIf(!live)('voice host (System.Speech loopback)', () => {
     expect(events.some((e) => e.t === 'speak-end')).toBe(true)
   }, 40_000)
 
+  it('speaks as each character (SSML profile) and ends cleanly', async () => {
+    for (const who of ['shard', 'volt', 'nyx'] as const) {
+      const events: HostEvent[] = []
+      host.onEvent = (e) => events.push(e)
+      await host.speak('Hi. <Tom & Jerry> said "ok".', who)
+      const start = Date.now()
+      while (!events.some((e) => e.t === 'speak-end' || e.t === 'error') && Date.now() - start < 20_000) await new Promise((r) => setTimeout(r, 50))
+      host.onEvent = () => {}
+      expect(events.filter((e) => e.t === 'error')).toEqual([])
+      expect(events.some((e) => e.t === 'speak-end')).toBe(true)
+    }
+  }, 70_000)
+
   it('stop-speak cuts speech short with exactly one speak-end', async () => {
     const events: HostEvent[] = []
     host.onEvent = (e) => events.push(e)

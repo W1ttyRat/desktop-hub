@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url'
 import { boxDownscale, buildPalette, cleanAlpha, despillEdge, removeThinLines, quantizeToPalette } from '../src/shared/bakeart'
 import { tintMask } from '../src/shared/aiart'
 import { recolorPixel, recolorSmooth, themeKeys, type ThemeKeys } from '../src/shared/recolor'
-import { CELL, type PaletteEntry } from '../src/shared/sprites'
+import { CELL, PERCH_SEAT_FRAC, SHARD_AXIS_FRAC, type PaletteEntry } from '../src/shared/sprites'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const dir = join(root, 'resources', 'mascot')
@@ -28,6 +28,7 @@ const PIXEL_DIV = 2
 const PW = CW / PIXEL_DIV
 const PH = CH / PIXEL_DIV
 const PALETTE_SIZE = 28
+const NYX_REACH = 74
 
 interface Char {
   id: 'shard' | 'volt' | 'nyx'
@@ -63,6 +64,34 @@ async function frames(src: string, clip: string): Promise<Uint8ClampedArray[]> {
   return Array.from({ length: n }, (_, i) => new Uint8ClampedArray(c.getImageData(i * CW, 0, CW, CH).data))
 }
 
+/** The Illustrated body strips of Shard have blank eyes (the irises live in their own gaze layer, drawn live only in that style): put them back at look 0 so Smooth and Pixel have eyes. */
+async function paintIrises(src: string, clip: string, fr: Uint8ClampedArray[]): Promise<void> {
+  const irisFile = join(dir, src, `${clip}.iris.png`)
+  const clipFile = join(dir, src, `${clip}.eyeclip.png`)
+  if (!existsSync(irisFile) || !existsSync(clipFile)) return
+  const read = async (file: string): Promise<Uint8ClampedArray> => {
+    const img = await loadImage(file)
+    const cv = createCanvas(img.width, img.height)
+    const c = cv.getContext('2d')
+    c.drawImage(img, 0, 0)
+    return new Uint8ClampedArray(c.getImageData(0, 0, img.width, img.height).data)
+  }
+  const iris = await read(irisFile)
+  const eye = await read(clipFile)
+  const W = CW * fr.length
+  fr.forEach((d, f) => {
+    for (let y = 0; y < CH; y++)
+      for (let x = 0; x < CW; x++) {
+        const si = (y * W + f * CW + x) * 4
+        const di = (y * CW + x) * 4
+        const a = (iris[si + 3] / 255) * (eye[si + 3] > 0 ? 1 : 0)
+        if (a <= 0) continue
+        for (let c = 0; c < 3; c++) d[di + c] = Math.round(iris[si + c] * a + d[di + c] * (1 - a))
+        d[di + 3] = Math.max(d[di + 3], iris[si + 3])
+      }
+  })
+}
+
 function stripOf(fr: Uint8ClampedArray[], w: number, h: number, opaque = false): Buffer {
   const cv = createCanvas(w * fr.length, h)
   const c = cv.getContext('2d')
@@ -74,6 +103,29 @@ function stripOf(fr: Uint8ClampedArray[], w: number, h: number, opaque = false):
   return cv.toBuffer('image/png')
 }
 
+/** Perch: what is left of the gray ledge bar (speckle along the seat line) is cleared; the figure's lavender skin and dark clothes are not neutral gray. */
+function clearLedgeSpeckle(d: Uint8ClampedArray): void {
+  const seat = Math.round(CH * PERCH_SEAT_FRAC)
+  for (let y = Math.max(0, seat - 16); y < Math.min(CH, seat + 12); y++)
+    for (let x = 0; x < CW; x++) {
+      const i = (y * CW + x) * 4
+      const mx = Math.max(d[i], d[i + 1], d[i + 2])
+      const mn = Math.min(d[i], d[i + 1], d[i + 2])
+      if (d[i + 3] > 0 && mx - mn < 34 && mx > 70 && mx < 205) d[i + 3] = 0
+    }
+}
+
+/** Nyx: her tails are wider than the cell, so a figure cut at the cell border shows a spike of the neighbour's hair or a flat cut. Hair farther from the body axis than her own tail tips (`reach` px) is feathered away. */
+function trimReach(d: Uint8ClampedArray, reach: number): void {
+  const axis = CW * SHARD_AXIS_FRAC
+  for (let x = 0; x < CW; x++) {
+    const over = Math.abs(x - axis) - reach
+    if (over <= 0) continue
+    const k = Math.max(0, 1 - over / 5)
+    for (let y = 0; y < CH; y++) d[(y * CW + x) * 4 + 3] = Math.round(d[(y * CW + x) * 4 + 3] * k)
+  }
+}
+
 async function bakeChar(ch: Char): Promise<CharOut> {
   const sm = join(dir, `smooth-${ch.id}`)
   const px = join(dir, `pixel-${ch.id}`)
@@ -82,10 +134,15 @@ async function bakeChar(ch: Char): Promise<CharOut> {
   const smooth = new Map<string, Uint8ClampedArray[]>()
   for (const clip of clipsOf(ch.src)) {
     const fr = await frames(ch.src, clip)
+    await paintIrises(ch.src, clip, fr)
     for (const d of fr) {
       if (ch.despill) despillEdge(d, CW, CH)
-      if (clip.startsWith('perch')) removeThinLines(d, CW, CH)
-      cleanAlpha(d, CW, CH)
+      if (ch.id === 'nyx') trimReach(d, NYX_REACH)
+      if (clip.startsWith('perch')) {
+        removeThinLines(d, CW, CH)
+        clearLedgeSpeckle(d)
+      }
+      cleanAlpha(d, CW, CH, 24, ch.id === 'nyx' ? 0.6 : 0.12) // Nyx: a piece cut at the cell edge that is not joined to the figure is her neighbour's hair
     }
     smooth.set(clip, fr)
   }

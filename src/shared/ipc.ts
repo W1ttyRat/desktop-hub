@@ -7,7 +7,7 @@ import type { MoveStyle } from './zap'
 import type { CompanionSettings } from './desktop'
 import type { Pose } from './pose'
 import type { PersonaEvent } from './persona'
-import type { VoiceEvent } from './voice'
+import type { VoiceEvent, VoiceCharacter } from './voice'
 import type { HotkeySettings, HotkeyState, QuickPromptRequest } from './hotkey'
 import type { PhoneSettings, PhoneState } from './phone'
 import type { NotifySettings, Task } from './tasks'
@@ -221,7 +221,8 @@ export interface HubApi {
     /** Closes the microphone and resolves with what was heard ('' = nothing). */
     stopListening(): Promise<string>
     /** Speak `text` aloud (replaces anything being spoken); events follow on `onEvent`. */
-    speak(text: string): Promise<void>
+    /** `character` picks that mascot's voice profile (pitch / rate / voice); omitted = the default voice. */
+    speak(text: string, character?: VoiceCharacter): Promise<void>
     stopSpeaking(): Promise<void>
     onEvent(cb: (e: VoiceEvent) => void): () => void
   }

@@ -154,7 +154,7 @@ export function blobBox(plane: Uint8Array, w: number, h: number): (Box & { cx: n
  * A neutral gray bar (the prompt asks for the perch ledge as a plain gray bar): clears it from the alpha plane and
  * returns the row of its top edge (median over the columns it covers), or null when there is none.
  */
-export function removeLedge(d: Uint8ClampedArray, w: number, h: number): number | null {
+export function removeLedge(d: Uint8ClampedArray, w: number, h: number, cells = 1): number | null {
   const isGray = (i: number): boolean => {
     const r = d[i * 4]
     const g = d[i * 4 + 1]
@@ -165,6 +165,19 @@ export function removeLedge(d: Uint8ClampedArray, w: number, h: number): number 
   const rowCount = new Int32Array(h)
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (isGray(y * w + x)) rowCount[y]++
   for (let y = 0; y < h; y++) if (rowCount[y] > w * 0.6) rows.push(y)
+  if (!rows.length && cells > 1) {
+    // a separate short bar under each figure (not one bar across the sheet): a row counts when most cells have a gray run in it
+    const cw = Math.floor(w / cells)
+    for (let y = 0; y < h; y++) {
+      let hit = 0
+      for (let k = 0; k < cells; k++) {
+        let n = 0
+        for (let x = k * cw; x < (k + 1) * cw; x++) if (isGray(y * w + x)) n++
+        if (n > cw * 0.15) hit++
+      }
+      if (hit >= Math.ceil(cells / 2)) rows.push(y)
+    }
+  }
   if (!rows.length) return null
   const top = rows[0]
   const bottom = rows[rows.length - 1]

@@ -79,12 +79,16 @@ export interface EyeLayers {
  * Finds the iris pair in each cell (a cyan blob of eye size, two of them level with each other, with sclera around)
  * and splits it out of `strip` (RGBA, `frames` cells of cw x ch). `head` limits the search to the top part of the cell.
  */
-export function extractEyes(strip: Uint8ClampedArray, cw: number, ch: number, frames: number, head = 0.5): EyeLayers {
+export function extractEyes(strip: Uint8ClampedArray, cw: number, ch: number, frames: number, head = 0.5, skip: readonly number[] = []): EyeLayers {
   const W = cw * frames
   const iris = new Uint8ClampedArray(strip.length)
   const clip = new Uint8ClampedArray(strip.length)
   const res: FrameEyes[] = []
   for (let f = 0; f < frames; f++) {
+    if (skip.includes(f)) {
+      res.push(null)
+      continue
+    }
     const box: EyeBox = { x: f * cw, y: 0, w: cw, h: Math.floor(ch * head) }
     const m = new Uint8Array(W * ch)
     for (let y = box.y; y < box.y + box.h; y++)

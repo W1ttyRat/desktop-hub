@@ -148,7 +148,7 @@ const api: HubApi = {
     warm: () => ipcRenderer.invoke(IPC.voiceWarm),
     startListening: () => ipcRenderer.invoke(IPC.voiceListenStart),
     stopListening: () => ipcRenderer.invoke(IPC.voiceListenStop),
-    speak: (text) => ipcRenderer.invoke(IPC.voiceSpeak, text),
+    speak: (text, character) => ipcRenderer.invoke(IPC.voiceSpeak, text, character),
     stopSpeaking: () => ipcRenderer.invoke(IPC.voiceStopSpeak),
     onEvent: (cb) => {
       const listener = (_e: Electron.IpcRendererEvent, ev: VoiceEvent): void => cb(ev)

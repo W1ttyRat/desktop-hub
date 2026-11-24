@@ -4,6 +4,7 @@ import { HologramLayer, type HoloColors } from './HologramLayer'
 import { usePointerInteractions } from './usePointerInteractions'
 import { drawSprite } from './spritePlayer'
 import { getArtStyle } from './artStyle'
+import { getHologram } from './holoSetting'
 import { getCharacter } from './characters'
 import { Glitch } from './glitch'
 import { GlitchPainter } from './glitchPaint'
@@ -90,7 +91,8 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
       const busy = s.state === 'thinking' ? 1.5 : s.isTalking ? 1 : s.state === 'sleeping' ? -0.4 : 0
       holo.update(dt, busy)
       const zv = zap?.view() ?? null
-      if (zv?.phase !== 'gap') holo.drawBack(ctx, width, size, colors, t)
+      const showHolo = getHologram()
+      if (showHolo && zv?.phase !== 'gap') holo.drawBack(ctx, width, size, colors, t)
       const calm = zap?.calm ?? false
       const look2 = zv ? zapLook(zv, calm) : null
       const feetY = size * GROUND
@@ -155,7 +157,7 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
       } else {
         drawPosed(ctx)
       }
-      if (!zv || zv.phase !== 'gap') holo.drawFront(ctx, width, size, colors, t)
+      if (showHolo && (!zv || zv.phase !== 'gap')) holo.drawFront(ctx, width, size, colors, t)
       raf = requestAnimationFrame(loop)
     }
     raf = requestAnimationFrame(loop)

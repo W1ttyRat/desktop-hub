@@ -30,6 +30,7 @@ const TOGGLES: [keyof MascotToggles, string][] = [
 import { mascotController, useMascotInputs } from './MascotController'
 import { Mascot } from './Mascot'
 import { getArtStyle, setArtStyle, subscribeArtStyle } from './artStyle'
+import { getHologram, setHologram, subscribeHologram } from './holoSetting'
 import { ART_STYLES, type ArtStyle } from '@shared/sprites'
 
 /** Mascot preview plus a button for every state, emotion and trigger. */
@@ -39,6 +40,7 @@ export function MascotDebugPanel(): React.JSX.Element {
   const [persona, setPersona] = useState(() => ({ ...personaSpeaker.settings, ...loadPersonaSettings() }))
   const character = useSyncExternalStore(subscribeCharacter, getCharacter)
   const artStyle = useSyncExternalStore(subscribeArtStyle, () => getArtStyle(character))
+  const holo = useSyncExternalStore(subscribeHologram, getHologram)
   const [level, setLevel] = useState<ReactionLevel>(loadLevel)
   const [breakMode, setBreakMode] = useState<BreakMode>(loadBreakMode)
   const [snoozed, setSnoozed] = useState(() => mascotDirector.breaksSnoozed)
@@ -134,6 +136,9 @@ export function MascotDebugPanel(): React.JSX.Element {
                   </option>
                 ))}
               </select>
+            </label>
+            <label className="dim" title="Particles, projector rings and scanlines around the character. Off = the character alone">
+              <input type="checkbox" data-testid="mascot-hologram" checked={holo} onChange={(e) => setHologram(e.target.checked)} /> hologram backdrop
             </label>
             <label className="dim">
               size{' '}

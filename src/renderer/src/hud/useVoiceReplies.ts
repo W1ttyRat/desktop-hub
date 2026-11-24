@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { mouthForSapiViseme } from '@shared/voice'
+import { getCharacter } from '../mascot/characters'
 import { mascotDirector } from '../mascot/director'
 import { mascotController } from '../mascot/MascotController'
 import { ReplySpeechTracker } from './replySpeech'
@@ -25,7 +26,7 @@ export function useVoiceReplies(activeTab: string | null): void {
     const offSession = window.hub.sessions.onEvent((e) => {
       const action = tracker.feed(e, active.current)
       if (action?.kind === 'stop') void window.hub.voice.stopSpeaking()
-      else if (action?.kind === 'speak' && getSpeakReplies()) void window.hub.voice.speak(action.text).catch(() => {})
+      else if (action?.kind === 'speak' && getSpeakReplies()) void window.hub.voice.speak(action.text, getCharacter()).catch(() => {})
     })
 
     const offVoice = window.hub.voice.onEvent((e) => {

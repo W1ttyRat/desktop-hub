@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { getHologram, subscribeHologram } from '../mascot/holoSetting'
 import type { Report, ReportTarget } from '@shared/report'
 
 import { Frame } from './Frame'
@@ -15,12 +16,13 @@ export function HomeAside({ onJump, onShowReport }: { onJump: (t: ReportTarget) 
     void window.hub.report.get().then((s) => setLast(s.last))
     return window.hub.report.onState((s) => setLast(s.last))
   }, [])
+  const holo = useSyncExternalStore(subscribeHologram, getHologram)
   const items = attentionItems(last)
   return (
     <aside className="home-aside" aria-label="Mascot and attention">
       <Frame className="aside-mascot" flip>
         <div className="aside-stage">
-          <span className="ring-motif" aria-hidden />
+          {holo && <span className="ring-motif" aria-hidden />}
           <Mascot />
         </div>
         <SpeechBubble />

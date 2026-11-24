@@ -67,7 +67,13 @@ function Handle($cmd) {
     'speak' {
       $text = [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([string]$cmd.b64))
       $syn.SpeakAsyncCancelAll()
-      $script:prompt = $syn.SpeakAsync($text)
+      if ($cmd.voices) {
+        $picked = $false
+        $have = @($syn.GetInstalledVoices() | Where-Object { $_.Enabled } | ForEach-Object { $_.VoiceInfo.Name })
+        foreach ($n in @($cmd.voices)) { if ($have -contains $n) { $syn.SelectVoice($n); $picked = $true; break } }
+        if (-not $picked) { try { $syn.SelectVoiceByHints([System.Speech.Synthesis.VoiceGender]::Female) } catch {} }
+      }
+      if ($cmd.ssml) { $script:prompt = $syn.SpeakSsmlAsync($text) } else { $script:prompt = $syn.SpeakAsync($text) }
       Emit @{ t = 'speak-start' }
     }
     'stop-speak' {

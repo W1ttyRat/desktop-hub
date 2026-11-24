@@ -40,7 +40,9 @@ const EDGE_MIN = 28
 const MIN_FEET_Y = 70
 
 /** `half` = half the figure's width: the axis stays this far from every edge so the whole body is on screen. */
-export function perchesFrom(surfaces: readonly Surface[], vp: Viewport, half = 0): Perch[] {
+export function perchesFrom(surfaces: readonly Surface[], vp: Viewport, half = 0, figH = 0): Perch[] {
+  // The drawn figure is `figH` tall above its feet; a perch whose feet sit nearer the window top than that hides the head.
+  const minFeet = Math.max(MIN_FEET_Y, figH)
   const EDGE_MARGIN = Math.max(EDGE_MIN, half)
   const out: Perch[] = [{ id: 'floor', kind: 'floor', x0: EDGE_MARGIN, x1: Math.max(EDGE_MARGIN, vp.w - EDGE_MARGIN), y: vp.h - 6 }]
   for (const s of surfaces) {
@@ -49,7 +51,7 @@ export function perchesFrom(surfaces: readonly Surface[], vp: Viewport, half = 0
     const x0 = Math.max(0, r.x) + EDGE_MARGIN
     const x1 = Math.min(vp.w, r.x + r.w) - EDGE_MARGIN
     if (x1 - x0 < MIN_PERCH_W) continue
-    if (y < MIN_FEET_Y || y > vp.h - 20) continue
+    if (y < minFeet || y > vp.h - 20) continue
     out.push({ id: s.id, kind: s.kind, x0, x1, y })
   }
   return out
