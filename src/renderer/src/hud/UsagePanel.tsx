@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { UsageData } from '@shared/ipc'
 import { PanelIntro } from './Feat'
+import { PlanLimitsPanel } from './LimitMeters'
 import { useStats } from './useStats'
 import { Donut, LineChart, fmtDay, fmtMoney } from '../charts'
 import { groupUsage, HUB_KEY, sessionsUsage, totalTokens, type GroupBy, type SessionSort } from '@shared/usage'
@@ -61,6 +62,7 @@ export function UsagePanel(): React.JSX.Element {
         How many tokens and how much money your Claude sessions used, grouped by project, day, week or model. Numbers are estimates from
         what the sessions report, saved on this PC.
       </PanelIntro>
+      <PlanLimitsPanel />
       <div className="row">
         <span className="dim">
           Total <strong data-testid="usage-total">{money(total)}</strong> across {data.entries.length} rows (estimates, not a bill)

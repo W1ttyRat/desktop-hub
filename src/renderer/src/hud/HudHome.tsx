@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { AuthState, PingResult, Project } from '@shared/ipc'
 import { ProjectGrid } from './ProjectGrid'
+import { HomeBand } from './HomeBand'
+import { HomeAside } from './HomeAside'
 import { NotesTodo } from './NotesTodo'
 import { ProjectPicker } from './ProjectPicker'
 import { HotkeySettings } from './HotkeySettings'
@@ -78,7 +80,13 @@ export function HudHome({ auth, onResetAuth, onOpenSession, onOpenPage, onOpenTa
     <div className="home">
       <HomeNav active={section} onSelect={select} />
       <div className="home-page">
-        {section === 'projects' && <ProjectGrid onOpenSession={onOpenSession} onOpenPage={onOpenPage} />}
+        {section === 'projects' && <HomeBand auth={auth} />}
+        {section === 'projects' && (
+          <div className="home-cols">
+            <ProjectGrid onOpenSession={onOpenSession} onOpenPage={onOpenPage} />
+            <HomeAside onJump={jump} onShowReport={() => select('report')} />
+          </div>
+        )}
         {section === 'dashboard' && (
           <PanelGrid
             page="home"

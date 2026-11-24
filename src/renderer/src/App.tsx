@@ -10,6 +10,8 @@ import { BrowserTab } from './hud/BrowserTab'
 import { useBrowserTabs } from './hud/useBrowserTabs'
 import { ProjectPage } from './hud/ProjectPage'
 import { Chat } from './hud/Chat'
+import { ProjectPicker } from './hud/ProjectPicker'
+import { TOGGLE_SWITCHER_EVENT } from './hud/SessionSwitcher'
 import { emptyChat } from './hud/chatState'
 import { useSessions } from './hud/useSessions'
 import { useMascotHost } from './mascot/useMascotHost'
@@ -22,6 +24,13 @@ import { dayKey } from '@shared/usage'
 import { emitWatch, roamGoTo } from './mascot/watchBus'
 import type { AskAction } from '@shared/ask'
 import { pathKey, type Task } from '@shared/tasks'
+import { BootSequence } from './hud/BootSequence'
+import { useMotion } from './hud/useMotion'
+import { useAlertGlitch } from './hud/useAlertGlitch'
+import { shouldBoot } from './hud/motion'
+
+/** The boot sequence plays once per window open (module scope: a remount of App does not replay it). */
+let bootPlayed = false
 
 export function App(): React.JSX.Element {
   const [theme, setTheme] = useState<ThemeId | null>(null)
@@ -29,11 +38,15 @@ export function App(): React.JSX.Element {
   const [page, setPage] = useState<Project | null>(null)
   const [palette, setPalette] = useState(false)
   const [tasksOpen, setTasksOpen] = useState(false)
+  const [picker, setPicker] = useState(false)
   const [homeRequest, setHomeRequest] = useState<{ section: HomeSection; n: number } | null>(null)
   const sessions = useSessions()
   const browser = useBrowserTabs()
   useMascotHost()
   useVoiceReplies(sessions.active)
+  const motion = useMotion()
+  const glitch = useAlertGlitch()
+  const [booting, setBooting] = useState(() => shouldBoot({ startup: window.hub.launch.startup, motion, played: bootPlayed }))
 
   useEffect(() => {
     void window.hub.theme.get().then((t) => {
@@ -61,6 +74,29 @@ export function App(): React.JSX.Element {
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
   }, [])
+
+  // New session in the active tab's project; from Home or a project-less tab, ask which project first.
+  const newSession = useCallback((): void => {
+    const s = live.current
+    const tab = s.tabs.find((t) => t.tabId === s.active)
+    if (tab) void s.open({ name: tab.name, path: tab.path }).catch(() => undefined)
+    else setPicker(true)
+  }, [])
+
+  // Ctrl+N: new session in this project. Ctrl+J: Sessions popover. Only inside a chat, so terminals keep their keys.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return
+      const k = e.key.toLowerCase()
+      if ((k !== 'n' && k !== 'j') || live.current.active === null) return
+      e.preventDefault()
+      e.stopPropagation()
+      if (k === 'n') newSession()
+      else window.dispatchEvent(new Event(TOGGLE_SWITCHER_EVENT))
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [newSession])
 
   // Prompt from the global quick window: continue the open tab for that project, else start a session.
   const live = useRef(sessions)
@@ -173,10 +209,12 @@ export function App(): React.JSX.Element {
   }, [onQuickPrompt])
 
   return (
-    <div className="hud">
+    <div className={`hud${booting ? ' booting' : ''}`}>
       <div className="hud-grid" aria-hidden />
+      {booting && <BootSequence onDone={() => { bootPlayed = true; setBooting(false) }} />}
+      {glitch > 0 && motion === 'full' && <div key={glitch} className="alert-glitch" aria-hidden data-testid="alert-glitch" />}
       <TitleBar theme={theme} onTheme={changeTheme} tasksOpen={tasksOpen} onToggleTasks={signedIn ? () => setTasksOpen((o) => !o) : undefined} />
-      {signedIn && <Tabs s={sessions} b={browser} onHome={() => setPage(null)} />}
+      {signedIn && <Tabs s={sessions} b={browser} onHome={() => setPage(null)} onNew={newSession} />}
       <main className={`hud-body${sessions.active || browserShown ? ' chat-body' : ''}`}>
         {auth === null ? null : auth.mode === null ? (
           <AuthSetup state={auth} onDone={setAuth} />
@@ -186,6 +224,8 @@ export function App(): React.JSX.Element {
             {sessions.tabs.map((t) => (
               <Chat
                 key={t.tabId}
+                tab={t}
+                sessions={sessions}
                 tabId={t.tabId}
                 chat={sessions.chats[t.tabId] ?? emptyChat()}
                 visible={sessions.active === t.tabId}
@@ -241,6 +281,8 @@ export function App(): React.JSX.Element {
             setPage(p)
           }}
           onSession={sessions.open}
+          activeProject={sessions.tabs.find((t) => t.tabId === sessions.active) ?? null}
+          onSwitcher={() => window.dispatchEvent(new Event(TOGGLE_SWITCHER_EVENT))}
           onBrowser={() => {
             sessions.setActive(null)
             browser.open()
@@ -249,6 +291,17 @@ export function App(): React.JSX.Element {
           onScriptStarted={(p) => {
             sessions.setActive(null)
             setPage(p)
+          }}
+        />
+      )}
+      {picker && signedIn && (
+        <ProjectPicker
+          title="New session in which project?"
+          onClose={() => setPicker(false)}
+          onPick={(p) => {
+            setPicker(false)
+            setPage(null)
+            void sessions.open(p).catch(() => undefined)
           }}
         />
       )}

@@ -75,6 +75,7 @@ export function saveCalm(c: boolean): void {
   } catch {
     /* applies for this run only */
   }
+  window.dispatchEvent(new Event('hub:calm-changed'))
   pushMove()
 }
 

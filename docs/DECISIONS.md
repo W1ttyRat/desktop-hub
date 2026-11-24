@@ -372,3 +372,39 @@ Own snap grid instead of a library (react-grid-layout): 12 columns, 40 px rows, 
 - `pack-ai-art.ts` used the old Smooth idle to scale figures: replaced by the constant `REF_IDLE = {top: 18, bottom: 379}` measured before deletion, so re-packs stay identical.
 - `shared/rig.ts` (bones, keyframes) is kept: roam, pet and perch logic still use its poses and constants.
 - Not done: Nyx hair clipping at the cell edge (needs a wider cell and a re-pack, not cheap).
+
+## Phase 38: HUD redesign direction (2026-11-24)
+- Owner chose a Jarvis structure with cyberpunk accents; boot sequence on every launch; scanlines acceptable; fonts left to us (Chakra Petch + IBM Plex Sans + JetBrains Mono, bundled locally for the CSP).
+- The first palette (violet + mint on near-black, glow on everything) was rejected as generic "AI" styling. New default is Steel / Amber: steel linework, amber as the single signal colour, ice for running, red for failed. Other themes are different grounds (Oxide / Bone, Phosphor / Lime), not recolors. Theme ids are renamed with a stored-value migration.
+- Dropped from the first proposal: numbered `SYS-03` tags (content is not a sequence) and all-caps tracked labels.
+- Prompt box: 5 rows at rest, auto-grows to 12, drag to resize and remembered (was 2 rows).
+
+## Phase 39: plan limits source (2026-11-24)
+- The SDK has `rate_limit_event` (stable, sparse) and `query.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET` (full 5-hour / 7-day / per-model utilization + reset times, experimental). Plan: use both, feature-detect the experimental one, fall back to events. Only for claude.ai sign-in; API-key mode shows "does not apply". No throwaway session is spawned just to refresh; without a live session the cached snapshot is shown with its age.
+
+
+## Phase 38a: foundation (2026-11-24)
+- Fonts via devDependencies `@fontsource/*`, latin woff2 copied into `theme/fonts/` (8 files, `@font-face` in `themes.css`).
+- Theme ids renamed; `shared/theme.ts` `migrateThemeId` maps old to new. The store schema still lists the old ids so a stored one loads; `migrateStoredTheme()` rewrites it on `theme:get`.
+- Frame is pure CSS (`.frame`, also applied to `.panel`, `.grid-item`, `.project-card`, `.palette`, `.tasks-drawer`): outer element = edge colour, `::before` = inset-1px inner shape, both chamfered, so no Frame wrapper was needed for old class names. `Frame.tsx` is for new code. Old `--bg-panel/--glow/--grid` kept as derived aliases (mascot recolor and terminal read `--glow`).
+- All `outline: none` removed; one global `:focus-visible` ring. Text 10-11.5px raised to 12px.
+
+## Phase 38b (2026-11-24)
+- Context meter in the chat status strip not built: the `result` event only carries `costUsd`, and the spec said to add no IPC. Needs a `contextTokens` field on `result` (phase 39 touches the same data).
+- Session switcher: Ctrl+N (new session in the active chat's project) and Ctrl+J (toggle popover) are handled in `App.tsx` only while a chat tab is active, so terminals and the project page keep their keys. Ctrl+J reaches the popover through a window event. "+" tab button and Ctrl+N from Home/browser open `ProjectPicker`.
+- A past session that is already open in a tab is listed once, under "Open now" (matched by `chat.sessionId`); it switches instead of duplicating. List logic in `hud/switcherList.ts` (not `sessionSwitcher.ts`: Windows treats it as the same file as `SessionSwitcher.tsx`).
+- Tool readouts parse the pretty-printed (possibly truncated) tool input in `hud/toolReadout.ts`; diff counts are line counts of Edit/MultiEdit/Write strings, not a real diff.
+
+## Phase 38c (2026-11-24)
+- Home projects page = header band (`HomeBand`, `Frame live`) + two columns (project grid, `HomeAside`: mascot on a static ring motif with its speech line, then the top 5 report items by urgency). All data comes from existing sources: `useTasks`, `stats.get`, `projects.gitInfo`, `sessions.list`, `report.get`. Cards load git/stats/sessions through one 3-at-a-time limiter (`limiter.ts`) so many projects do not spawn many git calls at once. Pure text/number logic is in `hud/homeBrief.ts`.
+- Card state is one chip with a word (Needs you / Failed / Running / Idle N days) next to the status light, never colour alone. Card actions are now Open session (primary) and Page; Resume, Hide, Remove stay as small buttons. Old test ids (`card-waiting`, `card-session-running`, `running-scripts`) are kept.
+- Boot sequence: `data-motion="calm|full"` on `<html>` (`useMotion`): calm when the mascot calm setting is on or `prefers-reduced-motion`. Boot plays once per window open (module flag), never in calm, never on a `--startup` launch. The HUD window gets `additionalArguments: ['--hub-startup']` and the preload exposes `hub.launch.startup` (read from `process.argv`, not an IPC channel). Pet and quick windows do not mount `App`, so they never boot. Duration scales with the theme `--reveal` (Steel 1, Oxide 0.8, Phosphor 1.3).
+- Alert glitch: `useAlertGlitch` watches the task list for a new `waiting` or `failed` task (keyed by id + since + state), skips what already exists in the first 1.5 s after mount, and asks a dedicated `ReactionGate` (`alert-glitch`, 4 s cooldown, important, level follows the mascot reaction level). The glitch is an overlay with two split-colour borders (opacity/transform only), not the canvas glitch engine, which only paints the mascot.
+- Toasts: the hub has no in-app toast component (task/report/briefing toasts are native Windows notifications), so "toasts use Frame" had nothing to restyle.
+- Scanlines (`--scan`) are a static `.hud::after` overlay, 0 in Steel. Chamfer `--c` was already per theme from 38a.
+
+## Phase 39: plan limits (2026-11-24)
+- `src/shared/limits.ts` holds types, reducers and formatters; `src/main/limits/service.ts` (`LimitsService`) keeps one snapshot cached in `limits.json` (numbers and times only). The experimental `usage_EXPERIMENTAL_...` call is feature-detected in `SessionManager.readUsage()` and runs on the idle tab (else any tab) with `skipBehaviors: true`; on failure the service logs one warning and runs on `rate_limit_event`s alone (snapshot marked `partial`).
+- Refresh: on turn end, every 5 min while the HUD is visible and a session is open, and via the Usage Refresh button; one call per 60 s. No session = no call (never spawns a process just for this).
+- `rate_limit_event.utilization` is scaled x100 when <= 1 (unit not documented in the typings; re-check live). `resetsAt` from events is epoch seconds; the usage call gives ISO strings.
+- A window whose reset time has passed reads 0% until the next update. Optional extras (mascot remark at 90%, tray line) NOT built; ask the owner first.

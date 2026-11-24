@@ -13,6 +13,8 @@ import type { PcNotifySource, PcNotifyState } from '@shared/pcnotify'
 import type { PhoneState } from '@shared/phone'
 
 const api: HubApi = {
+  // Not a channel: main passes `--hub-startup` to the HUD window on a login (tray) launch.
+  launch: { startup: process.argv.includes('--hub-startup') },
   window: {
     minimize: () => ipcRenderer.send(IPC.winMinimize),
     toggleMaximize: () => ipcRenderer.send(IPC.winToggleMax),
@@ -268,6 +270,15 @@ const api: HubApi = {
       const listener = (): void => cb()
       ipcRenderer.on(IPC.usageChanged, listener)
       return () => ipcRenderer.removeListener(IPC.usageChanged, listener)
+    }
+  },
+  limits: {
+    get: () => ipcRenderer.invoke(IPC.limitsGet),
+    refresh: () => ipcRenderer.invoke(IPC.limitsRefresh),
+    onChanged: (cb) => {
+      const listener = (_e: Electron.IpcRendererEvent, v: Parameters<typeof cb>[0]): void => cb(v)
+      ipcRenderer.on(IPC.limitsChanged, listener)
+      return () => ipcRenderer.removeListener(IPC.limitsChanged, listener)
     }
   },
   stats: {

@@ -13,6 +13,7 @@ import type { PhoneSettings, PhoneState } from './phone'
 import type { NotifySettings, Task } from './tasks'
 import type { Briefing, RoutineSettings, RoutinesState } from './routines'
 import type { UsageEntry } from './usage'
+import type { LimitsView } from './limits'
 import type { StatKind, StatsData, StatsRequest } from './stats'
 import type { GitAction, GitActionResult, GitBranch, GitLogEntry, GitMessageResult, GitStash, GitStatus } from './git'
 import type { Report, ReportSettings, ReportState } from './report'
@@ -20,7 +21,7 @@ import type { PcNotifySettings, PcNotifySource, PcNotifyState } from './pcnotify
 import type { BrowserAction, BrowserBounds, BrowserState } from './browser'
 import type { SavedCommand, TermEvent, TermOpenResult, TermRun } from './terminal'
 
-export const THEMES = ['violet-mint', 'amber-ice', 'crimson-white'] as const
+export const THEMES = ['steel-amber', 'oxide-bone', 'phosphor-lime'] as const
 export type ThemeId = (typeof THEMES)[number]
 
 /** 'api-key' = mode (a); 'local-login' = mode (b), only exists when ALLOW_LOCAL_LOGIN is on. */
@@ -143,6 +144,8 @@ export interface OpenSessionResult {
 
 /** The API exposed on `window.hub` by the preload script. */
 export interface HubApi {
+  /** How this window was launched (read from its process arguments, no IPC). */
+  launch: { startup: boolean }
   window: {
     minimize(): void
     toggleMaximize(): void
@@ -351,6 +354,13 @@ export interface HubApi {
     exportCsv(): Promise<string | null>
     onChanged(cb: () => void): () => void
   }
+  limits: {
+    /** Plan limits (5-hour + weekly): the last snapshot and whether a refresh can run now. */
+    get(): Promise<LimitsView>
+    /** Throttled to one usage call per minute; needs an open session. */
+    refresh(): Promise<LimitsView>
+    onChanged(cb: (v: LimitsView) => void): () => void
+  }
   stats: {
     /** Aggregated series for the charts (phase 31). */
     get(req: StatsRequest): Promise<StatsData>
@@ -393,6 +403,9 @@ export const IPC = {
   usageClear: 'usage:clear',
   usageExport: 'usage:export',
   usageChanged: 'usage:changed',
+  limitsGet: 'limits:get',
+  limitsRefresh: 'limits:refresh',
+  limitsChanged: 'limits:changed',
   statsGet: 'stats:get',
   statsLog: 'stats:log',
   statsClear: 'stats:clear',

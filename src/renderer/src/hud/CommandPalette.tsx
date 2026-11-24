@@ -5,6 +5,7 @@ import { filterPalette, type PaletteItem } from '@shared/palette'
 import { THEME_LABELS } from '../theme/themes'
 import { mascotDirector } from '../mascot/director'
 import { saveToggle } from '../mascot/useMascotHost'
+import { paletteChip } from './paletteChip'
 
 interface Item extends PaletteItem {
   run: () => void
@@ -24,7 +25,11 @@ interface Props {
   onClose: () => void
   onHome: () => void
   onPage: (p: Project) => void
-  onSession: (p: Project) => Promise<void>
+  onSession: (p: { name: string; path: string }) => Promise<void>
+  /** The project of the open chat tab, if one is showing. */
+  activeProject: { name: string; path: string } | null
+  /** Toggle the Sessions popover of the open chat. */
+  onSwitcher: () => void
   /** Open a new in-app browser tab. */
   onBrowser: () => void
   onTheme: (t: ThemeId) => void
@@ -33,7 +38,7 @@ interface Props {
 }
 
 /** Ctrl+K palette: projects, sessions, themes, mascot reaction groups and saved scripts. */
-export function CommandPalette({ onClose, onHome, onPage, onSession, onBrowser, onTheme, onScriptStarted }: Props): React.JSX.Element {
+export function CommandPalette({ onClose, onHome, onPage, onSession, activeProject, onSwitcher, onBrowser, onTheme, onScriptStarted }: Props): React.JSX.Element {
   const [query, setQuery] = useState('')
   const [sel, setSel] = useState(0)
   const [projects, setProjects] = useState<Project[]>([])
@@ -89,6 +94,10 @@ export function CommandPalette({ onClose, onHome, onPage, onSession, onBrowser, 
     ]
     for (const p of projects) {
       out.push({ id: `page:${p.path}`, group: 'Project', label: p.name, hint: p.path, run: () => (onPage(p), onClose()) })
+    }
+    if (activeProject) {
+      out.push({ id: 'session:new-here', group: 'Session', label: `New session in ${activeProject.name}`, hint: 'Ctrl+N', run: () => void onSession(activeProject).then(onClose, fail) })
+      out.push({ id: 'session:switch', group: 'Session', label: `Sessions in ${activeProject.name}`, hint: 'Ctrl+J', run: () => (onClose(), setTimeout(onSwitcher, 0)) })
     }
     for (const p of projects) {
       out.push({
@@ -157,16 +166,19 @@ export function CommandPalette({ onClose, onHome, onPage, onSession, onBrowser, 
           }
         }}
       >
-        <input
-          autoFocus
-          className="search palette-input"
-          placeholder="Jump to a project, open a session, switch theme, run a script…"
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value)
-            setSel(0)
-          }}
-        />
+        <div className="palette-prompt">
+          <span className="prompt-glyph" aria-hidden>&gt;</span>
+          <input
+            autoFocus
+            className="search palette-input"
+            placeholder="Jump to a project, open a session, switch theme, run a script…"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value)
+              setSel(0)
+            }}
+          />
+        </div>
         <ul ref={list} className="palette-list">
           {shown.map((it, i) => (
             <li
@@ -178,7 +190,7 @@ export function CommandPalette({ onClose, onHome, onPage, onSession, onBrowser, 
                 bump((n) => n + 1)
               }}
             >
-              <span className="tag">{it.group}</span> {it.label}
+              <span className={`chip type ${paletteChip(it.group)}`}>{paletteChip(it.group)}</span> {it.label}
             </li>
           ))}
           {shown.length === 0 && <li className="dim">Nothing matches.</li>}

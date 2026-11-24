@@ -21,6 +21,7 @@ import { claudeExecutablePath } from './sdkPaths'
 import { SessionManager } from './sessionManager'
 import { tracker } from '../tasks/tasksIpc'
 import { recordSession } from '../usage/usageIpc'
+import { limits, limitsOnEvent, limitsOnTurnEnd } from '../limits/limitsIpc'
 
 let manager: SessionManager | null = null
 
@@ -46,9 +47,17 @@ function getManager(): SessionManager {
     getEnv: () => childEnvForCurrentAuth().env,
     executablePath: claudeExecutablePath,
     emit: broadcast,
-    onOpen: (tabId, cwd) => tracker.openSession(tabId, cwd),
-    onClose: (tabId) => tracker.closeSession(tabId),
+    onOpen: (tabId, cwd) => {
+      tracker.openSession(tabId, cwd)
+      limits().sessionsChanged()
+    },
+    onClose: (tabId) => {
+      tracker.closeSession(tabId)
+      limits().sessionsChanged()
+    },
     onUsage: recordSession,
+    onRateLimit: limitsOnEvent,
+    onTurnEnd: limitsOnTurnEnd,
     index: sessionIndex(),
     permissions: createPermissionStore(),
     pathExists: existsSync
@@ -104,6 +113,10 @@ export function registerSessionIpc(): void {
   ipcMain.handle(IPC.sessionClose, (_e, tabId: unknown) => getManager().close(str(tabId, 'tab')))
   ipcMain.handle(IPC.sessionList, (_e, path: unknown) => sessionIndex().list(str(path, 'path')))
 }
+
+/** Phase 39: the limits service reads usage through the open sessions. */
+export const readLimitsUsage = (): Promise<unknown> => getManager().readUsage()
+export const openSessionCount = (): number => manager?.openCount ?? 0
 
 /** App quit: kill every Claude child process. */
 export function closeAllSessions(): void {

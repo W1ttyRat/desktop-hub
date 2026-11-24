@@ -15,7 +15,7 @@ function TabDot({ tabId, status }: { tabId: string; status: string }): React.JSX
 }
 
 /** Session tabs. Reorder by dragging or with Alt+Left/Right on a focused tab. */
-export function Tabs({ s, b, onHome }: { s: Sessions; b: BrowserTabs; onHome: () => void }): React.JSX.Element {
+export function Tabs({ s, b, onHome, onNew }: { s: Sessions; b: BrowserTabs; onHome: () => void; onNew: () => void }): React.JSX.Element {
   const onDrop = (e: React.DragEvent, index: number): void => {
     const id = dragging('tab')
     if (!id) return
@@ -89,6 +89,11 @@ export function Tabs({ s, b, onHome }: { s: Sessions; b: BrowserTabs; onHome: ()
           </button>
         </div>
       ))}
+      <button className="tab tab-new" aria-label="New session" title="New session (Ctrl+N)" onClick={onNew}>
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.6">
+          <path d="M6 1v10M1 6h10" />
+        </svg>
+      </button>
     </nav>
   )
 }

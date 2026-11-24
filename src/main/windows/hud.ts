@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { BrowserWindow, shell } from 'electron'
 
-export function createHudWindow(icon: Electron.NativeImage): BrowserWindow {
+export function createHudWindow(icon: Electron.NativeImage, startup = false): BrowserWindow {
   const win = new BrowserWindow({
     width: 1280,
     height: 820,
@@ -18,7 +18,8 @@ export function createHudWindow(icon: Electron.NativeImage): BrowserWindow {
       sandbox: true,
       nodeIntegration: false,
       webSecurity: true,
-      spellcheck: false
+      spellcheck: false,
+      additionalArguments: startup ? ['--hub-startup'] : []
     }
   })
 

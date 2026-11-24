@@ -3,6 +3,9 @@ import type { Project, SessionIndexEntry } from '@shared/ipc'
 import { displayName, emptyOrg } from '@shared/sessionOrg'
 import { useRunningScripts } from './termRuns'
 import { useProjectTasks } from './tasksStore'
+import { Sparkline } from '../charts'
+import { cardState, hasActivity } from './homeBrief'
+import { useCardInfo } from './useCardInfo'
 
 interface Props {
   project: Project
@@ -18,6 +21,8 @@ export function ProjectGridCard({ project: p, onPage, onPin, onHide, onRemove, o
   const running = useRunningScripts(p.path)
   const tasks = useProjectTasks(p.path)
   const sess = (st: string): number => tasks.filter((t) => t.kind === 'session' && t.state === st).length
+  const { git, activity, idle } = useCardInfo(p.path, p.missing)
+  const state = cardState({ waiting: sess('waiting'), failed: sess('failed'), running: sess('running') + running, idle })
   const cls = ['project-card', p.pinned && 'pinned', p.hidden && 'is-hidden', p.missing && 'missing'].filter(Boolean).join(' ')
 
   const toggleResume = (): void => {
@@ -36,6 +41,7 @@ export function ProjectGridCard({ project: p, onPage, onPin, onHide, onRemove, o
   return (
     <article className={cls} title={p.path}>
       <header className="project-card-head">
+        <span className={`light ${state.kind}`} aria-hidden />
         <h2 className="project-name">
           <button className="link-btn" disabled={p.missing} onClick={onPage} title="Open project page">
             {p.name}
@@ -52,14 +58,28 @@ export function ProjectGridCard({ project: p, onPage, onPin, onHide, onRemove, o
       </header>
       <p className="project-path dim">{p.path}</p>
       <div className="project-tags">
-        {p.source === 'manual' && <span className="tag">manual</span>}
-        {p.missing && <span className="tag danger">missing</span>}
-        {p.hidden && <span className="tag">hidden</span>}
-        {sess('waiting') > 0 && <span className="tag waiting" data-testid="card-waiting">⏸ needs you</span>}
-        {sess('running') > 0 && <span className="tag running" data-testid="card-session-running">● session working</span>}
-        {sess('failed') > 0 && <span className="tag danger">session failed</span>}
-        {running > 0 && (<span className="tag running" data-testid="running-scripts">● {running} running</span>)}
+        <span className={`chip state ${state.kind}`} data-testid="card-state" data-state={state.kind}>
+          {state.label}
+        </span>
+        {sess('waiting') > 0 && <span data-testid="card-waiting" hidden />}
+        {sess('running') > 0 && <span data-testid="card-session-running" hidden />}
+        {running > 0 && <span className="chip run" data-testid="running-scripts">{running} script{running === 1 ? '' : 's'} running</span>}
+        {git?.branch && <span className="chip mono" title="Branch">{git.branch}</span>}
+        {git && git.dirtyCount > 0 && <span className="chip warn">{git.dirtyCount} changed</span>}
+        {git && git.ahead > 0 && <span className="chip mono" title="Commits ahead of upstream">+{git.ahead}</span>}
+        {git && git.behind > 0 && <span className="chip mono" title="Commits behind upstream">-{git.behind}</span>}
+        {p.source === 'manual' && <span className="chip">manual</span>}
+        {p.missing && <span className="chip danger">missing</span>}
+        {p.hidden && <span className="chip">hidden</span>}
       </div>
+      {activity &&
+        (hasActivity(activity) ? (
+          <div className="card-spark" data-testid="card-spark">
+            <Sparkline points={activity} title="Activity, 7 days" format={(v) => `${v} session${v === 1 ? '' : 's'} and commits`} height={28} />
+          </div>
+        ) : (
+          <p className="dim small card-quiet">No activity in 7 days</p>
+        ))}
       {past && (
         <ul className="resume-list">
           {past.length === 0 && <li className="dim">No earlier sessions here.</li>}
@@ -74,11 +94,11 @@ export function ProjectGridCard({ project: p, onPage, onPin, onHide, onRemove, o
         </ul>
       )}
       <footer className="project-actions">
-        <button className="btn primary" disabled={p.missing} onClick={onPage}>
-          Open project
+        <button className="btn primary" disabled={p.missing} onClick={() => onOpen()}>
+          Open session
         </button>
-        <button className="btn small" disabled={p.missing} onClick={() => onOpen()}>
-          New session
+        <button className="btn small" disabled={p.missing} onClick={onPage}>
+          Page
         </button>
         <button className="btn small" disabled={p.missing} onClick={toggleResume}>
           Resume…

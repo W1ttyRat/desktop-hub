@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { CanUseTool, Options, PermissionResult, Query, SDKMessage, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk'
+import type { CanUseTool, Options, PermissionResult, Query, SDKMessage, SDKRateLimitInfo, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk'
 import type { PermissionDecision, PermissionModeId, SessionEvent, SessionEventBody, SessionStatus } from '@shared/ipc'
 import type { PermissionStore } from '../store/permissions'
 import type { SessionIndex } from '../store/sessions'
@@ -23,6 +23,9 @@ export interface SessionManagerDeps {
   onClose?: (tabId: string) => void
   /** Phase 22: cumulative per-model usage of a session after each result. */
   onUsage?: (snap: { sessionId: string; project: string; models: Record<string, UsageNumbers> }) => void
+  /** Phase 39: a `rate_limit_event` (plan limits) and the end of a turn. */
+  onRateLimit?: (info: SDKRateLimitInfo) => void
+  onTurnEnd?: () => void
   index: SessionIndex
   permissions: PermissionStore
   pathExists: (p: string) => boolean
@@ -240,6 +243,16 @@ export class SessionManager {
     for (const id of [...this.tabs.keys()]) this.close(id)
   }
 
+  /** Phase 39: the experimental `usage` call on any open tab (feature-detected). Rejects when none is open. */
+  async readUsage(): Promise<unknown> {
+    const tabs = [...this.tabs.values()].filter((t) => !t.closed)
+    const tab = tabs.find((t) => t.status === 'idle') ?? tabs[0]
+    if (!tab) throw new Error('No open session')
+    const fn = (tab.query as unknown as Record<string, unknown>)['usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET']
+    if (typeof fn !== 'function') throw new Error('usage call missing in this SDK')
+    return await (fn as (o: { skipBehaviors: boolean }) => Promise<unknown>).call(tab.query, { skipBehaviors: true })
+  }
+
   get openCount(): number {
     return this.tabs.size
   }
@@ -310,6 +323,10 @@ export class SessionManager {
       this.emit(tab, { kind: 'mode', mode: m.permissionMode })
       return
     }
+    if (m.type === 'rate_limit_event') {
+      this.deps.onRateLimit?.(m.rate_limit_info)
+      return
+    }
     // Subagent chatter is shown via the parent tool call.
     if ('parent_tool_use_id' in m && m.parent_tool_use_id) return
     if (m.type === 'assistant') {
@@ -330,6 +347,7 @@ export class SessionManager {
       if (tab.sessionId) this.deps.onUsage?.({ sessionId: tab.sessionId, project: tab.cwd, models: modelsFromSdk(m.modelUsage) })
       this.touchIndex(tab)
       this.setStatus(tab, 'idle')
+      this.deps.onTurnEnd?.()
     }
   }
 }

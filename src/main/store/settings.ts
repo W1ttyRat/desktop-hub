@@ -6,9 +6,10 @@ import { DEFAULT_REPORT, type Report, type ReportSettings } from '@shared/report
 import { DEFAULT_ROUTINES, type Briefing, type RoutineSettings } from '@shared/routines'
 import { DEFAULT_NOTIFY, type NotifySettings } from '@shared/tasks'
 import { THEMES, type AuthMode, type ThemeId } from '@shared/ipc'
+import { LEGACY_THEME_IDS, migrateThemeId } from '@shared/theme'
 
 export interface Settings {
-  theme: ThemeId
+  theme: ThemeId | (typeof LEGACY_THEME_IDS)[number]
   authMode: AuthMode | null
   /** API key encrypted with Electron safeStorage, base64. Never sent to the renderer. */
   encryptedApiKey: string | null
@@ -43,7 +44,7 @@ export function settings(): Store<Settings> {
     store = new Store<Settings>({
       name: 'settings',
       defaults: {
-        theme: 'violet-mint',
+        theme: 'steel-amber',
         authMode: null,
         encryptedApiKey: null,
         localLoginWarningAcked: false,
@@ -60,7 +61,8 @@ export function settings(): Store<Settings> {
         phoneLast: null
       },
       schema: {
-        theme: { type: 'string', enum: [...THEMES] },
+        // Old ids stay valid in the schema so a stored one loads; `migrateStoredTheme` rewrites it.
+        theme: { type: 'string', enum: [...THEMES, ...LEGACY_THEME_IDS] },
         authMode: { type: ['string', 'null'], enum: ['api-key', 'local-login', null] },
         encryptedApiKey: { type: ['string', 'null'] },
         localLoginWarningAcked: { type: 'boolean' },
@@ -87,4 +89,12 @@ export function settings(): Store<Settings> {
     })
   }
   return store
+}
+
+/** Read the theme, rewriting a pre-phase-38 id to its new name in the store. */
+export function migrateStoredTheme(): ThemeId {
+  const raw = settings().get('theme')
+  const id = migrateThemeId(raw)
+  if (id !== raw) settings().set('theme', id)
+  return id
 }

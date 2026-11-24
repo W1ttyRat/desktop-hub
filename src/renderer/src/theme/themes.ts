@@ -1,9 +1,9 @@
 import type { ThemeId } from '@shared/ipc'
 
 export const THEME_LABELS: Record<ThemeId, string> = {
-  'violet-mint': 'Violet / Mint',
-  'amber-ice': 'Amber / Ice',
-  'crimson-white': 'Crimson / White'
+  'steel-amber': 'Steel / Amber',
+  'oxide-bone': 'Oxide / Bone',
+  'phosphor-lime': 'Phosphor / Lime'
 }
 
 export function applyTheme(theme: ThemeId): void {

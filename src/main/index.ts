@@ -51,7 +51,7 @@ async function main(): Promise<void> {
 
   registerIpc()
   const icon = nativeImage.createFromPath(iconPath())
-  hud = createHudWindow(icon)
+  hud = createHudWindow(icon, startupLaunch)
   registerBrowserIpc(() => hud)
   hud.on('close', (e) => {
     if (!quitting) {

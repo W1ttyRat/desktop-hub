@@ -1,6 +1,6 @@
 import { BrowserWindow, clipboard, ipcMain, type IpcMainInvokeEvent } from 'electron'
 import { IPC, THEMES, type AuthChoice, type PingResult, type ThemeId } from '@shared/ipc'
-import { settings } from './store/settings'
+import { migrateStoredTheme, settings } from './store/settings'
 import { MAX_CLIP_CHARS } from '@shared/notesPrompt'
 import { PERSONA_EVENTS, type PersonaEvent } from '@shared/persona'
 import { apiKeyForDirectCall, chooseAuth, childEnvForCurrentAuth, getAuthState, resetAuth } from './claude/auth'
@@ -16,6 +16,7 @@ import { registerTerminalIpc } from './terminal/terminalIpc'
 import { registerTasksIpc } from './tasks/tasksIpc'
 import { registerGitIpc } from './git/gitIpc'
 import { logTodoChanges, registerStatsIpc } from './stats/statsIpc'
+import { registerLimitsIpc } from './limits/limitsIpc'
 import { recordDirect, recordOneShot, registerUsageIpc } from './usage/usageIpc'
 
 const win = (e: Electron.IpcMainEvent | IpcMainInvokeEvent): BrowserWindow | null =>
@@ -30,7 +31,7 @@ export function registerIpc(): void {
   // Close hides to the tray; tray → Quit exits.
   ipcMain.on(IPC.winClose, (e) => win(e)?.hide())
 
-  ipcMain.handle(IPC.themeGet, () => settings().get('theme'))
+  ipcMain.handle(IPC.themeGet, () => migrateStoredTheme())
   ipcMain.handle(IPC.themeSet, (_e, theme: unknown) => {
     if (!THEMES.includes(theme as ThemeId)) throw new Error('Unknown theme')
     settings().set('theme', theme as ThemeId)
@@ -106,6 +107,7 @@ export function registerIpc(): void {
   registerTerminalIpc()
   registerTasksIpc()
   registerUsageIpc()
+  registerLimitsIpc()
   registerGitIpc()
   registerStatsIpc()
 }
