@@ -1,38 +1,42 @@
 import { DEFAULT_ART_STYLE, isArtStyle, type ArtStyle } from '@shared/sprites'
+import { MASCOT_CHARACTERS, type MascotCharacter } from './pictureLayout'
 
 /**
- * Phase 33: the sprite art style (Smooth / Pixel). Stored in localStorage, which the HUD and pet windows share;
- * the `storage` event carries a change to the other window (same pattern as `characters.ts`).
+ * Phase 37d: the art style (Smooth / Pixel / Illustrated) is chosen per character. Stored in localStorage, which the
+ * HUD and pet windows share; the `storage` event carries a change to the other window (same pattern as `characters.ts`).
+ * Shard also reads the old single key `mascot.artStyle` until she has her own.
  */
-const KEY = 'mascot.artStyle'
+const key = (c: MascotCharacter): string => `mascot.artStyle.${c}`
+const LEGACY = 'mascot.artStyle'
 
-function read(): ArtStyle {
+function read(c: MascotCharacter): ArtStyle {
   try {
-    const v = localStorage.getItem(KEY)
+    const v = localStorage.getItem(key(c)) ?? (c === 'shard' ? localStorage.getItem(LEGACY) : null)
     return isArtStyle(v) ? v : DEFAULT_ART_STYLE
   } catch {
     return DEFAULT_ART_STYLE
   }
 }
 
-let current = read()
+const current = Object.fromEntries(MASCOT_CHARACTERS.map((c) => [c, read(c)])) as Record<MascotCharacter, ArtStyle>
 const listeners = new Set<() => void>()
 const emit = (): void => listeners.forEach((l) => l())
 
 window.addEventListener('storage', (e) => {
-  if (e.key !== KEY) return
-  const next = read()
-  if (next === current) return
-  current = next
+  const c = MASCOT_CHARACTERS.find((x) => key(x) === e.key)
+  if (!c) return
+  const next = read(c)
+  if (next === current[c]) return
+  current[c] = next
   emit()
 })
 
-export const getArtStyle = (): ArtStyle => current
+export const getArtStyle = (c: MascotCharacter): ArtStyle => current[c]
 
-export function setArtStyle(s: ArtStyle): void {
-  current = s
+export function setArtStyle(c: MascotCharacter, s: ArtStyle): void {
+  current[c] = s
   try {
-    localStorage.setItem(KEY, s)
+    localStorage.setItem(key(c), s)
   } catch {
     /* applies for this run only */
   }

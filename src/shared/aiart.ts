@@ -170,6 +170,15 @@ export function removeLedge(d: Uint8ClampedArray, w: number, h: number): number 
   const bottom = rows[rows.length - 1]
   for (let y = Math.max(0, top - 2); y <= Math.min(h - 1, bottom + 2); y++)
     for (let x = 0; x < w; x++) if (isGray(y * w + x)) d[(y * w + x) * 4 + 3] = 0
+  // the ledge's own dark outline lines just above / below the gray band (long thin rows; legs are never that wide)
+  const isDark = (i: number): boolean => d[i * 4 + 3] > 0 && d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2] < 200
+  for (const [from, to] of [[top - 8, top - 1], [bottom + 1, bottom + 8]]) {
+    for (let y = Math.max(0, from); y <= Math.min(h - 1, to); y++) {
+      let n = 0
+      for (let x = 0; x < w; x++) if (isDark(y * w + x) || isGray(y * w + x)) n++
+      if (n > w * 0.35) for (let x = 0; x < w; x++) if (isDark(y * w + x) || isGray(y * w + x)) d[(y * w + x) * 4 + 3] = 0
+    }
+  }
   return top
 }
 
@@ -233,7 +242,7 @@ export function sharedBase(bottoms: readonly number[]): number {
  * Grows a seed blob (e.g. the largest blob inside a sheet cell) to the whole connected figure, so an arm or hair lock
  * that crosses the cell border is kept. Returns the seed unchanged if the figure would reach beyond [minX, maxX).
  */
-export function growBlob(alpha: Uint8Array, w: number, h: number, seed: Uint8Array, minX: number, maxX: number, thr = 128): Uint8Array {
+export function growBlob(alpha: Uint8Array, w: number, h: number, seed: Uint8Array, minX: number, maxX: number, thr = 128, clampOnly = false): Uint8Array {
   const out = new Uint8Array(seed)
   const st: number[] = []
   for (let i = 0; i < seed.length; i++) if (seed[i]) st.push(i)
@@ -245,7 +254,10 @@ export function growBlob(alpha: Uint8Array, w: number, h: number, seed: Uint8Arr
       const nx = x + dx
       const ny = y + dy
       if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue
-      if (nx < minX || nx >= maxX) return seed
+      if (nx < minX || nx >= maxX) {
+        if (clampOnly) continue // wide hair touching a neighbour: stay inside the window instead of dropping the growth
+        return seed
+      }
       const ni = ny * w + nx
       if (!out[ni] && alpha[ni] > thr) (out[ni] = 1), st.push(ni)
     }

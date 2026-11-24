@@ -2,16 +2,15 @@ import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { mascotController, MascotController, useFakeVisemes } from './MascotController'
 import { HologramLayer, type HoloColors } from './HologramLayer'
 import { usePointerInteractions } from './usePointerInteractions'
-import { blinkDone, drawSprite, illustratedAvailable } from './spritePlayer'
+import { drawSprite } from './spritePlayer'
 import { getArtStyle } from './artStyle'
-import { drawPicture } from './drawPicture'
-import { getCharacter, pictureOf } from './characters'
+import { getCharacter } from './characters'
 import { Glitch } from './glitch'
 import { GlitchPainter } from './glitchPaint'
 import { themeKeys } from '@shared/recolor'
-import { ClipPlayback, clipFor, overlaysFor } from '@shared/sprites'
-import { AXIS_FRAC } from './art/drawShard'
-import { GROUND, MASCOT_ASPECT, MASCOT_HEIGHTS, RigSmoother, rigFor, type MascotPlace } from '@shared/rig'
+import { ClipPlayback, clipFor } from '@shared/sprites'
+import { SHARD_AXIS_FRAC } from '@shared/sprites'
+import { GROUND, MASCOT_ASPECT, MASCOT_HEIGHTS, type MascotPlace } from '@shared/rig'
 import { paintGap, paintReveal, zapLook, type ZapSource } from './zapPaint'
 
 interface Props {
@@ -57,11 +56,7 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
     let colors = readColors()
     const look = { x: 0, y: 0 }
     const playback = new ClipPlayback()
-    let blink: { clip: 'blink' | 'blink_glitch'; at: number } | null = null
-    let lastBlink = controller.getInputs().blink
-    let pokeAt = -10
     let lastPoke = controller.getInputs().poke
-    const smoother = new RigSmoother()
     let last = performance.now()
     let frame = 0
     let raf = 0
@@ -77,14 +72,8 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
       const t = now / 1000
       const s = controller.getInputs()
       if (frame++ % 60 === 0) colors = readColors()
-      if (s.blink !== lastBlink) {
-        lastBlink = s.blink
-        blink = { clip: s.blink % 7 === 6 ? 'blink_glitch' : 'blink', at: t }
-      }
-      if (blink && blinkDone(blink.clip, t - blink.at)) blink = null
       if (s.poke !== lastPoke) {
         lastPoke = s.poke
-        pokeAt = t
         glitch.trigger(1)
       }
       const mood = `${s.state}/${s.emotion}`
@@ -102,8 +91,6 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
       holo.update(dt, busy)
       const zv = zap?.view() ?? null
       if (zv?.phase !== 'gap') holo.drawBack(ctx, width, size, colors, t)
-      // Phase 29: limbs follow the rig (eased toward the pose's keyframes); facing mirrors the whole figure.
-      const rig = smoother.update(rigFor(s.pose, t), dt)
       const calm = zap?.calm ?? false
       const look2 = zv ? zapLook(zv, calm) : null
       const feetY = size * GROUND
@@ -117,19 +104,17 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
         target.translate(width / 2, 0)
         target.scale(s.facing, 1)
         target.translate(-width / 2, 0)
-        // Shard is played from baked sprite strips; Volt and Nyx are single pictures. Nothing is drawn while a clip loads.
-        const character = getCharacter()
-        const pic = pictureOf(character)
-        if (pic) drawPicture(target, pic, width, size, s, t, look, t - pokeAt, rig)
-        else if (character === 'shard') {
+        // Every character is played from baked sprite strips. Nothing is drawn while a clip loads.
+        {
+          const character = getCharacter()
           const pick = clipFor(s.state, s.emotion, s.pose)
           playback.set(pick.clip, pick.rate, t)
           const cur = playback.at(t)
-          const ov = overlaysFor(cur.clip)
           drawSprite(
             target,
             {
-              style: getArtStyle() === 'illustrated' && !illustratedAvailable() ? 'smooth' : getArtStyle(),
+              char: character,
+              style: getArtStyle(character),
               theme: themeKeys(colors.primary, colors.secondary, colors.glow),
               clip: cur.clip,
               frame: cur.frame,
@@ -137,12 +122,9 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
               size,
               dpr,
               now: t,
-              blink: blink ? { clip: blink.clip, age: t - blink.at } : null,
-              mouth: s.isTalking || s.state === 'talking' ? s.visemeIndex : null,
-              overlays: ov,
-            look: { x: look.x, y: look.y }
+              look: { x: look.x, y: look.y }
             },
-            AXIS_FRAC,
+            SHARD_AXIS_FRAC,
             GROUND
           )
         }

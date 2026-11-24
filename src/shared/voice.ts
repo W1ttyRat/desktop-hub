@@ -4,7 +4,7 @@ import { VISEME_COUNT } from './mascot'
 /**
  * Windows SAPI has 22 visemes (0 = silence). The mascot has 8 mouth shapes
  * (0 closed, 1 small round, 2 wide-ish, 3 wide open, 4 half, 5 open, 6 smile, 7 round open),
- * see `MOUTH_OPEN` in drawShardGirl. Index = SAPI viseme id.
+ * (mouth overlays are gone since phase 37e; kept for the mascot input). Index = SAPI viseme id.
  */
 export const SAPI_TO_MOUTH: readonly number[] = [
   0, // 0  silence

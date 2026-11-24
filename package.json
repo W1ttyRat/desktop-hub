@@ -14,9 +14,8 @@
     "build:public": "node scripts/build.mjs public",
     "spike": "node scripts/build.mjs personal --dir && \"release/win-unpacked/Desktop Hub.exe\" --spike=local-login",
     "icon": "node scripts/make-icon.mjs",
-    "bake:mascot": "tsx scripts/bake-mascot.ts",
     "pack:ai": "tsx scripts/pack-ai-art.ts",
-    "sheet:mascot": "tsx scripts/mascot-sheet.ts",
+    "bake:styles": "tsx scripts/bake-styles.ts",
     "check-secrets": "node scripts/check-secrets.mjs",
     "postinstall": "simple-git-hooks"
   },

@@ -4,7 +4,6 @@ import { isOverMascot } from './petHit'
 
 // The sprite player is mocked with a figure-shaped alpha (head disc, torso box, legs box in canvas fractions);
 // picture characters are tested in pictureLayout.test.ts.
-vi.mock('./characters', () => ({ getCharacter: () => 'shard', pictureOf: () => null }))
 vi.mock('./spritePlayer', () => ({
   spriteHit: (x: number, y: number): boolean => {
     const nx = x / (280 / 1.55)

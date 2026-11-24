@@ -30,7 +30,6 @@ const TOGGLES: [keyof MascotToggles, string][] = [
 import { mascotController, useMascotInputs } from './MascotController'
 import { Mascot } from './Mascot'
 import { getArtStyle, setArtStyle, subscribeArtStyle } from './artStyle'
-import { illustratedAvailable } from './spritePlayer'
 import { ART_STYLES, type ArtStyle } from '@shared/sprites'
 
 /** Mascot preview plus a button for every state, emotion and trigger. */
@@ -38,7 +37,7 @@ export function MascotDebugPanel(): React.JSX.Element {
   const m = useMascotInputs()
   const d = mascotController.dispatch
   const [persona, setPersona] = useState(() => ({ ...personaSpeaker.settings, ...loadPersonaSettings() }))
-  const artStyle = useSyncExternalStore(subscribeArtStyle, getArtStyle)
+  const artStyle = useSyncExternalStore(subscribeArtStyle, () => getArtStyle(character))
   const character = useSyncExternalStore(subscribeCharacter, getCharacter)
   const [level, setLevel] = useState<ReactionLevel>(loadLevel)
   const [breakMode, setBreakMode] = useState<BreakMode>(loadBreakMode)
@@ -126,12 +125,12 @@ export function MascotDebugPanel(): React.JSX.Element {
                 ))}
               </select>
             </label>
-            <label className="dim" title="Smooth is the full drawing; Pixel is the same drawing as crisp pixel art; Illustrated (beta) is AI art for some clips, the rest stay Smooth">
+            <label className="dim" title="Per character. Illustrated is the AI art; Smooth is a cleaned-up copy of it; Pixel is the same art as pixel art. Clips without art yet reuse the idle drawing">
               art style{' '}
-              <select data-testid="mascot-art-style" value={artStyle} onChange={(e) => setArtStyle(e.target.value as ArtStyle)}>
-                {ART_STYLES.filter((c) => c !== 'illustrated' || illustratedAvailable()).map((c) => (
+              <select data-testid="mascot-art-style" value={artStyle} onChange={(e) => setArtStyle(character, e.target.value as ArtStyle)}>
+                {ART_STYLES.map((c) => (
                   <option key={c} value={c}>
-                    {c === 'illustrated' ? 'illustrated (beta)' : c}
+                    {c}
                   </option>
                 ))}
               </select>

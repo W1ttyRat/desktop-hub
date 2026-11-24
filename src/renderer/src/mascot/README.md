@@ -1,10 +1,10 @@
 # mascot
 
-Original holographic mascot "Shard": a soft-anime netrunner girl, drawn once by `art/drawShard.ts` and baked into sprite strips (`npm run bake:mascot`, style brief in `docs/mascot-style.md`). The player (`spritePlayer.ts`) plays the strips; nothing is drawn live except the hologram layer and the glitch/zap effects.
+Original holographic mascots Shard, Volt and Nyx (soft-anime netrunners). All art is Illustrated (Gemini sheets packed by `npm run pack:ai`) and baked into Smooth and Pixel strips (`npm run bake:styles`, listed in `resources/mascot/baked.json`). The player (`spritePlayer.ts`) plays the strips; nothing is drawn live except the hologram layer and the glitch/zap effects.
 
-**Characters:** `characters.ts` picks Shard (sprites, default) or the AI-drawn pictures Volt / Nyx (Gemini stills in `art/`, cut by `npm run pack:ai -- --figures`, animated by `drawPicture.ts` transforms). `artStyle.ts` picks Smooth or Pixel for Shard. `pictureLayout.ts` (tested) places pictures and hit-tests their alpha.
+**Characters and styles:** `characters.ts` picks Shard / Volt / Nyx, `artStyle.ts` picks Illustrated / Smooth / Pixel per character. `pictureLayout.ts` (tested) places the figure and hit-tests alpha.
 
-**Adding a clip:** add a `ClipSpec` to `CLIP_SPECS` in `src/shared/sprites.ts` (frames, fps, loop, pose, expression, overlays), give `bodyPose` in `scripts/bake-mascot.ts` anything special, map it in `clipFor` if states should pick it, run `npm run bake:mascot`, check `npm run sheet:mascot -- <out.png>`, commit the strips.
+**Adding a clip:** add a `ClipSpec` to `CLIP_SPECS` in `src/shared/sprites.ts` (frames, fps, loop), add its sheet rows to `scripts/pack-ai-art.ts`, map it in `clipFor` if states should pick it, run `npm run pack:ai -- --char=<id>` then `npm run bake:styles`. Characters without art for a clip borrow the idle strip with `clipMotion`.
 
 - `src/shared/mascot.ts` — input types (Rive-compatible: state, emotion, isTalking, lookX/lookY, blink/poke counters,
   visemeIndex) and the pure `reduceMascot` reducer (tested).
@@ -24,4 +24,4 @@ Persona bubble (phase 7): `director.speak` → `PersonaSpeaker` (`speaker.ts`: r
 Roaming (phase 27): `RoamLayer.tsx` is a click-through overlay where the character walks/jumps between panel edges (`shared/roam.ts`), reacts to `watchBus` events and asks buttoned questions (`shared/ask.ts`, throttled by `askGate`). Poses are `shared/pose.ts` transforms applied in `CanvasMascot`. Details in docs/DECISIONS.md "Phase 27".
 
 ## Phase 34 clips
-New body clips (see `CLIP_SPECS`): `perch` / `perch_music` (seated, legs dangling; the hip is at `PERCH_SEAT_FRAC` of the cell, the anchor is the feet line as for every clip), `dangle`, `tossed` (whole-body spin + glitch), `land` (squash), `laydown` (once) / `laydown_sleep` (loop), `dance`, and the wired `arrive` / `leave`. Tumble, lying and squash are whole-body transforms in `scripts/bake-mascot.ts` (`ClipSpec.xform`); each frame's face anchor goes through the same transform, so the blink / mouth overlays still line up. Eyes and mouth overlays are shared by all body clips (no per-clip blink or talk art). In the pet window main forces the pose (`pet:pose`); in the HUD these poses are never used.
+New body clips (see `CLIP_SPECS`): `perch` / `perch_music` (seated, legs dangling; the hip is at `PERCH_SEAT_FRAC` of the cell, the anchor is the feet line as for every clip), `dangle`, `tossed` (whole-body spin + glitch), `land` (squash), `laydown` (once) / `laydown_sleep` (loop), `dance`, and the wired `arrive` / `leave`. Each character's strips carry their own art for the clips they have; the rest borrow idle. In the pet window main forces the pose (`pet:pose`); in the HUD these poses are never used.

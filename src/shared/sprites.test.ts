@@ -1,24 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { MASCOT_EMOTIONS, MASCOT_STATES } from './mascot'
 import { POSES } from './pose'
-import { CELL, CLIP_SPECS, ClipPlayback, clipEnded, clipFor, drawScale, frameAt, overlaysFor, specOf } from './sprites'
-import { PIXEL_PALETTE, nearestIndex, quantizeFrame } from './pixelart'
+import { CELL, CLIP_SPECS, ClipPlayback, clipEnded, clipFor, drawScale, frameAt, specOf } from './sprites'
 import { KEY, parseColor, recolorPixel, recolorSmooth, themeKeys } from './recolor'
 
 describe('clip manifest', () => {
-  it('has unique names and pixel cells a quarter of the smooth ones', () => {
+  it('has unique names and one Smooth cell size', () => {
     expect(new Set(CLIP_SPECS.map((c) => c.name)).size).toBe(CLIP_SPECS.length)
-    expect(CELL.pixel.w * 4).toBe(CELL.smooth.w)
-    expect(CELL.pixel.h * 4).toBe(CELL.smooth.h)
-  })
-  it('mouth overlay has one frame per viseme', () => {
-    expect(specOf('mouth').frames).toBe(8)
-  })
-  it('only body clips take overlays; happy and sleep suppress both', () => {
-    expect(overlaysFor('blink')).toEqual({ eyes: false, mouth: false })
-    expect(overlaysFor('idle')).toEqual({ eyes: true, mouth: true })
-    expect(overlaysFor('happy')).toEqual({ eyes: false, mouth: false })
-    expect(overlaysFor('sleep').eyes).toBe(false)
+    expect(CELL.smooth).toEqual({ w: 248, h: 384 })
   })
 })
 
@@ -45,7 +34,7 @@ describe('clipFor', () => {
       for (const e of MASCOT_EMOTIONS)
         for (const p of POSES) {
           const { clip, rate } = clipFor(s, e, p)
-          expect(specOf(clip).kind).toBe('body')
+          expect(specOf(clip)).toBeDefined()
           expect(rate).toBeGreaterThan(0)
         }
   })
@@ -111,25 +100,10 @@ describe('recolor', () => {
   it('pixel: swaps exact palette matches only', () => {
     const t = themeKeys('#ff0000', '#00ff00', '#0000ff')
     const d = new Uint8ClampedArray([0, 190, 255, 255, 12, 10, 20, 255, 1, 2, 3, 255])
-    recolorPixel(d, PIXEL_PALETTE, t)
+    recolorPixel(d, [{ rgb: [0, 190, 255], role: 'primary' }], t)
     expect([...d.slice(0, 3)]).toEqual([255, 0, 0])
     expect([...d.slice(4, 7)]).toEqual([12, 10, 20])
     expect([...d.slice(8, 11)]).toEqual([1, 2, 3])
-  })
-})
-
-describe('pixelart', () => {
-  it('snaps to the palette, thresholds alpha and outlines in ink', () => {
-    expect(nearestIndex(1, 189, 250)).toBe(7)
-    const w = 3
-    const data = new Uint8ClampedArray(w * 3 * 4)
-    data.set([5, 185, 250, 255], (1 * w + 1) * 4)
-    data.set([0, 0, 0, 100], 0) // below threshold
-    const q = quantizeFrame(data, w, 3)
-    expect([...q.slice((1 * w + 1) * 4, (1 * w + 1) * 4 + 4)]).toEqual([0, 190, 255, 255])
-    expect(q[(0 * w + 1) * 4 + 3]).toBe(255) // outline above
-    expect(q[3]).toBe(0) // corner stays clear
-    expect(quantizeFrame(data, w, 3, 128, PIXEL_PALETTE, false)[(0 * w + 1) * 4 + 3]).toBe(0)
   })
 })
 
@@ -154,9 +128,16 @@ describe('phase 34 clips', () => {
     expect(a.feet.y).toBeLessThan(360)
     expect(a.feet.x + b.feet.x).toBeCloseTo(360, 5)
   })
-  it('every clip file named by the specs exists in the bake', async () => {
-    const m = (await import('../../resources/mascot/manifest.json')).default as { clips: Array<{ name: string }> }
-    const spx = await import('./sprites')
-    expect(m.clips.map((c) => c.name).sort()).toEqual(spx.CLIP_SPECS.map((c) => c.name).sort())
+  it('every baked clip of every character is a known clip with the right frame count', async () => {
+    const baked = (await import('../../resources/mascot/baked.json')).default as { chars: Record<string, { clips: Record<string, number> }> }
+    const known = new Set<string>(CLIP_SPECS.map((c) => c.name))
+    expect(Object.keys(baked.chars).sort()).toEqual(['nyx', 'shard', 'volt'])
+    for (const c of Object.values(baked.chars)) {
+      for (const [name, frames] of Object.entries(c.clips)) {
+        expect(known.has(name)).toBe(true)
+        expect(frames).toBe(CLIP_SPECS.find((x) => x.name === name)?.frames)
+      }
+      expect(c.clips.idle).toBeGreaterThan(0)
+    }
   })
 })
