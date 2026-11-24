@@ -173,7 +173,7 @@ export function removeLedge(d: Uint8ClampedArray, w: number, h: number): number 
   return top
 }
 
-const rgb2hsv = (r: number, g: number, b: number): [number, number, number] => {
+export const rgb2hsv = (r: number, g: number, b: number): [number, number, number] => {
   const mx = Math.max(r, g, b)
   const mn = Math.min(r, g, b)
   const dl = mx - mn
@@ -207,4 +207,48 @@ export function tintMask(d: Uint8ClampedArray | Uint8Array): Uint8ClampedArray {
 /** Source frame index for each of `target` output frames: `use` (clean frames, in loop order) spread evenly. */
 export function resampleFrames(use: readonly number[], target: number): number[] {
   return Array.from({ length: target }, (_, i) => use[Math.min(use.length - 1, Math.floor((i * use.length) / target))])
+}
+
+/**
+ * Figure axis that does not move when an arm is raised or swung: the median x of the blob's pixels in a band of the
+ * body (45-62 % of the figure's height, chest to hips). `b` is the blob's box. Falls back to the box centre.
+ */
+export function torsoCx(plane: Uint8Array, w: number, b: Box): number {
+  const h = b.y1 - b.y0
+  const xs: number[] = []
+  for (let y = b.y0 + Math.floor(h * 0.45); y < b.y0 + Math.ceil(h * 0.62); y++)
+    for (let x = b.x0; x < b.x1; x++) if (plane[y * w + x]) xs.push(x)
+  if (!xs.length) return (b.x0 + b.x1) / 2
+  xs.sort((p, q) => p - q)
+  return xs[xs.length >> 1]
+}
+
+/** One ground line for a whole clip (hops stay hops): the 80th percentile of the frames' bottom edges. */
+export function sharedBase(bottoms: readonly number[]): number {
+  const s = [...bottoms].sort((p, q) => p - q)
+  return s[Math.min(s.length - 1, Math.floor(s.length * 0.8))]
+}
+
+/**
+ * Grows a seed blob (e.g. the largest blob inside a sheet cell) to the whole connected figure, so an arm or hair lock
+ * that crosses the cell border is kept. Returns the seed unchanged if the figure would reach beyond [minX, maxX).
+ */
+export function growBlob(alpha: Uint8Array, w: number, h: number, seed: Uint8Array, minX: number, maxX: number, thr = 128): Uint8Array {
+  const out = new Uint8Array(seed)
+  const st: number[] = []
+  for (let i = 0; i < seed.length; i++) if (seed[i]) st.push(i)
+  while (st.length) {
+    const p = st.pop() as number
+    const x = p % w
+    const y = (p - x) / w
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx
+      const ny = y + dy
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue
+      if (nx < minX || nx >= maxX) return seed
+      const ni = ny * w + nx
+      if (!out[ni] && alpha[ni] > thr) (out[ni] = 1), st.push(ni)
+    }
+  }
+  return out
 }

@@ -13,7 +13,8 @@ import { createCanvas, loadImage, ImageData } from '@napi-rs/canvas'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { blobBox, cutBackground, keyFromCorners, largestBlob, removeLedge, resampleFrames, tintMask } from '../src/shared/aiart'
+import { blobBox, cutBackground, keyFromCorners, growBlob, largestBlob, removeLedge, resampleFrames, sharedBase, tintMask, torsoCx } from '../src/shared/aiart'
+import { extractEyes, type FrameEyes } from '../src/shared/aigaze'
 import { GROUND } from '../src/shared/rig'
 import { CELL, PERCH_SEAT_FRAC, SHARD_AXIS_FRAC, specOf, type ClipName } from '../src/shared/sprites'
 
@@ -28,15 +29,31 @@ interface Sheet {
   cells: number
   /** source cells to use, in loop order (drop smeared / glitched frames); default all */
   use?: number[]
-  /** feet = bottom of the figure on the ground line; ledge = the gray bar's top on the seat line (perch) */
-  ground: 'feet' | 'ledge'
+  /**
+   * feet = bottom of every frame on the ground line; ledge = the gray bar's top on the seat line (perch);
+   * shared = one ground line for the whole clip so hops stay hops; top = head top where the Smooth clip's head top is (dangle)
+   */
+  ground: 'feet' | 'ledge' | 'shared' | 'top'
+  /** x alignment: bbox centre (default, symmetric clips) or the torso axis (raised / swung arms) */
+  align?: 'torso'
+  /** extra scale on top of the sheet-height rule, for sheets whose figure fills less of the cell (hops) */
+  mul?: number
+  /** shared ground only: how much of the hop height to keep (cells are only so tall) */
+  hop?: number
 }
 
 /** What has been generated so far. Add a row per accepted sheet. */
 const SHEETS: Sheet[] = [
   { clip: 'idle', file: 'ai-idle.jpg', cells: 6, use: [0, 3, 5, 3], ground: 'feet' },
   { clip: 'perch', file: 'ai-perch.jpg', cells: 6, ground: 'ledge' },
-  { clip: 'sleep', file: 'ai-sleep.jpg', cells: 6, ground: 'feet' }
+  { clip: 'sleep', file: 'ai-sleep.jpg', cells: 6, ground: 'feet' },
+  { clip: 'walk', file: 'ai-walk.jpg', cells: 8, use: [1, 0, 4, 0], ground: 'feet', align: 'torso' },
+  { clip: 'dance', file: 'ai-dance.jpg', cells: 6, ground: 'feet', align: 'torso' },
+  { clip: 'wave', file: 'ai-wave.jpg', cells: 6, use: [0, 1, 2, 3, 2, 1], ground: 'feet', align: 'torso' },
+  { clip: 'think', file: 'ai-think.jpg', cells: 6, ground: 'feet', align: 'torso' },
+  { clip: 'surprised', file: 'ai-surprised.jpg', cells: 6, use: [1, 2, 3, 4, 3, 2], ground: 'shared', align: 'torso', hop: 0.5 },
+  { clip: 'worried', file: 'ai-worried.jpg', cells: 6, ground: 'feet', align: 'torso' },
+  { clip: 'happy', file: 'ai-happy.jpg', cells: 6, ground: 'shared', align: 'torso', mul: 1.1, hop: 0.45 }
 ]
 
 interface Cut {
@@ -66,7 +83,9 @@ async function cut(s: Sheet): Promise<Cut> {
   const blobs: Uint8Array[] = []
   const boxes: Cut['boxes'] = []
   for (let k = 0; k < s.cells; k++) {
-    const blob = largestBlob(alpha, w, h, k * cw, (k + 1) * cw)
+    // the figure may reach over the cell border (raised arm, hair): grow the cell's blob to the whole connected figure
+    const seed = largestBlob(alpha, w, h, k * cw, (k + 1) * cw)
+    const blob = growBlob(alpha, w, h, seed, Math.max(0, k * cw - Math.floor(cw * 0.6)), Math.min(w, (k + 1) * cw + Math.floor(cw * 0.6)))
     const b = blobBox(blob, w, h)
     if (!b) throw new Error(`${s.file}: cell ${k} is empty after keying`)
     blobs.push(blob)
@@ -75,9 +94,9 @@ async function cut(s: Sheet): Promise<Cut> {
   return { rgba, alpha, w, h, cw, ledge, boxes, blobs }
 }
 
-/** Scale (output px per source px): the figure of the clip `ai-idle` gets the height of the baked Smooth idle figure. */
-async function figureScale(idle: Cut): Promise<number> {
-  const smooth = await loadImage(readFileSync(join(root, 'resources', 'mascot', 'smooth', 'idle.png')))
+/** Top and bottom row of the figure in the first frame of a baked Smooth clip. */
+async function smoothExtent(clip: string): Promise<{ top: number; bottom: number }> {
+  const smooth = await loadImage(readFileSync(join(root, 'resources', 'mascot', 'smooth', `${clip}.png`)))
   const cv = createCanvas(CELL.smooth.w, CELL.smooth.h)
   const c = cv.getContext('2d')
   c.drawImage(smooth, 0, 0)
@@ -85,15 +104,25 @@ async function figureScale(idle: Cut): Promise<number> {
   let top = CELL.smooth.h
   let bottom = 0
   for (let y = 0; y < CELL.smooth.h; y++) for (let x = 0; x < CELL.smooth.w; x++) if (d[(y * CELL.smooth.w + x) * 4 + 3] > 40) (top = Math.min(top, y)), (bottom = Math.max(bottom, y))
+  return { top, bottom }
+}
+
+/** Scale (output px per source px): the figure of the clip `ai-idle` gets the height of the baked Smooth idle figure. */
+async function figureScale(idle: Cut): Promise<number> {
+  const { top, bottom } = await smoothExtent('idle')
   const heights = idle.boxes.map((b) => b.y1 - b.y0).sort((a, b) => a - b)
   return (bottom - top + 1) / heights[Math.floor(heights.length / 2)]
 }
+
+/** Per clip and frame: the eye box for the gaze layer (null = no open eyes). Written to gaze.json. */
+const gazeFile = join(outDir, 'gaze.json')
+const gaze: Record<string, FrameEyes[]> = existsSync(gazeFile) ? JSON.parse(readFileSync(gazeFile, 'utf8')) : {}
 
 async function pack(s: Sheet, scale: number, refH: number): Promise<void> {
   const k = await cut(s)
   const { w: CW, h: CH } = CELL.smooth
   const pick = resampleFrames(s.use ?? Array.from({ length: s.cells }, (_, i) => i), specOf(s.clip).frames)
-  const sc = scale * (refH / k.h) // sheets of other heights keep the same figure size
+  const sc = scale * (refH / k.h) * (s.mul ?? 1) // sheets of other heights keep the same figure size
   const art = createCanvas(CW * pick.length, CH)
   const mask = createCanvas(CW * pick.length, CH)
   const ac = art.getContext('2d')
@@ -104,34 +133,57 @@ async function pack(s: Sheet, scale: number, refH: number): Promise<void> {
   srcCv.getContext('2d').putImageData(new ImageData(k.rgba, k.w, k.h), 0, 0)
   const seatY = CH * PERCH_SEAT_FRAC
   const groundY = CH * GROUND
+  const base = sharedBase(pick.map((si) => k.boxes[si].y1))
+  const topY = s.ground === 'top' ? (await smoothExtent(s.clip)).top : 0
   pick.forEach((si, i) => {
     const b = k.boxes[si]
     // keep only the figure's blob (drop neighbour spill and specks) before scaling
-    const fig = createCanvas(k.cw, k.h)
+    const pad = Math.floor(k.cw * 0.6)
+    const fw = k.cw + 2 * pad
+    const ox = si * k.cw - pad
+    const fig = createCanvas(fw, k.h)
     const fc = fig.getContext('2d')
-    const part = new Uint8ClampedArray(k.cw * k.h * 4)
+    const part = new Uint8ClampedArray(fw * k.h * 4)
     for (let y = 0; y < k.h; y++)
-      for (let x = 0; x < k.cw; x++) {
-        const sIdx = y * k.w + si * k.cw + x
-        if (k.blobs[si][sIdx]) for (let c = 0; c < 4; c++) part[(y * k.cw + x) * 4 + c] = k.rgba[sIdx * 4 + c]
+      for (let x = 0; x < fw; x++) {
+        if (ox + x < 0 || ox + x >= k.w) continue
+        const sIdx = y * k.w + ox + x
+        if (k.blobs[si][sIdx]) for (let c = 0; c < 4; c++) part[(y * fw + x) * 4 + c] = k.rgba[sIdx * 4 + c]
       }
-    fc.putImageData(new ImageData(part, k.cw, k.h), 0, 0)
-    const dy = s.ground === 'ledge' && k.ledge !== null ? seatY - k.ledge * sc : groundY - b.y1 * sc
-    const dx = i * CW + CW * SHARD_AXIS_FRAC - (b.cx - si * k.cw) * sc
+    fc.putImageData(new ImageData(part, fw, k.h), 0, 0)
+    const dy =
+      s.ground === 'ledge' && k.ledge !== null ? seatY - k.ledge * sc : s.ground === 'shared' ? groundY - (base - (base - b.y1) * (s.hop ?? 1)) * sc : s.ground === 'top' ? topY - b.y0 * sc : groundY - b.y1 * sc
+    const axis = s.align === 'torso' ? torsoCx(k.blobs[si], k.w, b) : b.cx
+    const dx = i * CW + CW * SHARD_AXIS_FRAC - (axis - ox) * sc
     ac.imageSmoothingQuality = 'high'
     ac.save()
     ac.beginPath()
     ac.rect(i * CW, 0, CW, CH) // a wide frame cannot bleed into the next cell
     ac.clip()
-    ac.drawImage(fig, 0, 0, k.cw, k.h, dx, dy, k.cw * sc, k.h * sc)
+    ac.drawImage(fig, 0, 0, fw, k.h, dx, dy, fw * sc, k.h * sc)
     ac.restore()
   })
   const out = ac.getImageData(0, 0, art.width, CH)
+  // eyes-only gaze: lift the irises out of the body strip into their own layer (phase 36)
+  const eyes = extractEyes(out.data, CW, CH, pick.length)
+  ac.putImageData(out, 0, 0)
   const m = tintMask(out.data)
   mc.putImageData(new ImageData(m, art.width, CH), 0, 0)
   mkdirSync(outDir, { recursive: true })
+  const layer = (data: Uint8ClampedArray, file: string): void => {
+    const cv = createCanvas(art.width, CH)
+    cv.getContext('2d').putImageData(new ImageData(data, art.width, CH), 0, 0)
+    writeFileSync(join(outDir, file), cv.toBuffer('image/png'))
+  }
+  gaze[s.clip] = eyes.frames
+  if (eyes.frames.some((f) => f)) {
+    layer(eyes.iris, `${s.clip}.iris.png`)
+    layer(tintMask(eyes.iris), `${s.clip}.iris.mask.png`)
+    layer(eyes.clip, `${s.clip}.eyeclip.png`)
+  }
   writeFileSync(join(outDir, `${s.clip}.png`), art.toBuffer('image/png'))
   writeFileSync(join(outDir, `${s.clip}.mask.png`), mask.toBuffer('image/png'))
+  console.log(`${s.clip}: eyes found in ${eyes.frames.filter((f) => f).length}/${pick.length} frames`)
   console.log(`${s.clip}: ${pick.length} frames from ${s.file} (scale ${sc.toFixed(3)}, ${s.ground})`)
 }
 
@@ -180,6 +232,7 @@ async function main(): Promise<void> {
     }
     await pack(s, scale, idle.h)
   }
+  writeFileSync(gazeFile, JSON.stringify(gaze)) // clips from earlier runs keep their entries
 }
 
 void main()

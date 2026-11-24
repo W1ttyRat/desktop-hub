@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { blobBox, cutBackground, keyFromCorners, largestBlob, removeLedge, resampleFrames, tintMask } from './aiart'
+import { blobBox, cutBackground, keyFromCorners, largestBlob, removeLedge, resampleFrames, tintMask , torsoCx, sharedBase, growBlob } from './aiart'
 
 /** w x h image of the key colour with a filled rect of `fill`. */
 function img(w: number, h: number, rect: [number, number, number, number], fill: [number, number, number], key: [number, number, number] = [255, 0, 255]): Uint8ClampedArray {
@@ -71,5 +71,32 @@ describe('aiart', () => {
     expect(resampleFrames([0, 3, 5, 3], 8)).toEqual([0, 0, 3, 3, 5, 5, 3, 3])
     expect(resampleFrames([2], 4)).toEqual([2, 2, 2, 2])
     expect(resampleFrames([0, 1, 2, 3, 4, 5], 6)).toEqual([0, 1, 2, 3, 4, 5])
+  })
+
+  it('finds the torso axis even with a raised arm, and a shared base line', () => {
+    const w = 40, h = 40
+    const p = new Uint8Array(w * h)
+    for (let y = 0; y < 40; y++) for (let x = 15; x < 25; x++) p[y * w + x] = 1 // body
+    for (let y = 0; y < 12; y++) for (let x = 25; x < 38; x++) p[y * w + x] = 1 // arm out to the right, high
+    const b = blobBox(p, w, h)!
+    expect(b.cx).toBeGreaterThan(21)
+    expect(torsoCx(p, w, b)).toBeGreaterThanOrEqual(19)
+    expect(torsoCx(p, w, b)).toBeLessThanOrEqual(20)
+    expect(sharedBase([100, 90, 100, 99, 100])).toBe(100)
+  })
+
+  it('grows a blob across the cell border but not into a far neighbour', () => {
+    const w = 30, h = 4
+    const a = new Uint8Array(w * h).fill(0)
+    for (let x = 2; x < 14; x++) a[w + x] = 255 // figure whose arm crosses x = 10
+    for (let x = 25; x < 29; x++) a[w + x] = 255 // far neighbour
+    const seed = largestBlob(a, w, h, 0, 10, 1)
+    const grown = growBlob(a, w, h, seed, 0, 20, 1)
+    expect(grown[w + 13]).toBe(1)
+    expect(grown[w + 26]).toBe(0)
+    const wall = new Uint8Array(w * h)
+    for (let x = 2; x < 28; x++) wall[w + x] = 255
+    const s2 = largestBlob(wall, w, h, 0, 10, 1)
+    expect(growBlob(wall, w, h, s2, 0, 20, 1)).toBe(s2) // merged with the neighbour: keep the strict cell
   })
 })

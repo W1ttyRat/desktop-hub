@@ -1,6 +1,8 @@
 import manifestJson from '../../../../resources/mascot/manifest.json'
+import gazeJson from '../../../../resources/mascot/illustrated/gaze.json'
+import type { FrameEyes } from '@shared/aigaze'
 import { recolorPixel, recolorSmooth, themeId, type ThemeKeys } from '@shared/recolor'
-import { CELL, LAZY_RELEASE_S, illustratedReady, OVERLAY_AT, STYLE_DIV, drawScale, frameAt, type ArtStyle, type ClipDef, type ClipName, type SpriteManifest } from '@shared/sprites'
+import { CELL, LAZY_RELEASE_S, clipMotion, illustratedReady, OVERLAY_AT, STYLE_DIV, drawScale, frameAt, type ArtStyle, type ClipDef, type ClipName, type SpriteManifest } from '@shared/sprites'
 
 /**
  * Phase 33: loads the baked strips (resources/mascot) and draws frames. Per style a `StripSet` holds the decoded
@@ -17,8 +19,12 @@ const HIT_DIV = 8
 const packedIllustrated = new Set(
   Object.keys(import.meta.glob('../../../../resources/mascot/illustrated/*.png', { query: '?url', import: 'default' }))
     .map((k) => /\/([^/]+)\.png$/.exec(k)?.[1] ?? '')
-    .filter((n) => n && !n.endsWith('.mask'))
+    .filter((n) => n && !n.includes('.')) // plain clip names only (not .mask / .iris / .eyeclip layers)
 )
+/** Eyes-only gaze (phase 36): per clip and frame, the box the irises move in; null = no open eyes in that frame. */
+const GAZE = gazeJson as unknown as Record<string, FrameEyes[]>
+/** Iris travel in cell px at full look (x, y). */
+const GAZE_RANGE = { x: 3, y: 2 }
 export const illustratedAvailable = (): boolean => illustratedReady(packedIllustrated)
 
 interface Loaded {
@@ -33,6 +39,8 @@ interface Loaded {
   lastUsed: number
   /** Illustrated style: this clip is not packed, so it is the Smooth drawing (its face overlays still match). */
   fallback: boolean
+  /** Illustrated: the iris layer (own tint mask) and the eye-opening clip, for gaze. */
+  eyes: { iris: Loaded; clip: HTMLCanvasElement } | null
 }
 
 async function loadImage(style: ArtStyle, file: string): Promise<ImageData> {
@@ -92,11 +100,28 @@ export class StripSet {
       const base = await loadImage(dir, `${name}.png`)
       const mask = dir !== 'pixel' ? await loadImage(dir, `${name}.mask.png`) : null
       const hit = def.kind === 'body' ? buildHit(base, def.frames) : { bits: new Uint8Array(0), w: 0, h: 0 }
-      this.clips.set(name, { def, base, mask, themed: null, hit: hit.bits, hitW: hit.w, hitH: hit.h, lastUsed: now, fallback })
+      const gz = this.style === 'illustrated' && !fallback && GAZE[name]?.some((f) => f)
+      const eyes = gz ? await this.loadEyes(def, name, now) : null
+      this.clips.set(name, { def, base, mask, themed: null, hit: hit.bits, hitW: hit.w, hitH: hit.h, lastUsed: now, fallback, eyes })
     } catch (e) {
       console.warn('[mascot] sprite load failed', name, e)
     } finally {
       this.loading.delete(name)
+    }
+  }
+
+  private async loadEyes(def: ClipDef, name: ClipName, now: number): Promise<Loaded['eyes']> {
+    try {
+      const [base, mask, clip] = await Promise.all([loadImage('illustrated', `${name}.iris.png`), loadImage('illustrated', `${name}.iris.mask.png`), loadImage('illustrated', `${name}.eyeclip.png`)])
+      const cv = document.createElement('canvas')
+      cv.width = clip.width
+      cv.height = clip.height
+      cv.getContext('2d')?.putImageData(clip, 0, 0)
+      const iris: Loaded = { def, base, mask, themed: null, hit: new Uint8Array(0), hitW: 0, hitH: 0, lastUsed: now, fallback: false, eyes: null }
+      return { iris, clip: cv }
+    } catch (e) {
+      console.warn('[mascot] gaze layers failed', name, e)
+      return null
     }
   }
 
@@ -161,14 +186,43 @@ export interface SpriteDraw {
   /** Mouth overlay viseme (0..7) or null. */
   mouth: number | null
   overlays: { eyes: boolean; mouth: boolean }
+  /** Smoothed look vector (-1..1); only the pupils move (Illustrated), never the body. */
+  look?: { x: number; y: number }
+}
+
+let eyeTmp: HTMLCanvasElement | null = null
+
+/** Illustrated: the iris layer shifted by the look vector, kept inside the eye opening, over the body frame just drawn. */
+function drawGaze(ctx: CanvasRenderingContext2D, set: StripSet, body: Loaded, name: ClipName, frame: number, d: SpriteDraw, dx: number, dy: number, k: number): void {
+  const box = GAZE[name]?.[frame]
+  if (!body.eyes || !box) return
+  const cell = CELL[d.style]
+  const sx = frame * cell.w + box.x
+  const iris = set.canvas(body.eyes.iris, d.theme)
+  eyeTmp ??= document.createElement('canvas')
+  const t = eyeTmp
+  t.width = box.w
+  t.height = box.h
+  const tc = t.getContext('2d')
+  if (!tc) return
+  const lx = Math.max(-1, Math.min(1, d.look?.x ?? 0)) * GAZE_RANGE.x
+  const ly = Math.max(-1, Math.min(1, d.look?.y ?? 0)) * GAZE_RANGE.y
+  tc.clearRect(0, 0, box.w, box.h)
+  tc.drawImage(iris, sx, box.y, box.w, box.h, Math.round(lx), Math.round(ly), box.w, box.h)
+  tc.globalCompositeOperation = 'destination-in'
+  tc.drawImage(body.eyes.clip, sx, box.y, box.w, box.h, 0, 0, box.w, box.h)
+  tc.globalCompositeOperation = 'source-over'
+  ctx.drawImage(t, dx + box.x * k, dy + box.y * k, box.w * k, box.h * k)
 }
 
 /** Draws one body frame and its overlays. Returns false while the clip (or the idle fallback) is still loading. */
 export function drawSprite(ctx: CanvasRenderingContext2D, d: SpriteDraw, axisFrac: number, groundFrac: number): boolean {
   const set = stripSet(d.style)
   set.release(d.now)
-  let body = set.get(d.clip, d.now)
-  let frame = d.frame
+  // Illustrated, clip not packed: keep the AI drawing (idle frames) and move the whole body instead of showing Smooth art.
+  const borrowed = d.style === 'illustrated' && !packedIllustrated.has(d.clip) && DEFS.get(d.clip)?.kind === 'body'
+  let body = set.get(borrowed ? 'idle' : d.clip, d.now)
+  let frame = borrowed && body ? Math.floor(d.now * body.def.fps) % body.def.frames : d.frame
   if (!body) {
     body = set.get('idle', d.now)
     frame = 0
@@ -181,7 +235,23 @@ export function drawSprite(ctx: CanvasRenderingContext2D, d: SpriteDraw, axisFra
   const dx = snap(d.width * axisFrac - (body.def.anchor.x / div) * k)
   const dy = snap(d.size * groundFrac - (body.def.anchor.y / div) * k)
   ctx.imageSmoothingEnabled = d.style !== 'pixel'
+  if (borrowed) {
+    const m = clipMotion(d.clip, d.now)
+    const fx = dx + (body.def.anchor.x / div) * k // feet point
+    const fy = dy + (body.def.anchor.y / div) * k
+    ctx.save()
+    ctx.translate(fx + m.dx * d.size, fy + m.dy * d.size)
+    ctx.rotate(m.rot)
+    ctx.scale(m.sx, m.sy)
+    ctx.translate(-fx, -fy)
+    ctx.drawImage(set.canvas(body, d.theme), frame * cell.w, 0, cell.w, cell.h, dx, dy, cell.w * k, cell.h * k)
+    drawGaze(ctx, set, body, 'idle', frame, d, dx, dy, k)
+    ctx.restore()
+    lastHit = { c: body, style: d.style, frame, dx, dy, k }
+    return true
+  }
   ctx.drawImage(set.canvas(body, d.theme), frame * cell.w, 0, cell.w, cell.h, dx, dy, cell.w * k, cell.h * k)
+  if (d.style === 'illustrated' && !body.fallback) drawGaze(ctx, set, body, body.def.name, frame, d, dx, dy, k)
   lastHit = { c: body, style: d.style, frame, dx, dy, k }
 
   const face = body.def.faces?.[frame]

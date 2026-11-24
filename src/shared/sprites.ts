@@ -202,6 +202,57 @@ export function clipFor(state: MascotState, emotion: MascotEmotion, pose: Pose):
   return { clip: 'idle', rate: 1 }
 }
 
+/**
+ * Illustrated style, clips that are not packed yet: the illustrated idle frames are reused (so she never turns back
+ * into the Smooth drawing) and this whole-body motion is applied about the feet. Fractions of the figure height / radians.
+ */
+export interface BodyMotion {
+  dy: number
+  dx: number
+  rot: number
+  sx: number
+  sy: number
+}
+export function clipMotion(clip: ClipName, t: number): BodyMotion {
+  const w = (hz: number, ph = 0): number => Math.sin((t * hz + ph) * Math.PI * 2)
+  const m: BodyMotion = { dy: 0, dx: 0, rot: 0, sx: 1, sy: 1 }
+  switch (clip) {
+    case 'walk':
+      return { ...m, dy: -Math.abs(w(1.6)) * 0.018, rot: w(0.8) * 0.045, dx: w(0.8) * 0.01, sy: 1 + w(3.2) * 0.012 }
+    case 'happy':
+      return { ...m, dy: -Math.abs(w(1.4)) * 0.045, rot: w(0.7) * 0.03, sy: 1 + w(2.8, 0.25) * 0.02, sx: 1 - w(2.8, 0.25) * 0.015 }
+    case 'wave':
+      return { ...m, dy: -Math.abs(w(1.2)) * 0.02, rot: w(2.4) * 0.07 }
+    case 'dance':
+      return { ...m, dy: -Math.abs(w(1.8)) * 0.04, rot: w(0.9) * 0.1, dx: w(0.9) * 0.03, sy: 1 + w(3.6) * 0.025 }
+    case 'perch_music':
+      return { ...m, dy: -Math.abs(w(1.6)) * 0.015, rot: w(0.8) * 0.06 }
+    case 'worried':
+      return { ...m, dx: w(7) * 0.006, rot: w(0.5) * 0.015, sy: 1 - 0.015 }
+    case 'sad':
+      return { ...m, rot: -0.04 + w(0.3) * 0.01, sy: 0.975, dy: 0.008 }
+    case 'think':
+      return { ...m, rot: 0.045 + w(0.4) * 0.012, dx: -0.01 }
+    case 'surprised':
+      return { ...m, dy: -0.03 - Math.abs(w(3)) * 0.01, sy: 1.04, sx: 0.97 }
+    case 'stretch':
+      return { ...m, sy: 1 + (0.5 + 0.5 * w(0.35)) * 0.05, sx: 1 - (0.5 + 0.5 * w(0.35)) * 0.02 }
+    case 'dangle':
+      return { ...m, rot: w(0.9) * 0.09, dy: 0.01 }
+    case 'tossed':
+      return { ...m, rot: t * 9 }
+    case 'land':
+      return { ...m, sy: 0.9, sx: 1.08 }
+    case 'glitch':
+    case 'arrive':
+    case 'leave':
+    case 'wake':
+      return { ...m, dx: w(11) * 0.008 }
+    default:
+      return m
+  }
+}
+
 /** Which overlays may be drawn over a body clip. */
 export function overlaysFor(name: ClipName): { eyes: boolean; mouth: boolean } {
   const s = specOf(name)

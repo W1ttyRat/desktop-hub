@@ -139,7 +139,8 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
               now: t,
               blink: blink ? { clip: blink.clip, age: t - blink.at } : null,
               mouth: s.isTalking || s.state === 'talking' ? s.visemeIndex : null,
-              overlays: ov
+              overlays: ov,
+            look: { x: look.x, y: look.y }
             },
             AXIS_FRAC,
             GROUND
