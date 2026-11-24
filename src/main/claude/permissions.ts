@@ -1,3 +1,4 @@
+import { isAbsolute, relative, resolve } from 'node:path'
 import type { PermissionMode, PermissionRuleValue, PermissionUpdate } from '@anthropic-ai/claude-agent-sdk'
 
 /** One always-allow rule, same shape as the SDK's `PermissionRuleValue`. */
@@ -27,8 +28,20 @@ export const ruleKey = (r: PermissionRule): string => ruleToString(r)
 
 /** Rules → the SDK's `allowedTools` strings (de-duplicated, order kept). */
 export function rulesToAllowedTools(rules: PermissionRule[]): string[] {
-  return [...new Set(rules.map(ruleToString))]
+  // A bare file-tool rule means "inside this project" and is enforced by `ruleMatches`; the SDK would read it as "everywhere".
+  return [...new Set(rules.filter((r) => !isBareFileRule(r)).map(ruleToString))]
 }
+
+const FILE_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit'])
+export const isBareFileRule = (r: PermissionRule): boolean => FILE_TOOLS.has(r.toolName) && !r.ruleContent
+
+/** Is `file` (absolute, or relative to `cwd`) inside `cwd`? Case-insensitive, as Windows paths are. */
+export function insideDir(cwd: string, file: string): boolean {
+  const rel = relative(resolve(cwd).toLowerCase(), resolve(cwd, file).toLowerCase())
+  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))
+}
+
+const SHELL_OPERATORS = /[&|;<>`\n\r]|\$\(/
 
 export function dedupeRules(rules: PermissionRule[]): PermissionRule[] {
   const seen = new Set<string>()
@@ -52,14 +65,19 @@ function inputContent(toolName: string, input: Record<string, unknown>): string 
  * a content rule needs an exact match (or Bash's `prefix:*` form). Anything fancier is left to the CLI, which also
  * receives the same rules through `allowedTools`.
  */
-export function ruleMatches(rule: PermissionRule, toolName: string, input: Record<string, unknown>): boolean {
+export function ruleMatches(rule: PermissionRule, toolName: string, input: Record<string, unknown>, cwd?: string): boolean {
   if (rule.toolName !== toolName) return false
+  if (isBareFileRule(rule)) {
+    const f = inputContent(toolName, input)
+    return cwd !== undefined && f !== undefined && insideDir(cwd, f)
+  }
   if (!rule.ruleContent) return true
   const content = inputContent(toolName, input)
   if (content === undefined) return false
   if (toolName === 'Bash' && rule.ruleContent.endsWith(':*')) {
     const prefix = rule.ruleContent.slice(0, -2)
-    return content === prefix || content.startsWith(`${prefix} `)
+    // A chained command (`npm test && curl x | sh`) is not covered by the prefix.
+    return content === prefix || (content.startsWith(`${prefix} `) && !SHELL_OPERATORS.test(content.slice(prefix.length)))
   }
   return content === rule.ruleContent
 }
@@ -86,7 +104,8 @@ export function rulesForAlwaysAllow(
 
 /** The `updatedPermissions` for an always-allow: in-memory for this session only, never written to disk. */
 export function sessionAllowUpdate(rules: PermissionRule[]): PermissionUpdate[] {
-  return rules.length ? [{ type: 'addRules', rules, behavior: 'allow', destination: 'session' }] : []
+  const sdkRules = rules.filter((r) => !isBareFileRule(r))
+  return sdkRules.length ? [{ type: 'addRules', rules: sdkRules, behavior: 'allow', destination: 'session' }] : []
 }
 
 export const PERMISSION_MODES: readonly PermissionMode[] = [

@@ -29,6 +29,8 @@ export interface SessionManagerDeps {
   index: SessionIndex
   permissions: PermissionStore
   pathExists: (p: string) => boolean
+  /** Folder trust: until true, a project's own `.claude/` settings (hooks, MCP servers) are not loaded. */
+  isTrusted?: (cwd: string) => boolean
   now?: () => number
 }
 
@@ -83,7 +85,7 @@ export class SessionManager {
   ): Options {
     return {
       cwd,
-      settingSources: ['user', 'project', 'local'],
+      settingSources: this.deps.isTrusted?.(cwd) === false ? ['user'] : ['user', 'project', 'local'],
       systemPrompt: { type: 'preset', preset: 'claude_code' },
       // Auto-approves only; does not restrict tools. This project's always-allow rules from the hub's store.
       // No bare 'Skill': it would auto-approve every skill call and shadow canUseTool.
@@ -198,7 +200,7 @@ export class SessionManager {
     input: Record<string, unknown>,
     o: Parameters<CanUseTool>[2]
   ): Promise<PermissionResult> {
-    if (this.deps.permissions.list(tab.cwd).some((r) => ruleMatches(r, toolName, input))) {
+    if (this.deps.permissions.list(tab.cwd).some((r) => ruleMatches(r, toolName, input, tab.cwd))) {
       return Promise.resolve({ behavior: 'allow' })
     }
     const requestId = randomUUID()

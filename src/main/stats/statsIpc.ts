@@ -19,6 +19,9 @@ function changed(): void {
 }
 
 /** Log one event (timestamp + kind + project, nothing else). Never throws and never blocks the caller. */
+/** App quit: write the buffered events. */
+export const flushStats = (): void => store?.flush()
+
 export function logStat(kind: StatKind, project: string | null): void {
   try {
     events().add({ t: Date.now(), kind, project })

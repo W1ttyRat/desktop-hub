@@ -103,6 +103,11 @@ export function Chat({
   const pinned = useRef(true);
   const [remembered, setRemembered] = useState<number | null>(readStoredRows);
   const [wrapped, setWrapped] = useState(0);
+  const [trusted, setTrusted] = useState(true);
+  const [justTrusted, setJustTrusted] = useState(false);
+  useEffect(() => {
+    void window.hub.sessions.trusted(tab.path).then(setTrusted).catch(() => undefined);
+  }, [tab.path]);
   const busy = chat.status === "running" || chat.status === "starting";
   const dead = chat.status === "closed" || chat.status === "error";
 
@@ -249,6 +254,26 @@ export function Chat({
           {STATUS_WORD[chat.status] ?? chat.status}
         </span>
       </div>
+
+      {(!trusted || justTrusted) && (
+        <div className="bypass-banner" role="status">
+          {justTrusted
+            ? "Folder trusted. Open a new tab for this folder to load its project settings."
+            : "This folder's own settings (hooks, MCP servers) are not loaded until you trust it. "}
+          {!justTrusted && (
+            <button
+              className="btn"
+              onClick={() =>
+                attempt(
+                  window.hub.sessions.trust(tab.path).then(() => setJustTrusted(true)),
+                )
+              }
+            >
+              Trust this folder
+            </button>
+          )}
+        </div>
+      )}
 
       {chat.mode === "bypassPermissions" && (
         <div className="bypass-banner" role="alert">

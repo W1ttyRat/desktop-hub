@@ -420,3 +420,9 @@ Own snap grid instead of a library (react-grid-layout): 12 columns, 40 px rows, 
 - New Gemini sheets (2026-11-24): Volt walk and Nyx walk are 8-frame alternating-leg cycles (all 8 cells used); Nyx wave and think are 3-frame sheets used as 0,1,2,1 because Gemini ignored the wide-gap request with 6 figures (neighbour hair overlapped in 2 tries); old files kept as `*.old.jpg`.
 - Packed with `pack:ai --char=volt|nyx` and re-baked; strips viewed (legs alternate, no neighbour slivers in wave/think). Not run live; Shard happy not regenerated; Nyx walk frame 1 hair edge slightly flat.
 - Update: new Gemini sheets generated (Volt walk, Nyx walk/wave/think with wide gaps; old ones kept as `*.old.jpg`), repacked with all cells in order. Contact sheets show alternating-leg walks and no neighbour-hair slivers. Walks are partly 3/4 view; Nyx walk frames vary slightly in width.
+
+## Ponytail audit fixes (2026-11-24)
+- Bash prefix always-allow rules (`x:*`) do not cover commands containing shell operators (`& | ; < > $( `` newline).
+- A bare Edit/Write/MultiEdit/NotebookEdit rule means "inside this project": `ruleMatches` checks the resolved path against the tab folder, and such rules are never passed to the SDK (`allowedTools`, session update), which would read them as "everywhere". Old stored bare rules are thereby narrowed automatically.
+- Folder trust (`trust.json`, per `pathKey`): untrusted folders open with `settingSources: ['user']`. Default: ask once per folder, so every existing folder is untrusted until the button is pressed. Trust applies to new tabs only (settings are fixed when a query starts).
+- Stats events are buffered in memory (flush every 5 s, on `list()`, on before-quit); a crash can lose up to 5 s of log.

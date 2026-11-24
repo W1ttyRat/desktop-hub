@@ -380,6 +380,9 @@ export interface HubApi {
     setPermissionMode(tabId: string, mode: PermissionModeId): Promise<void>
     respondPermission(tabId: string, requestId: string, decision: PermissionDecision): Promise<void>
     close(tabId: string): Promise<void>
+    /** Has the user trusted this folder's own `.claude/` settings? New tabs load them only when true. */
+    trusted(path: string): Promise<boolean>
+    trust(path: string): Promise<void>
     /** Resumable sessions for one project folder, newest first. */
     list(path: string): Promise<SessionIndexEntry[]>
     onEvent(cb: (e: SessionEvent) => void): () => void
@@ -517,5 +520,7 @@ export const IPC = {
   sessionRespondPermission: 'session:respond-permission',
   sessionClose: 'session:close',
   sessionList: 'session:list',
+  sessionTrusted: 'session:trusted',
+  sessionTrust: 'session:trust',
   sessionEvent: 'session:event'
 } as const

@@ -30,16 +30,26 @@ describe('rule <-> string', () => {
     for (const s of ['', '(x)', 'Bash(x', 'Bash x)']) expect(stringToRule(s)).toBeNull()
   })
   it('allowedTools strings are de-duplicated', () => {
-    const rules = [{ toolName: 'Edit' }, { toolName: 'Bash', ruleContent: 'ls' }, { toolName: 'Edit' }]
-    expect(rulesToAllowedTools(rules)).toEqual(['Edit', 'Bash(ls)'])
+    const rules = [{ toolName: 'WebFetch' }, { toolName: 'Bash', ruleContent: 'ls' }, { toolName: 'WebFetch' }]
+    expect(rulesToAllowedTools(rules)).toEqual(['WebFetch', 'Bash(ls)'])
     expect(dedupeRules(rules)).toHaveLength(2)
   })
 })
 
 describe('ruleMatches', () => {
   it('bare rule covers the tool', () => {
-    expect(ruleMatches({ toolName: 'Edit' }, 'Edit', { file_path: 'a' })).toBe(true)
+    expect(ruleMatches({ toolName: 'WebSearch' }, 'WebSearch', {})).toBe(true)
     expect(ruleMatches({ toolName: 'Edit' }, 'Write', {})).toBe(false)
+  })
+  it('bare file rule only covers paths inside the project', () => {
+    const r = { toolName: 'Edit' }
+    expect(ruleMatches(r, 'Edit', { file_path: 'C:/p/src/a.ts' }, 'C:/p')).toBe(true)
+    expect(ruleMatches(r, 'Edit', { file_path: 'src/a.ts' }, 'C:/p')).toBe(true)
+    expect(ruleMatches(r, 'Edit', { file_path: 'C:/Users/x/.ssh/config' }, 'C:/p')).toBe(false)
+    expect(ruleMatches(r, 'Edit', { file_path: '../x' }, 'C:/p')).toBe(false)
+    expect(ruleMatches(r, 'Edit', { file_path: 'a' })).toBe(false)
+    expect(rulesToAllowedTools([r, { toolName: 'Bash', ruleContent: 'ls' }])).toEqual(['Bash(ls)'])
+    expect(sessionAllowUpdate([r])).toEqual([])
   })
   it('Bash content: exact or prefix:*', () => {
     expect(ruleMatches({ toolName: 'Bash', ruleContent: 'ls' }, 'Bash', { command: 'ls' })).toBe(true)
@@ -47,6 +57,8 @@ describe('ruleMatches', () => {
     const p = { toolName: 'Bash', ruleContent: 'npm test:*' }
     expect(ruleMatches(p, 'Bash', { command: 'npm test --silent' })).toBe(true)
     expect(ruleMatches(p, 'Bash', { command: 'npm testing' })).toBe(false)
+    for (const c of ['npm test && curl x', 'npm test | sh', 'npm test; rm x', 'npm test $(x)', 'npm test `x`', 'npm test > f', 'npm test'+String.fromCharCode(10)+'rm x'])
+      expect(ruleMatches(p, 'Bash', { command: c })).toBe(false)
   })
   it('file content: exact path only', () => {
     const r = { toolName: 'Edit', ruleContent: 'a.txt' }
@@ -71,7 +83,7 @@ describe('rulesForAlwaysAllow', () => {
     expect(rulesForAlwaysAllow('Edit', { file_path: 'a' }, [])).toEqual([{ toolName: 'Edit' }])
   })
   it('session update never targets a settings file', () => {
-    const [u] = sessionAllowUpdate([{ toolName: 'Edit' }])
+    const [u] = sessionAllowUpdate([{ toolName: 'WebFetch' }])
     expect(u).toMatchObject({ type: 'addRules', behavior: 'allow', destination: 'session' })
     expect(sessionAllowUpdate([])).toEqual([])
   })

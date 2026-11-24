@@ -61,7 +61,7 @@ function fakeQuery() {
   return { queryFn, calls, options: () => options as Record<string, unknown> }
 }
 
-function setup(over: { exists?: boolean; known?: SessionIndexEntry } = {}) {
+function setup(over: { exists?: boolean; known?: SessionIndexEntry; trusted?: boolean } = {}) {
   const events: SessionEvent[] = []
   const stored: SessionIndexEntry[] = over.known ? [over.known] : []
   const fq = fakeQuery()
@@ -83,6 +83,7 @@ function setup(over: { exists?: boolean; known?: SessionIndexEntry } = {}) {
     },
     permissions,
     pathExists: () => over.exists ?? true,
+    isTrusted: () => over.trusted ?? true,
     now: () => 1000
   })
   return { mgr, events, stored, fq, permissions }
@@ -91,6 +92,13 @@ function setup(over: { exists?: boolean; known?: SessionIndexEntry } = {}) {
 const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 20))
 
 describe('SessionManager', () => {
+  it('an untrusted folder loads only user settings', () => {
+    const { mgr, fq } = setup({ trusted: false })
+    mgr.open('C:/proj')
+    expect(fq.options().settingSources).toEqual(['user'])
+    mgr.closeAll()
+  })
+
   it('passes explicit options', () => {
     const { mgr, fq } = setup()
     mgr.open('C:\\proj')
@@ -196,9 +204,8 @@ describe('SessionManager', () => {
       await settle()
       mgr.respondPermission(tab, (reqs(events)[0] as { requestId: string }).requestId, 'always')
       const res = await p
-      expect(res.updatedPermissions).toEqual([
-        { type: 'addRules', rules: [{ toolName: 'Edit' }], behavior: 'allow', destination: 'session' }
-      ])
+      // a bare file rule stays hub-side (project-only); the SDK never sees it
+      expect(res.updatedPermissions).toEqual([])
       expect(permissions.list('C:\proj')).toEqual([{ toolName: 'Edit' }])
       expect(await ask(fq, 'Edit', { file_path: 'b.txt' })).toEqual({ behavior: 'allow' })
       expect(reqs(events)).toHaveLength(1)

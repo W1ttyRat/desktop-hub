@@ -18,6 +18,7 @@ import { sanitizeHotkey } from '@shared/hotkey'
 import { IPC } from '@shared/ipc'
 import { stopProjectWatcher } from './projects/service'
 import { closeAllSessions } from './claude/sessionIpc'
+import { flushStats } from './stats/statsIpc'
 import { shutdownVoice } from './voice/voiceIpc'
 import { shutdownTerminals } from './terminal/terminalIpc'
 
@@ -140,6 +141,7 @@ if (!spikeArg && !app.requestSingleInstanceLock()) {
   })
   app.on('before-quit', () => {
     closeAllSessions()
+    flushStats()
     shutdownVoice()
     shutdownPcNotify()
     shutdownRoutines()

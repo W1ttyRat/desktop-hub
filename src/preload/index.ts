@@ -301,6 +301,8 @@ const api: HubApi = {
     respondPermission: (tabId, requestId, decision) =>
       ipcRenderer.invoke(IPC.sessionRespondPermission, tabId, requestId, decision),
     close: (tabId) => ipcRenderer.invoke(IPC.sessionClose, tabId),
+    trusted: (path) => ipcRenderer.invoke(IPC.sessionTrusted, path),
+    trust: (path) => ipcRenderer.invoke(IPC.sessionTrust, path),
     list: (path) => ipcRenderer.invoke(IPC.sessionList, path),
     onEvent: (cb) => {
       const listener = (_e: Electron.IpcRendererEvent, ev: SessionEvent): void => cb(ev)

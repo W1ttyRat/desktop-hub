@@ -11,6 +11,7 @@ import {
 } from '@shared/ipc'
 import { createPermissionStore } from '../store/permissions'
 import { createSessionIndex } from '../store/sessions'
+import { createTrustStore } from '../store/trust'
 import { createSessionOrgStore } from '../store/sessionOrg'
 import { pathKey } from '../projects/scanner'
 import { logStat } from '../stats/statsIpc'
@@ -24,6 +25,7 @@ import { recordSession } from '../usage/usageIpc'
 import { limits, limitsOnEvent, limitsOnTurnEnd } from '../limits/limitsIpc'
 
 let manager: SessionManager | null = null
+const trust = createTrustStore()
 
 const sessionIndex = (): ReturnType<typeof createSessionIndex> =>
   createSessionIndex(() => createSessionOrgStore().allProtected())
@@ -60,7 +62,8 @@ function getManager(): SessionManager {
     onTurnEnd: limitsOnTurnEnd,
     index: sessionIndex(),
     permissions: createPermissionStore(),
-    pathExists: existsSync
+    pathExists: existsSync,
+    isTrusted: (cwd) => trust.has(cwd)
   })
   return manager
 }
@@ -83,6 +86,13 @@ async function loadHistory(cwd: string, sessionId: string): Promise<SessionEvent
   } catch {
     return []
   }
+}
+
+async function knownPath(path: unknown): Promise<string> {
+  const p = str(path, 'path')
+  const known = (await listKnownProjectPaths()).find((k) => pathKey(k) === pathKey(p))
+  if (!known) throw new Error('Unknown project')
+  return known
 }
 
 export function registerSessionIpc(): void {
@@ -111,6 +121,8 @@ export function registerSessionIpc(): void {
     getManager().respondPermission(str(tabId, 'tab'), str(requestId, 'request'), decision)
   })
   ipcMain.handle(IPC.sessionClose, (_e, tabId: unknown) => getManager().close(str(tabId, 'tab')))
+  ipcMain.handle(IPC.sessionTrusted, async (_e, path: unknown) => trust.has(await knownPath(path)))
+  ipcMain.handle(IPC.sessionTrust, async (_e, path: unknown) => trust.add(await knownPath(path)))
   ipcMain.handle(IPC.sessionList, (_e, path: unknown) => sessionIndex().list(str(path, 'path')))
 }
 
