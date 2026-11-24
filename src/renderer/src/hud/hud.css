@@ -1175,10 +1175,11 @@ input.search:focus {
 .ch-heat.l3 { fill: color-mix(in srgb, var(--primary) 76%, transparent); }
 .ch-heat.l4 { fill: var(--primary); }
 .chart-tip {
-  position: absolute; transform: translate(-50%, calc(-100% - 6px)); pointer-events: none; z-index: 5;
+  position: fixed; transform: translate(-50%, calc(-100% - 6px)); pointer-events: none; z-index: 10000;
   background: var(--bg); color: var(--text); border: 1px solid var(--primary); border-radius: 4px;
   padding: 3px 7px; font-size: 11px; white-space: nowrap; box-shadow: 0 0 10px var(--glow);
 }
+.chart-tip.below { transform: translate(-50%, 6px); }
 .stat-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 8px 0; }
 .stat-tile { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent); border-radius: 4px; background: color-mix(in srgb, var(--primary) 6%, transparent); outline: none; }
 .stat-tile:focus-visible { border-color: var(--text); }

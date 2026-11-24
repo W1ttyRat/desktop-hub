@@ -19,7 +19,7 @@ const CURSOR_FRESH_MS = 8000
 /** Page changes make it walk over at most this often. */
 const PAGE_GAP_MS = 4000
 
-function measure(): { perches: Perch[]; vp: { w: number; h: number } } {
+function measure(half: number): { perches: Perch[]; vp: { w: number; h: number } } {
   const vp = { w: window.innerWidth, h: window.innerHeight }
   const surfaces: Surface[] = []
   const add = (id: string, kind: Surface['kind'], el: Element): void => {
@@ -32,7 +32,7 @@ function measure(): { perches: Perch[]; vp: { w: number; h: number } } {
   if (tabs) add('tabs', 'bar', tabs)
   document.querySelectorAll('[data-panel]').forEach((el) => add(el.getAttribute('data-panel') ?? 'panel', 'panel', el))
   document.querySelectorAll('.hud-body > section.panel').forEach((el, i) => add(`panel-${i}`, 'panel', el))
-  return { perches: perchesFrom(surfaces, vp), vp }
+  return { perches: perchesFrom(surfaces, vp, half), vp }
 }
 
 /**
@@ -79,7 +79,7 @@ export function RoamLayer({ onAction }: { onAction: (a: AskAction) => void }): R
 
   useEffect(() => {
     const roamer = new Roamer({ x: 0, y: 0 })
-    let { perches, vp } = measure()
+    let { perches, vp } = measure(dims.current.w * 0.5 + 6)
     roamer.placeAt(Math.max(40, vp.w - 140), vp.h - 6, 'floor')
     let cursor: { x: number; y: number; at: number } | null = null
     let lastPage = -Infinity
@@ -106,7 +106,7 @@ export function RoamLayer({ onAction }: { onAction: (a: AskAction) => void }): R
 
     const remeasure = (): void => {
       if (document.hidden) return
-      const m = measure()
+      const m = measure(dims.current.w * 0.5 + 6)
       perches = m.perches
       vp = m.vp
     }

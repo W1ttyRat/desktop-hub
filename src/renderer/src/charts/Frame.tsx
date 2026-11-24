@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { moveSettings } from '../mascot/roamSettings'
 
 /** Animations are off when the OS asks for reduced motion or the mascot's "calm" switch is on. */
@@ -13,6 +14,7 @@ export function reduceMotion(): boolean {
 interface Tip {
   x: number
   y: number
+  below: boolean
   text: string
 }
 
@@ -37,12 +39,12 @@ export function useChartFrame(): ChartFrame {
   const frameRef = useRef<HTMLDivElement | null>(null)
   const [tip, setTip] = useState<Tip | null>(null)
   const show = useCallback((el: Element, text: string): void => {
-    const f = frameRef.current
-    if (!f) return
-    const fr = f.getBoundingClientRect()
+    // Viewport coordinates: the tip is portalled to <body> so panel overflow and neighbouring panels can't clip or cover it.
     const r = el.getBoundingClientRect()
-    const x = Math.min(Math.max(r.left + r.width / 2 - fr.left, 50), Math.max(50, fr.width - 50))
-    setTip({ x, y: r.top - fr.top, text })
+    const half = Math.min(140, text.length * 3.6 + 12)
+    const x = Math.min(Math.max(r.left + r.width / 2, half + 4), Math.max(half + 4, window.innerWidth - half - 4))
+    const below = r.top < 40
+    setTip({ x, y: below ? r.bottom : r.top, below, text })
   }, [])
   const hide = useCallback(() => setTip(null), [])
   const mark = useCallback(
@@ -73,11 +75,13 @@ export function Frame({
     <div className={`chart ${reduceMotion() ? 'calm' : ''} ${className ?? ''}`} ref={frame.frameRef} role="group" aria-label={title}>
       {children}
       {legend && <div className="chart-legend">{legend}</div>}
-      {frame.tip && (
-        <div className="chart-tip" style={{ left: frame.tip.x, top: frame.tip.y }} role="status">
-          {frame.tip.text}
-        </div>
-      )}
+      {frame.tip &&
+        createPortal(
+          <div className={`chart-tip${frame.tip.below ? ' below' : ''}`} style={{ left: frame.tip.x, top: frame.tip.y }} role="status">
+            {frame.tip.text}
+          </div>,
+          document.body
+        )}
     </div>
   )
 }

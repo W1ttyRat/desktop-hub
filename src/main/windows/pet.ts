@@ -5,7 +5,7 @@ import { PET_WINDOW } from '@shared/rig'
 import type { MascotInputs } from '@shared/mascot'
 import { settings } from '../store/settings'
 import { gazeFromCursor, quantizeGaze, sameGaze, type Gaze } from '@shared/gaze'
-import { MOVE_STYLES, isMoveStyle, timingFor, type MoveStyle } from '@shared/zap'
+import { MOVE_STYLES, clampToArea, isMoveStyle, timingFor, type MoveStyle } from '@shared/zap'
 import { clampPetPosition, defaultPetPosition, strollTarget } from './petPosition'
 import { Companion } from './companion'
 import { specOf } from '@shared/sprites'
@@ -137,7 +137,11 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
     if (!win || win.isDestroyed()) return
     const [x, y] = win.getPosition()
     const raw = strollTarget({ x, y }, PET_SIZE, areas(), primaryArea(), Math.random(), Math.random())
-    zapTo(clampPetPosition(raw, PET_SIZE, areas(), primaryArea())) // never leaves a monitor work area
+    // Fully inside the work area the window sits on (clampPetPosition only needs half of it visible, which cut her in half)
+    const ok = clampPetPosition(raw, PET_SIZE, areas(), primaryArea())
+    const list = areas()
+    const area = list.find((a) => ok.x >= a.x && ok.x <= a.x + a.width && ok.y >= a.y && ok.y <= a.y + a.height) ?? list[0] ?? primaryArea()
+    zapTo(clampToArea(ok, PET_SIZE, area))
   }
   const stopWalk = (): void => {
     stopZap()

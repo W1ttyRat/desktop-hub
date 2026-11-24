@@ -35,11 +35,13 @@ export interface Perch {
 }
 
 const MIN_PERCH_W = 90
-const EDGE_MARGIN = 28
+const EDGE_MIN = 28
 /** Feet above this would put the head outside the window. */
 const MIN_FEET_Y = 70
 
-export function perchesFrom(surfaces: readonly Surface[], vp: Viewport): Perch[] {
+/** `half` = half the figure's width: the axis stays this far from every edge so the whole body is on screen. */
+export function perchesFrom(surfaces: readonly Surface[], vp: Viewport, half = 0): Perch[] {
+  const EDGE_MARGIN = Math.max(EDGE_MIN, half)
   const out: Perch[] = [{ id: 'floor', kind: 'floor', x0: EDGE_MARGIN, x1: Math.max(EDGE_MARGIN, vp.w - EDGE_MARGIN), y: vp.h - 6 }]
   for (const s of surfaces) {
     const r = s.rect
@@ -149,8 +151,6 @@ export class Roamer {
   private hold = 0
   private holdPose: Pose = 'stand'
   private onArrive: { pose: Pose; hold: number } | null = null
-  private lookAfter = false
-  private cursor: { x: number; y: number } | null = null
   /** Phase 30: how it travels between spots. `zap` teleports (glitch out, gap, reveal); `smooth` is the old walk / jump. */
   style: MoveStyle = 'zap'
   /** Calm (reduced motion): single, slower zaps, never more than ~3 flashes per second. */
@@ -185,7 +185,6 @@ export class Roamer {
     if (!p) return false
     this.behavior = 'directed'
     this.hold = 0
-    this.lookAfter = false
     this.onArrive = { pose, hold }
     this.startMove(p, toX ?? (p.x0 + p.x1) / 2, true)
     return true
@@ -197,7 +196,6 @@ export class Roamer {
     this.plan = null
     this.behavior = 'directed'
     this.onArrive = null
-    this.lookAfter = false
     this.setHold(pose, hold)
   }
 
@@ -272,7 +270,6 @@ export class Roamer {
   private begin(b: Behavior, ctx: RoamContext): void {
     this.behavior = b
     this.onArrive = null
-    this.lookAfter = false
     this.onBegin?.(b)
     const r = (): number => this.rand()
     const here = ctx.perches.find((p) => p.id === this.perch)
@@ -287,7 +284,6 @@ export class Roamer {
         this.setHold('sleep', 12 + r() * 12)
         break
       case 'lookCursor':
-        this.lookAfter = true
         this.setHold('stand', 3 + r() * 3)
         break
       case 'peek': {
@@ -318,7 +314,6 @@ export class Roamer {
   }
 
   tick(dt: number, ctx: RoamContext): void {
-    this.cursor = ctx.cursor
     const step = Math.min(dt, 0.1)
     const here = ctx.perches.find((p) => p.id === this.perch)
 
@@ -377,7 +372,7 @@ export class Roamer {
       }
       return
     }
-    if (this.lookAfter && this.cursor) this.face(this.cursor.x - this.x)
+    // Looking at the cursor is the eyes' job (gaze), never a turn-around: facing only follows her own movement.
     if (this.hold > 0) {
       this.hold -= dt
       this.pose = this.holdPose
