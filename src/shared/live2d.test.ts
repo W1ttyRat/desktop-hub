@@ -71,6 +71,13 @@ describe('Live2dMotion', () => {
     expect(run(new Live2dMotion('shard'), frame({ state: 'happy' }), 1).ParamMouthForm).toBeGreaterThan(0.9)
     expect(run(new Live2dMotion('shard'), frame({ state: 'worried' }), 1).ParamBrowLY).toBeLessThan(-0.4)
   })
+  it('lets the springs off the limit soon after a drag stops', () => {
+    const m = new Live2dMotion('shard', () => 1)
+    run(m, { ...frame(), dragX: -400 }, 1)
+    const p = run(m, frame(), 0.25)
+    expect(Math.abs(p.ParamHairSide)).toBeLessThan(1)
+    expect(Math.abs(p.ParamHairBack)).toBeLessThan(1)
+  })
   it('keeps springs bounded under wild window drags', () => {
     const m = new Live2dMotion('shard')
     for (let i = 0; i < 300; i++) {
