@@ -87,6 +87,9 @@ const VISEME_OPEN = [0, 0.35, 0.5, 0.65, 0.8, 1, 0.6, 0.4] as const
 
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
 
+/** Stored window movement (px) beyond which the springs get no harder push. */
+const DRAG_MAX = 40
+
 /** Damped spring kept in -1..1. */
 class Spring {
   private x = 0
@@ -97,7 +100,10 @@ class Spring {
   ) {}
   step(target: number, dt: number): number {
     this.v += (this.k * (target - this.x) - this.c * this.v) * dt
-    this.x = clamp(this.x + this.v * dt, -1, 1)
+    const next = this.x + this.v * dt
+    this.x = clamp(next, -1, 1)
+    // Stop at the limit; velocity built up against it would hold the spring there after the push ends.
+    if (this.x !== next) this.v = 0
     return this.x
   }
 }
@@ -149,8 +155,9 @@ export class Live2dMotion {
     const ly = this.easeY
 
     // Hair and coat lag behind head turns and window drags.
-    this.dragX += f.dragX * s.facing
-    this.dragY += f.dragY
+    // Capped where the push saturates, so a long drag does not stay stored after it ends.
+    this.dragX = clamp(this.dragX + f.dragX * s.facing, -DRAG_MAX, DRAG_MAX)
+    this.dragY = clamp(this.dragY + f.dragY, -DRAG_MAX, DRAG_MAX)
     const push = clamp(-dx * 1.2 - this.dragX * 0.04, -1.5, 1.5)
     const lift = clamp(this.dragY * 0.04, -1.5, 1.5)
     this.dragX *= Math.exp(-dt * 8)
