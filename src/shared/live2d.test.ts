@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { figureBox, isLive2dCharacter, Live2dMotion, placeFigure, usesStrip, type Live2dFrame } from './live2d'
+import { figureBox, isLive2dCharacter, Live2dMotion, placeFigure, usesStrip, windowDrag, type Live2dFrame } from './live2d'
 import { initialMascot } from './mascot'
 import { GROUND } from './rig'
 import { SHARD_AXIS_FRAC } from './sprites'
@@ -43,6 +43,18 @@ describe('rules', () => {
     expect(usesStrip('sleep', true)).toBe(true)
     expect(usesStrip('perch_music', false)).toBe(false)
     expect(usesStrip('walk', true)).toBe(false)
+  })
+})
+
+describe('windowDrag', () => {
+  const from = { x: 100, y: 100 }
+  const to = { x: 700, y: 90 }
+  it('passes on movement between two drawn frames', () => {
+    expect(windowDrag(from, to, 1 / 30, false)).toEqual({ dragX: 600, dragY: -10 })
+  })
+  it('ignores zap jumps and movement made while the figure was not drawn', () => {
+    expect(windowDrag(from, to, 1 / 30, true)).toEqual({ dragX: 0, dragY: 0 })
+    expect(windowDrag(from, to, 2, false)).toEqual({ dragX: 0, dragY: 0 })
   })
 })
 
