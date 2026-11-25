@@ -90,6 +90,14 @@ const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(
 /** Stored window movement (px) beyond which the springs get no harder push. */
 const DRAG_MAX = 40
 
+/** A longer pause means the figure was not drawn in between (a strip was shown). */
+const STALE_S = 0.1
+
+/** Window movement that counts as a drag: not a zap teleport, and not what happened while the figure was away. */
+export function windowDrag(from: { x: number; y: number }, to: { x: number; y: number }, dt: number, jumping: boolean): { dragX: number; dragY: number } {
+  return jumping || dt > STALE_S ? { dragX: 0, dragY: 0 } : { dragX: to.x - from.x, dragY: to.y - from.y }
+}
+
 /** Damped spring kept in -1..1. */
 class Spring {
   private x = 0

@@ -119,7 +119,7 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
             style === 'live2d' &&
             isLive2dCharacter(character) &&
             !usesStrip(cur.clip, isPacked(character, cur.clip)) &&
-            drawLive2d(target, { char: character, inputs: s, motion: clipMotion(cur.clip, t), width, size, dpr, now: t })
+            drawLive2d(target, { char: character, inputs: s, motion: clipMotion(cur.clip, t), width, size, dpr, now: t, jumping: zv !== null })
           if (live) {
             target.restore()
             return

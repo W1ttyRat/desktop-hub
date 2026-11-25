@@ -2,7 +2,7 @@
  * Phase 40: one Live2D figure per character and window, shared by all mascot canvases of that window. Draws it into a
  * 2D canvas where the sprite would go and keeps a small alpha grid for the pixel hit-test.
  */
-import { figureBox, Live2dMotion, placeFigure, type FigureBox, type Live2dCharacter } from '@shared/live2d'
+import { figureBox, Live2dMotion, placeFigure, windowDrag, type FigureBox, type Live2dCharacter } from '@shared/live2d'
 import type { MascotInputs } from '@shared/mascot'
 import { GROUND, MASCOT_ASPECT } from '@shared/rig'
 import { SHARD_AXIS_FRAC, type BodyMotion } from '@shared/sprites'
@@ -112,6 +112,8 @@ export interface Live2dDraw {
   size: number
   dpr: number
   now: number
+  /** A zap is running: the window teleports, which must not swing the hair. */
+  jumping: boolean
 }
 
 /** The last Live2D frame drawn; null when a strip was drawn instead. */
@@ -134,7 +136,7 @@ export function drawLive2d(ctx: CanvasRenderingContext2D, d: Live2dDraw): boolea
     if (dt >= STEP_MIN_S) {
       const x = window.screenX
       const y = window.screenY
-      f.params = f.motion.step({ inputs: d.inputs, dragX: x - f.win.x, dragY: y - f.win.y }, dt)
+      f.params = f.motion.step({ inputs: d.inputs, ...windowDrag(f.win, { x, y }, dt, d.jumping) }, dt)
       f.win = { x, y }
       f.last = d.now
     }
