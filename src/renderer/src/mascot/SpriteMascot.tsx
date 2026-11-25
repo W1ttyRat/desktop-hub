@@ -3,7 +3,7 @@ import { mascotController, MascotController, useFakeVisemes } from './MascotCont
 import { HologramLayer, type HoloColors } from './HologramLayer'
 import { usePointerInteractions } from './usePointerInteractions'
 import { clearLive2dHit, drawLive2d } from './live2d/live2dPlayer'
-import { drawSprite, isPacked } from './spritePlayer'
+import { drawSprite, isPacked, stripSet } from './spritePlayer'
 import { getArtStyle } from './artStyle'
 import { getHologram } from './holoSetting'
 import { getCharacter } from './characters'
@@ -115,10 +115,13 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
           playback.set(pick.clip, pick.rate, t)
           const cur = playback.at(t)
           const style = getArtStyle(character)
+          // The model stays up until the strip has loaded, so a switch to perch or sleep never shows an empty frame.
+          const strip =
+            style === 'live2d' && usesStrip(cur.clip, isPacked(character, cur.clip)) && stripSet(character, LIVE2D_FALLBACK).get(cur.clip, t) !== null
           const live =
             style === 'live2d' &&
             isLive2dCharacter(character) &&
-            !usesStrip(cur.clip, isPacked(character, cur.clip)) &&
+            !strip &&
             drawLive2d(target, { char: character, inputs: s, motion: clipMotion(cur.clip, t), width, size, dpr, now: t, jumping: zv !== null })
           if (live) {
             target.restore()
