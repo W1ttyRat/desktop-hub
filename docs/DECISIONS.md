@@ -433,3 +433,9 @@ Own snap grid instead of a library (react-grid-layout): 12 columns, 40 px rows, 
 - Cubism Core is tracked in git and bundled (user decision; private repo). Review Live2D's licence before anything goes public.
 - One WebGL renderer per window: pixi-live2d-display's shader singleton fails ("object does not belong to this context") with two.
 - Illustrated is drawn when Core, a model or WebGL is missing, and for seated / lying / sleeping clips that have art.
+
+## Phases 41-48 plan: Live2D poses (2026-11-25)
+- 2026-11-25 — Shard first (41-44), then Volt (45-48). — User's order.
+- 2026-11-25 — Stay on Cubism FREE. — PRO is a paid purchase.
+- 2026-11-25 — Perch is a second, seated model per character. — Each rig stays under the FREE caps.
+- Walking defaults to a front-view step; a 3/4 model from the sheets is the alternative, chosen in phase 42. Lying defaults to tilting an existing model, because there is no lying art; confirmed with the user in phase 44.
