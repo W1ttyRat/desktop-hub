@@ -37,6 +37,8 @@ Goal: Shard and Volt selectable as `live2d` in the Mascot panel, roaming layer a
 - [x] `build:personal --dir` checked (file:// loading, no CSP errors)
 - [x] Pet hit-test against drawn pixels: about 97% of sampled points agree (the rest are edge cells)
 - [x] typecheck and tests green, docs updated
-- Shard, phase 41 pre-check (2026-11-25): four faults fixed, see `phase-41-shard-live2d-check.md`; hand check open.
+- Shard, phase 41 pre-check (2026-11-25): four faults fixed, see `phase-41-shard-live2d-check.md`; hand check passed.
+  Known limit: perch shows the Illustrated art (until phase 43).
   Known limit: Shard has no lie-down strip, so a nap shows the standing model with closed eyes (until phase 44).
 - [ ] By hand in the signed-in app: gaze in the pet, drag springs, click and drag, perch / sleep switching
+  (Shard passed in phase 41; Volt is phase 45)
