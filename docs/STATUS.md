@@ -152,3 +152,4 @@ Decided (phase 4): mode (a) isolates `CLAUDE_CONFIG_DIR` in the public build onl
 
 ## Live2D pets (2026-11-25)
 - [x] Shard rigged and running as `shard-pet/` (same setup as `volt-pet/`); not part of the hub mascot system yet
+- [x] Volt redone with the Shard method (`volt2.cmo3`), springs + expressions; both pets still standalone, hub integration not started

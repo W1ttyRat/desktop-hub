@@ -162,8 +162,9 @@ before downloading, it is not in git).
   `physics3.json` because pixi-live2d-display evaluates that before our parameters are set, and an export rewrites `model3.json`.
 - Expressions keyed in Shard: Brow L/R Y on the Eyebrow Position warps, Mouth Form (mouth mesh flipped vertically at +1 = smile).
 - Re-meshing a keyed mesh (bigger art after a re-import) keeps its keys and opacity.
-- Volt: same springs, but the head range is limited to 11/9 degrees because the far eye tears beyond that. The right hand still smears.
-  Real fix: redo Volt with the Shard method (cut by polygons, fix parents in the deformer dialog, Hair Warp, clipped irises).
+- Volt was redone with the Shard method: `split_volt_v2.py`, rig `volt2.cmo3` (the old `split_volt.py` and `volt_front_v5.cmo3` are superseded).
+  Mesh interval 35, margin 8 (small face). Warps: Hair, Tail (Hair Side), Lock (Hair Front). Angle X/Y capped at 17/14 in `renderer.js`
+  (lash specks show beyond that); Angle Z stays small because the tails uncover jagged hair behind the sleeves at 8 degrees.
 - Gemini image service answered "overloaded" three times for the clean sheet. Prompt to retry: "Generate an image: Character sheet of the
   same original character as in the attached reference image (...) front view and 3/4 view side by side, arms held a little away from
   the body, mouth closed, no glow, no halo, no scanlines, no glitch squares, flat solid magenta (#FF00FF) background, no text".

@@ -7,4 +7,4 @@ Double-click = open mouth, drag = move, right-click = quit.
 2. Download Live2D's `live2dcubismcore.min.js` (Cubism SDK for Web, proprietary Live2D licence) and put it in `vendor/`.
 3. `npm start`
 
-The model is exported from `../art-src/volt-layers/volt_front_v5.cmo3` (Cubism 5.3, FREE version).
+The model is exported from `../art-src/volt-layers/volt2.cmo3` (Cubism 5.3, FREE version).

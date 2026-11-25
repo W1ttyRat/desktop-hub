@@ -140,10 +140,6 @@
 	"ParameterGroups": [],
 	"Parts": [
 		{
-			"Id": "Part",
-			"Name": "volt_front_v6.psd (Corresponding layer not found)"
-		},
-		{
 			"Id": "P_BrowL",
 			"Name": "P_BrowL"
 		},
@@ -166,10 +162,6 @@
 		{
 			"Id": "P_Face",
 			"Name": "P_Face"
-		},
-		{
-			"Id": "P_Mouth2",
-			"Name": "P_Mouth"
 		}
 	]
 }
