@@ -1,0 +1,210 @@
+/** Phase 40: Live2D style. Pure and tested: which clips it draws itself, where the figure stands, and the model parameters per frame. */
+import type { MascotInputs } from './mascot'
+import { GROUND } from './rig'
+import { SHARD_AXIS_FRAC, type ArtStyle, type ClipName } from './sprites'
+
+export const LIVE2D_CHARACTERS = ['shard', 'volt'] as const
+export type Live2dCharacter = (typeof LIVE2D_CHARACTERS)[number]
+export const isLive2dCharacter = (c: string): c is Live2dCharacter => (LIVE2D_CHARACTERS as readonly string[]).includes(c)
+
+/** What the user can pick: a strip style, or the Live2D model where the character has one. */
+export type MascotStyle = ArtStyle | 'live2d'
+/** Shown while the Live2D model is missing or failed, and for seated / lying clips. */
+export const LIVE2D_FALLBACK: ArtStyle = 'illustrated'
+
+const STRIP_CLIPS: readonly ClipName[] = ['perch', 'perch_music', 'laydown', 'laydown_sleep', 'sleep']
+/** The model only stands: seated, lying and sleeping clips use the fallback strip when the character has that art. */
+export const usesStrip = (clip: ClipName, packed: boolean): boolean => packed && STRIP_CLIPS.includes(clip)
+
+/** Top of the figure as a fraction of the canvas height; like the strips, with headroom for looking up. */
+const TOP_FRAC = 0.045
+/** Right edge of the widest figure as a fraction of the canvas width. */
+const RIGHT_FRAC = 0.98
+
+/** Opaque bounds of the neutral model in model px; `feetX` is the middle of the lowest rows. */
+export interface FigureBox {
+  left: number
+  right: number
+  top: number
+  bottom: number
+  feetX: number
+}
+
+/** Scale and position that put the figure's feet on the ground line and its axis on the strips' torso axis. */
+export function placeFigure(box: FigureBox, width: number, height: number): { scale: number; x: number; y: number } {
+  const axis = width * SHARD_AXIS_FRAC
+  const byHeight = (height * (GROUND - TOP_FRAC)) / Math.max(1, box.bottom - box.top)
+  const byLeft = axis / Math.max(1, box.feetX - box.left)
+  const byRight = (width * RIGHT_FRAC - axis) / Math.max(1, box.right - box.feetX)
+  const scale = Math.min(byHeight, byLeft, byRight)
+  return { scale, x: axis - box.feetX * scale, y: height * GROUND - box.bottom * scale }
+}
+
+/** Bounds of the opaque pixels of an RGBA image, or null when it is empty. */
+export function figureBox(data: Uint8ClampedArray, w: number, h: number): FigureBox | null {
+  let left = w
+  let right = -1
+  let top = h
+  let bottom = -1
+  const solid = (x: number, y: number): boolean => data[(y * w + x) * 4 + 3] > 40
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++)
+      if (solid(x, y)) {
+        left = Math.min(left, x)
+        right = Math.max(right, x)
+        top = Math.min(top, y)
+        bottom = y
+      }
+  if (right < 0) return null
+  // Middle of the span covered by the feet (lowest 5%).
+  let feetL = w
+  let feetR = -1
+  for (let y = Math.floor(bottom - (bottom - top) * 0.05); y <= bottom; y++)
+    for (let x = left; x <= right; x++)
+      if (solid(x, y)) {
+        feetL = Math.min(feetL, x)
+        feetR = Math.max(feetR, x)
+      }
+  return { left, right: right + 1, top, bottom: bottom + 1, feetX: (feetL + feetR + 1) / 2 }
+}
+
+interface Gains {
+  angleX: number
+  angleY: number
+  angleZ: number
+  sway: number
+  bodyZ: number
+  bodySway: number
+}
+/** Same values as `shard-pet` / `volt-pet`; Volt's rig shows gaps beyond these angles. */
+const GAINS: Record<Live2dCharacter, Gains> = {
+  shard: { angleX: 24, angleY: 18, angleZ: 6, sway: 3, bodyZ: 3, bodySway: 2 },
+  volt: { angleX: 17, angleY: 14, angleZ: 4, sway: 2, bodyZ: 2.5, bodySway: 1.5 }
+}
+
+/** Mouth opening per viseme index (0 = closed). */
+const VISEME_OPEN = [0, 0.35, 0.5, 0.65, 0.8, 1, 0.6, 0.4] as const
+
+const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
+
+/** Damped spring kept in -1..1. */
+class Spring {
+  private x = 0
+  private v = 0
+  constructor(
+    private readonly k: number,
+    private readonly c: number
+  ) {}
+  step(target: number, dt: number): number {
+    this.v += (this.k * (target - this.x) - this.c * this.v) * dt
+    this.x = clamp(this.x + this.v * dt, -1, 1)
+    return this.x
+  }
+}
+
+export interface Live2dFrame {
+  inputs: Pick<MascotInputs, 'state' | 'emotion' | 'isTalking' | 'lookX' | 'lookY' | 'blink' | 'poke' | 'visemeIndex' | 'facing' | 'pose'>
+  /** Window movement since the last frame, px. */
+  dragX: number
+  dragY: number
+}
+
+/** Keeps the moving state of one model and gives its parameter values per frame. */
+export class Live2dMotion {
+  private t = 0
+  private nextBlink = 2
+  private blinkFor = 0
+  private seenBlink: number | null = null
+  private seenPoke: number | null = null
+  private easeX = 0
+  private easeY = 0
+  private smile = 0
+  private mouth = 0
+  private mood = 0
+  private brow = 0
+  private dragX = 0
+  private dragY = 0
+  private readonly side = new Spring(60, 5)
+  private readonly front = new Spring(90, 7)
+  private readonly coat = new Spring(40, 4)
+  constructor(
+    private readonly char: Live2dCharacter,
+    private readonly rand: () => number = Math.random
+  ) {}
+
+  step(f: Live2dFrame, dtRaw: number): Record<string, number> {
+    const dt = clamp(dtRaw, 0, 0.05)
+    const g = GAINS[this.char]
+    const s = f.inputs
+    const t = (this.t += dt)
+    const asleep = s.state === 'sleeping' || s.pose === 'sleep'
+
+    // Head and eyes follow the look vector (the canvas is mirrored when facing left; lookY is positive downward).
+    const k = 1 - Math.exp(-dt * 9)
+    const dx = (asleep ? 0 : clamp(s.lookX, -1, 1) * s.facing) - this.easeX
+    const dy = (asleep ? -0.6 : -clamp(s.lookY, -1, 1)) - this.easeY
+    this.easeX += dx * k
+    this.easeY += dy * k
+    const lx = this.easeX
+    const ly = this.easeY
+
+    // Hair and coat lag behind head turns and window drags.
+    this.dragX += f.dragX * s.facing
+    this.dragY += f.dragY
+    const push = clamp(-dx * 1.2 - this.dragX * 0.04, -1.5, 1.5)
+    const lift = clamp(this.dragY * 0.04, -1.5, 1.5)
+    this.dragX *= Math.exp(-dt * 8)
+    this.dragY *= Math.exp(-dt * 8)
+
+    // Blink: on the trigger counter and at random. It snaps (a half-closed blend looks ghosted).
+    this.nextBlink -= dt
+    if ((this.seenBlink !== null && s.blink !== this.seenBlink) || this.nextBlink <= 0) {
+      this.blinkFor = 0.13
+      this.nextBlink = 2 + this.rand() * 4
+    }
+    this.seenBlink = s.blink
+    const open = asleep || this.blinkFor > 0 ? 0 : 1
+    this.blinkFor = Math.max(0, this.blinkFor - dt)
+
+    // A poke opens the mouth for a moment and brings a smile for a few seconds.
+    if (this.seenPoke !== null && s.poke !== this.seenPoke) {
+      this.smile = 1
+      this.mouth = 1
+    }
+    this.seenPoke = s.poke
+    this.smile = Math.max(0, this.smile - dt / 4)
+    this.mouth = Math.max(0, this.mouth - dt * 2)
+    const speak = s.isTalking ? (VISEME_OPEN[s.visemeIndex] ?? 0) : 0
+
+    // Mood eases in, so state changes do not snap the face.
+    const happy = s.state === 'happy' || s.emotion === 'happy'
+    const down = s.state === 'sad' || s.state === 'worried' || s.emotion === 'sad' || s.emotion === 'worried'
+    const moodTo = happy ? 1 : Math.min(1, this.smile * 3)
+    const browTo = moodTo > 0 ? moodTo * 0.8 : down ? -0.8 : s.state === 'thinking' ? 0.4 : 0
+    const km = 1 - Math.exp(-dt * 8)
+    this.mood += (moodTo - this.mood) * km
+    this.brow += (browTo - this.brow) * km
+    const brow = clamp(this.brow + Math.sin(t * 0.5) * 0.15 + ly * 0.3, -1, 1)
+
+    // Shard's front hair bobs with nods; Volt's front locks swing with turns.
+    const frontTo = this.char === 'shard' ? dy * 0.8 + lift + Math.sin(t * 1.3) * 0.3 : push * 0.7 + Math.sin(t * 1.3) * 0.2
+    return {
+      ParamAngleX: lx * g.angleX,
+      ParamAngleY: ly * g.angleY,
+      ParamAngleZ: -lx * g.angleZ + Math.sin(t * 0.9) * g.sway,
+      ParamEyeBallX: lx * 0.7,
+      ParamEyeBallY: ly * 0.7,
+      ParamBreath: (Math.sin(t * 1.6) + 1) / 2,
+      ParamBodyAngleZ: lx * g.bodyZ + Math.sin(t * 0.7) * g.bodySway,
+      ParamHairSide: this.side.step(push + Math.sin(t * 1.1 + 0.8) * 0.3, dt),
+      ParamHairFront: this.front.step(frontTo, dt),
+      ParamHairBack: this.coat.step(push * 0.7 + Math.sin(t * 0.9 + 1.6) * 0.3, dt),
+      ParamEyeLOpen: open,
+      ParamEyeROpen: open,
+      ParamMouthOpenY: Math.max(this.mouth, speak),
+      ParamMouthForm: this.mood,
+      ParamBrowLY: brow,
+      ParamBrowRY: brow
+    }
+  }
+}

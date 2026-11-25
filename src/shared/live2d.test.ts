@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest'
+import { figureBox, isLive2dCharacter, Live2dMotion, placeFigure, usesStrip, type Live2dFrame } from './live2d'
+import { initialMascot } from './mascot'
+import { GROUND } from './rig'
+import { SHARD_AXIS_FRAC } from './sprites'
+
+const frame = (p: Partial<Live2dFrame['inputs']> = {}): Live2dFrame => ({ inputs: { ...initialMascot, ...p }, dragX: 0, dragY: 0 })
+const run = (m: Live2dMotion, f: Live2dFrame, seconds: number): Record<string, number> => {
+  let out = m.step(f, 1 / 60)
+  for (let i = 1; i < seconds * 60; i++) out = m.step(f, 1 / 60)
+  return out
+}
+
+describe('placement', () => {
+  it('finds the opaque box and the middle of the feet', () => {
+    const d = new Uint8ClampedArray(10 * 20 * 4)
+    for (let y = 2; y < 18; y++) for (let x = 3; x < 7; x++) d[(y * 10 + x) * 4 + 3] = 255
+    expect(figureBox(d, 10, 20)).toEqual({ left: 3, right: 7, top: 2, bottom: 18, feetX: 5 })
+    expect(figureBox(new Uint8ClampedArray(16), 2, 2)).toBeNull()
+  })
+  it('puts the feet on the ground line and the axis, inside the canvas', () => {
+    const boxes = [
+      { left: 100, right: 500, top: 50, bottom: 1500, feetX: 300 },
+      { left: 0, right: 2000, top: 0, bottom: 1000, feetX: 1000 }
+    ]
+    for (const box of boxes) {
+      const p = placeFigure(box, 200, 310)
+      expect(box.bottom * p.scale + p.y).toBeCloseTo(310 * GROUND)
+      expect(box.feetX * p.scale + p.x).toBeCloseTo(200 * SHARD_AXIS_FRAC)
+      expect(box.top * p.scale + p.y).toBeGreaterThanOrEqual(0)
+      expect(box.left * p.scale + p.x).toBeGreaterThanOrEqual(-0.01)
+      expect(box.right * p.scale + p.x).toBeLessThanOrEqual(200)
+    }
+  })
+})
+
+describe('rules', () => {
+  it('only Shard and Volt have a model', () => {
+    expect(['shard', 'volt', 'nyx'].map(isLive2dCharacter)).toEqual([true, true, false])
+  })
+  it('uses the strip for seated, lying and sleeping clips that have art', () => {
+    expect(usesStrip('perch', true)).toBe(true)
+    expect(usesStrip('sleep', true)).toBe(true)
+    expect(usesStrip('perch_music', false)).toBe(false)
+    expect(usesStrip('walk', true)).toBe(false)
+  })
+})
+
+describe('Live2dMotion', () => {
+  it('looks where told, mirrored when facing left, within each rig limit', () => {
+    expect(run(new Live2dMotion('shard', () => 1), frame({ lookX: 1 }), 2).ParamEyeBallX).toBeCloseTo(0.7, 1)
+    expect(run(new Live2dMotion('shard', () => 1), frame({ lookX: 1, facing: -1 }), 2).ParamEyeBallX).toBeCloseTo(-0.7, 1)
+    expect(run(new Live2dMotion('volt', () => 1), frame({ lookX: 5 }), 2).ParamAngleX).toBeLessThanOrEqual(17)
+    expect(run(new Live2dMotion('shard', () => 1), frame({ lookY: 1 }), 2).ParamAngleY).toBeLessThan(0)
+  })
+  it('blinks on the trigger and opens again', () => {
+    const m = new Live2dMotion('shard', () => 1)
+    expect(m.step(frame(), 1 / 60).ParamEyeLOpen).toBe(1)
+    expect(m.step(frame({ blink: 1 }), 1 / 60).ParamEyeLOpen).toBe(0)
+    expect(run(m, frame({ blink: 1 }), 0.3).ParamEyeLOpen).toBe(1)
+  })
+  it('keeps the eyes shut while sleeping', () => {
+    expect(run(new Live2dMotion('volt'), frame({ state: 'sleeping' }), 1).ParamEyeROpen).toBe(0)
+  })
+  it('opens the mouth for visemes only while talking', () => {
+    const m = new Live2dMotion('shard')
+    expect(m.step(frame({ isTalking: true, visemeIndex: 5 }), 1 / 60).ParamMouthOpenY).toBe(1)
+    expect(m.step(frame({ visemeIndex: 5 }), 1 / 60).ParamMouthOpenY).toBe(0)
+  })
+  it('smiles when happy and lowers the brows when worried', () => {
+    expect(run(new Live2dMotion('shard'), frame({ state: 'happy' }), 1).ParamMouthForm).toBeGreaterThan(0.9)
+    expect(run(new Live2dMotion('shard'), frame({ state: 'worried' }), 1).ParamBrowLY).toBeLessThan(-0.4)
+  })
+  it('keeps springs bounded under wild window drags', () => {
+    const m = new Live2dMotion('shard')
+    for (let i = 0; i < 300; i++) {
+      const p = m.step({ ...frame(), dragX: i % 2 ? 900 : -900, dragY: 900 }, 1)
+      for (const v of Object.values(p)) expect(Number.isFinite(v)).toBe(true)
+      for (const v of [p.ParamHairSide, p.ParamHairFront, p.ParamHairBack]) expect(Math.abs(v)).toBeLessThanOrEqual(1)
+    }
+  })
+})

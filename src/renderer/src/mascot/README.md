@@ -2,7 +2,9 @@
 
 Original holographic mascots Shard, Volt and Nyx (soft-anime netrunners). All art is Illustrated (Gemini sheets packed by `npm run pack:ai`) and baked into Smooth and Pixel strips (`npm run bake:styles`, listed in `resources/mascot/baked.json`). The player (`spritePlayer.ts`) plays the strips; nothing is drawn live except the hologram layer and the glitch/zap effects.
 
-**Characters and styles:** `characters.ts` picks Shard / Volt / Nyx, `artStyle.ts` picks Illustrated / Smooth / Pixel per character. `pictureLayout.ts` (tested) places the figure and hit-tests alpha.
+**Characters and styles:** `characters.ts` picks Shard / Volt / Nyx, `artStyle.ts` picks Illustrated / Smooth / Pixel (and Live2D for Shard and Volt) per character. `pictureLayout.ts` (tested) places the figure and hit-tests alpha.
+
+**Live2D (phase 40):** `live2d/live2dPlayer.ts` (figure, blit, hit grid, fallback), `live2d/loadModel.ts` (Core, pixi, model; loaded on demand), parameters in `src/shared/live2d.ts` (tested). Files in `resources/live2d/`; after a Cubism re-export copy `<char>.moc3` and `texture_00.png` there.
 
 **Adding a clip:** add a `ClipSpec` to `CLIP_SPECS` in `src/shared/sprites.ts` (frames, fps, loop), add its sheet rows to `scripts/pack-ai-art.ts`, map it in `clipFor` if states should pick it, run `npm run pack:ai -- --char=<id>` then `npm run bake:styles`. Characters without art for a clip borrow the idle strip with `clipMotion`.
 

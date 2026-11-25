@@ -24,7 +24,7 @@ interface BakedChar {
 }
 const BAKED = (bakedJson as unknown as { chars: Record<MascotCharacter, BakedChar> }).chars
 /** Body clips that exist as art for a character (all three styles share the list); the rest borrow the idle drawing with motion. */
-const isPacked = (char: MascotCharacter, name: ClipName): boolean => name in BAKED[char].clips
+export const isPacked = (char: MascotCharacter, name: ClipName): boolean => name in BAKED[char].clips
 /** Resource folder of a character's style, e.g. `smooth-volt`; Shard's Illustrated strips keep the folder `illustrated`. */
 const dirOf = (char: MascotCharacter, style: ArtStyle): string => (style === 'illustrated' && char === 'shard' ? 'illustrated' : `${style}-${char}`)
 /** Cell size and px-per-Smooth-px of a character's style. */

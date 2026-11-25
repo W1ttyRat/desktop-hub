@@ -2,14 +2,16 @@ import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { mascotController, MascotController, useFakeVisemes } from './MascotController'
 import { HologramLayer, type HoloColors } from './HologramLayer'
 import { usePointerInteractions } from './usePointerInteractions'
-import { drawSprite } from './spritePlayer'
+import { clearLive2dHit, drawLive2d } from './live2d/live2dPlayer'
+import { drawSprite, isPacked } from './spritePlayer'
 import { getArtStyle } from './artStyle'
 import { getHologram } from './holoSetting'
 import { getCharacter } from './characters'
 import { Glitch } from './glitch'
 import { GlitchPainter } from './glitchPaint'
 import { themeKeys } from '@shared/recolor'
-import { ClipPlayback, clipFor } from '@shared/sprites'
+import { isLive2dCharacter, LIVE2D_FALLBACK, usesStrip } from '@shared/live2d'
+import { ClipPlayback, clipFor, clipMotion } from '@shared/sprites'
 import { SHARD_AXIS_FRAC } from '@shared/sprites'
 import { GROUND, MASCOT_ASPECT, MASCOT_HEIGHTS, type MascotPlace } from '@shared/rig'
 import { paintGap, paintReveal, zapLook, type ZapSource } from './zapPaint'
@@ -106,17 +108,28 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
         target.translate(width / 2, 0)
         target.scale(s.facing, 1)
         target.translate(-width / 2, 0)
-        // Every character is played from baked sprite strips. Nothing is drawn while a clip loads.
+        // Baked sprite strips, or the Live2D model (phase 40). Nothing is drawn while a clip or the model loads.
         {
           const character = getCharacter()
           const pick = clipFor(s.state, s.emotion, s.pose)
           playback.set(pick.clip, pick.rate, t)
           const cur = playback.at(t)
+          const style = getArtStyle(character)
+          const live =
+            style === 'live2d' &&
+            isLive2dCharacter(character) &&
+            !usesStrip(cur.clip, isPacked(character, cur.clip)) &&
+            drawLive2d(target, { char: character, inputs: s, motion: clipMotion(cur.clip, t), width, size, dpr, now: t })
+          if (live) {
+            target.restore()
+            return
+          }
+          clearLive2dHit()
           drawSprite(
             target,
             {
               char: character,
-              style: getArtStyle(character),
+              style: style === 'live2d' ? LIVE2D_FALLBACK : style,
               theme: themeKeys(colors.primary, colors.secondary, colors.glow),
               clip: cur.clip,
               frame: cur.frame,

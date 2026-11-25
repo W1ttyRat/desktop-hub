@@ -1,24 +1,29 @@
-import { DEFAULT_ART_STYLE, isArtStyle, type ArtStyle } from '@shared/sprites'
+import { isLive2dCharacter, type MascotStyle } from '@shared/live2d'
+import { ART_STYLES, DEFAULT_ART_STYLE, isArtStyle } from '@shared/sprites'
 import { MASCOT_CHARACTERS, type MascotCharacter } from './pictureLayout'
 
 /**
- * Phase 37d: the art style (Smooth / Pixel / Illustrated) is chosen per character. Stored in localStorage, which the
+ * Phase 37d: the art style (Smooth / Pixel / Illustrated, plus Live2D where there is a model, phase 40) is chosen per character. Stored in localStorage, which the
  * HUD and pet windows share; the `storage` event carries a change to the other window (same pattern as `characters.ts`).
  * Shard also reads the old single key `mascot.artStyle` until she has her own.
  */
 const key = (c: MascotCharacter): string => `mascot.artStyle.${c}`
 const LEGACY = 'mascot.artStyle'
 
-function read(c: MascotCharacter): ArtStyle {
+/** The styles a character can be shown in. */
+export const stylesOf = (c: MascotCharacter): readonly MascotStyle[] => (isLive2dCharacter(c) ? [...ART_STYLES, 'live2d'] : ART_STYLES)
+
+function read(c: MascotCharacter): MascotStyle {
   try {
     const v = localStorage.getItem(key(c)) ?? (c === 'shard' ? localStorage.getItem(LEGACY) : null)
+    if (v === 'live2d' && isLive2dCharacter(c)) return v
     return isArtStyle(v) ? v : DEFAULT_ART_STYLE
   } catch {
     return DEFAULT_ART_STYLE
   }
 }
 
-const current = Object.fromEntries(MASCOT_CHARACTERS.map((c) => [c, read(c)])) as Record<MascotCharacter, ArtStyle>
+const current = Object.fromEntries(MASCOT_CHARACTERS.map((c) => [c, read(c)])) as Record<MascotCharacter, MascotStyle>
 const listeners = new Set<() => void>()
 const emit = (): void => listeners.forEach((l) => l())
 
@@ -31,9 +36,9 @@ window.addEventListener('storage', (e) => {
   emit()
 })
 
-export const getArtStyle = (c: MascotCharacter): ArtStyle => current[c]
+export const getArtStyle = (c: MascotCharacter): MascotStyle => current[c]
 
-export function setArtStyle(c: MascotCharacter, s: ArtStyle): void {
+export function setArtStyle(c: MascotCharacter, s: MascotStyle): void {
   current[c] = s
   try {
     localStorage.setItem(key(c), s)

@@ -426,3 +426,10 @@ Own snap grid instead of a library (react-grid-layout): 12 columns, 40 px rows, 
 - A bare Edit/Write/MultiEdit/NotebookEdit rule means "inside this project": `ruleMatches` checks the resolved path against the tab folder, and such rules are never passed to the SDK (`allowedTools`, session update), which would read them as "everywhere". Old stored bare rules are thereby narrowed automatically.
 - Folder trust (`trust.json`, per `pathKey`): untrusted folders open with `settingSources: ['user']`. Default: ask once per folder, so every existing folder is untrusted until the button is pressed. Trust applies to new tabs only (settings are fixed when a query starts).
 - Stats events are buffered in memory (flush every 5 s, on `list()`, on before-quit); a crash can lose up to 5 s of log.
+
+## Phase 40: Live2D style (2026-11-25)
+- `live2d` is a fourth choice for Shard and Volt (`MascotStyle`); `ArtStyle` and the strip code are unchanged. The model is rendered offscreen and blitted into the mascot canvas, so zap, glitch, mirroring and pet geometry keep working.
+- CSP is unchanged: `@pixi/unsafe-eval` instead of `unsafe-eval`. Sandbox and contextIsolation are unchanged.
+- Cubism Core is tracked in git and bundled (user decision; private repo). Review Live2D's licence before anything goes public.
+- One WebGL renderer per window: pixi-live2d-display's shader singleton fails ("object does not belong to this context") with two.
+- Illustrated is drawn when Core, a model or WebGL is missing, and for seated / lying / sleeping clips that have art.

@@ -129,7 +129,7 @@ before downloading, it is not in git).
 - No pigtail physics, arm swing, Body X/Y, Angle Z, Mouth Form, Hair Front/Back motion.
 - Fills for hidden parts are flat/blurred guesses; repaint in Krita for quality.
 - Cubism's auto-generated hierarchy leaves a pigtail (`hair_tail_R`) under `Arm L Rotation`.
-- Not integrated into the desktop-hub mascot system (that uses sprite sheets, see phases 33-37).
+- Integrated into the hub as the `live2d` style (phase 40): copy `<name>.moc3` and `texture_00.png` to `resources/live2d/<name>/`.
 
 ## Checklist for a new character
 1. Sheet with flat magenta background, calm front pose, hair/ribbons/limbs clearly visible.

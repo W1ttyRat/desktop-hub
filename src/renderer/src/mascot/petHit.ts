@@ -1,8 +1,9 @@
 import { MASCOT_ASPECT } from '@shared/rig'
+import { live2dHit } from './live2d/live2dPlayer'
 import { spriteHit } from './spritePlayer'
 
 /**
- * The pet's hit area: the drawn pixels, i.e. the alpha of the frame the sprite player drew last (phase 33). `height` is the character's height in px, standing
+ * The pet's hit area: the drawn pixels, i.e. the alpha of the frame the sprite player drew last (phase 33) or of the Live2D figure (phase 40). `height` is the character's height in px, standing
  * at the bottom centre of a square window of `size` px. Nothing is grabbable until a frame has been drawn.
  */
 export function isOverMascot(x: number, y: number, size: number, height: number = size, facing: 1 | -1 = 1): boolean {
@@ -12,5 +13,5 @@ export function isOverMascot(x: number, y: number, size: number, height: number 
   if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return false
   const cx = (facing === 1 ? nx : 1 - nx) * cw
   const cy = ny * height
-  return spriteHit(cx, cy) === true
+  return (live2dHit(cx, cy) ?? spriteHit(cx, cy)) === true
 }
