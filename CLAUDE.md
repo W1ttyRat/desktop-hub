@@ -56,4 +56,5 @@ Dev tools are `devDependencies`, run via npm scripts or `npx`. Git hooks use `si
 - `docs/phases/phase-00 … phase-25` — goal, tasks, files, done check
 - `docs/ARCHITECTURE.md` — processes, IPC, session design, mascot inputs, theme tokens
 - `docs/DECISIONS.md` — short decision log (incl. SDK packaging findings)
+- `docs/live2d-pet-workflow.md` — sheet -> layers -> Cubism model -> Electron desktop pet (Volt); repeat for other characters
 - READMEs only in `src/main/claude/` and `src/renderer/src/mascot/`

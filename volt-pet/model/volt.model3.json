@@ -1,0 +1,10 @@
+{
+	"Version": 3,
+	"FileReferences": {
+		"Moc": "volt.moc3",
+		"Textures": [
+			"volt.2048/texture_00.png"
+		],
+		"DisplayInfo": "volt.cdi3.json"
+	}
+}
