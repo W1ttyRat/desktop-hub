@@ -151,7 +151,7 @@ export class Live2dMotion {
     const g = GAINS[this.char]
     const s = f.inputs
     const t = (this.t += dt)
-    const asleep = s.state === 'sleeping' || s.pose === 'sleep'
+    const asleep = s.state === 'sleeping' || s.pose === 'sleep' || s.pose === 'laydown_sleep'
 
     // Head and eyes follow the look vector (the canvas is mirrored when facing left; lookY is positive downward).
     const k = 1 - Math.exp(-dt * 9)

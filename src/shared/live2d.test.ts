@@ -73,6 +73,7 @@ describe('Live2dMotion', () => {
   })
   it('keeps the eyes shut while sleeping', () => {
     expect(run(new Live2dMotion('volt'), frame({ state: 'sleeping' }), 1).ParamEyeROpen).toBe(0)
+    expect(run(new Live2dMotion('shard'), frame({ pose: 'laydown_sleep' }), 1).ParamEyeLOpen).toBe(0)
   })
   it('opens the mouth for visemes only while talking', () => {
     const m = new Live2dMotion('shard')
