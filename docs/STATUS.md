@@ -149,3 +149,6 @@ Decided (phase 4): mode (a) isolates `CLAUDE_CONFIG_DIR` in the public build onl
 - [x] 3 folder trust: untrusted folders load only user settings; "Trust this folder" banner in the tab (applies to new tabs)
 - [x] 4 stats events buffered, flushed every 5 s and on quit
 - [x] 5 STATUS trimmed; open items moved
+
+## Live2D pets (2026-11-25)
+- [x] Shard rigged and running as `shard-pet/` (same setup as `volt-pet/`); not part of the hub mascot system yet

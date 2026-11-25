@@ -1,0 +1,10 @@
+{
+	"Version": 3,
+	"FileReferences": {
+		"Moc": "shard.moc3",
+		"Textures": [
+			"shard.2048/texture_00.png"
+		],
+		"DisplayInfo": "shard.cdi3.json"
+	}
+}

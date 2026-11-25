@@ -138,3 +138,35 @@ before downloading, it is not in git).
 4. Reparent face parts under Face Rotation and arms/hands under Breath; key blink, breath, Body Z, mouth, hair.
 5. Texture atlas 2048, export moc3 as SDK 4.0 into `<name>-pet/model/`, copy `volt-pet/` app, change the model path.
 6. Test with the cursor at both screen edges, zoom screenshots on face, hands and skirt, then fix and re-export.
+
+## Shard (done 2026-11-25): what was faster or better than Volt
+- `art-src/shard-layers/split_shard.py` (polygons, not colour regions), `shard_front.cmo3`, `shard-pet/`. Sheet: `shard-sheet-v2.jpg`.
+- Coordinates were read off 2x crops of the sheet (`K = 2`). Art is symmetric, so glitch bars were replaced by mirrored pixels.
+- In the "Auto Generation of Deformer" dialog, expand the tree and fix wrong parents there (Remove ArtMesh, select the
+  right deformer, Add to deformer hierarchy). No reparenting was needed afterwards.
+- Skip "Generate Face Deformer": "Generate Face Motion" finds the auto-generated warps by itself. Levels used:
+  X face 14 / eye 18 / mouth 18, Y face 12 / eye 15 / mouth 15.
+- Hair: a `Hair Warp` around all hair, keyed on Angle X/Y (box-select the grid, drag one purple point), then
+  Modeling > Parameter > Synthesize corners (ctrl+4). This fixes "face moves but hair does not".
+- Irises are clipped to the eye whites (Clipping ID) and the Eyeball warps are keyed on Eyeball X/Y, so pupils slide.
+- Extra keys: Angle Z (Face Rotation), arms on Breath, Hair Move Front / Side (hair), Hair Move Back (coat tails).
+- Limits: front view only; hidden skin is a smeared fill; no physics file, Body X/Y or Mouth Form.
+- Blink: drawn `lid_L/R` layers (skin patch + lash curve) under the Eye warps, opacity 100 at Open 0 and 0 at Open 1; lash,
+  iris and eyewhite fade to 0. New layers after a re-import land in a `<psd> (Correspo...)` part: mesh them, set the Deformer,
+  then in the texture atlas double-click them and run Automatic layout. The pet snaps the blink (no half-closed state).
+- Gemini (2026-11-25): refused the full-body edit and errored twice on the head, so no AI art was used.
+
+## Second pass (2026-11-25): physics, expressions, art
+- Working Shard rig is now `art-src/shard-layers/shard_front0.cmo3` (`shard_front.cmo3` is the older one, before v4 art and expressions).
+- Physics is three damped springs in `renderer.js` (hair side, hair top, coat), pushed by head turns and window drags. Chosen over
+  `physics3.json` because pixi-live2d-display evaluates that before our parameters are set, and an export rewrites `model3.json`.
+- Expressions keyed in Shard: Brow L/R Y on the Eyebrow Position warps, Mouth Form (mouth mesh flipped vertically at +1 = smile).
+- Re-meshing a keyed mesh (bigger art after a re-import) keeps its keys and opacity.
+- Volt: same springs, but the head range is limited to 11/9 degrees because the far eye tears beyond that. The right hand still smears.
+  Real fix: redo Volt with the Shard method (cut by polygons, fix parents in the deformer dialog, Hair Warp, clipped irises).
+- Gemini image service answered "overloaded" three times for the clean sheet. Prompt to retry: "Generate an image: Character sheet of the
+  same original character as in the attached reference image (...) front view and 3/4 view side by side, arms held a little away from
+  the body, mouth closed, no glow, no halo, no scanlines, no glitch squares, flat solid magenta (#FF00FF) background, no text".
+- Art checklist: 2000+ px tall figure, flat background, no glow or glitch effects on the outline, arms clear of the coat, then separate
+  images with the same framing for: bald head/full face, each hair piece, body without arms, closed eyes, open mouth, 3/4 head.
+- FREE limits used: 28/100 meshes, 25/50 deformers, 27/30 parameters, 1 texture. PRO not needed yet.
