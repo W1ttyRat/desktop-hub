@@ -2,7 +2,7 @@
 
 Original holographic mascots Shard, Volt and Nyx (soft-anime netrunners). All art is Illustrated (Gemini sheets packed by `npm run pack:ai`) and baked into Smooth and Pixel strips (`npm run bake:styles`, listed in `resources/mascot/baked.json`). The player (`spritePlayer.ts`) plays the strips; nothing is drawn live except the hologram layer and the glitch/zap effects.
 
-**Characters and styles:** `characters.ts` picks Shard / Volt / Nyx, `artStyle.ts` picks Illustrated / Smooth / Pixel (and Live2D for Shard and Volt) per character. `pictureLayout.ts` (tested) places the figure and hit-tests alpha.
+**Characters and styles:** `characters.ts` picks Shard / Volt / Nyx, `artStyle.ts` picks Illustrated / Smooth / Pixel (and Live2D for all three; Nyx perches with the Illustrated strip and walks with her standing model until phases 51-52) per character. `pictureLayout.ts` (tested) places the figure and hit-tests alpha.
 
 **Live2D (phase 40):** `live2d/live2dPlayer.ts` (figure, blit, hit grid, fallback), `live2d/loadModel.ts` (Core, pixi, model; loaded on demand), parameters in `src/shared/live2d.ts` (tested). Files in `resources/live2d/`; after a Cubism re-export copy `<char>.moc3` and `texture_00.png` there.
 

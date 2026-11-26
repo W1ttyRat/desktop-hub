@@ -218,3 +218,13 @@ before downloading, it is not in git).
   previous point selection moves or flips the whole selection, and it only shows when the key is viewed again.
 - Add parameter puts the new one after the selected row, not at the end of the list.
 - Krita's command-line export hangs while Krita is open; use the window. Copy to `resources/live2d/volt-sit/volt-sit.moc3`.
+
+## Standing model (Nyx, phase 50, 2026-11-26)
+- `split_nyx.py` -> `nyx_front.ora` -> Krita `.psd` -> `nyx_front.cmo3`. Green key, 26 layers. Mesh 40 outside / 60
+  inside, margins 10.
+- In Auto Generation of Deformer, move the sleeves under Breath, and the halo and all hair out of Face Warp to Face
+  Rotation, or the long tails stretch the face warp.
+- Face motion levels as for Shard. Then a `Hair Warp` over the front hair and side locks (Angle X/Y, ctrl+4).
+- Lids, mouth, brows (arrow keys) and hair are keyed on the meshes. Mouth Form +1: flip the mouth with the box handle.
+- Select an iris and press ctrl+d to get its Eyeball warp.
+- No walk, seated model or `nyx-pet/` app. Export copies go to `resources/live2d/nyx/`; no texture clean-up.

@@ -54,14 +54,19 @@ describe('placement', () => {
 })
 
 describe('rules', () => {
-  it('only Shard and Volt have a model', () => {
-    expect(['shard', 'volt', 'nyx'].map(isLive2dCharacter)).toEqual([true, true, false])
+  it('Shard, Volt and Nyx have a model', () => {
+    expect(['shard', 'volt', 'nyx', 'other'].map(isLive2dCharacter)).toEqual([true, true, true, false])
   })
   it('never uses a strip for walking, or for a clip without packed art', () => {
     expect(usesStrip('shard', 'walk', true, false)).toBe(false)
     expect(usesStrip('volt', 'perch_music', false, false)).toBe(false)
   })
-  it.each(['shard', 'volt'] as const)('draws %s sleeping and lying with the standing model, never a strip', (char) => {
+  it('keeps the perch strip for Nyx, who has no seated model, but walks and sleeps with the standing one', () => {
+    for (const clip of ['perch', 'perch_music'] as const) expect(usesStrip('nyx', clip, true, true)).toBe(true)
+    expect(usesStrip('nyx', 'walk', true, true)).toBe(false)
+    expect(extraModels('nyx')).toEqual([])
+  })
+  it.each(['shard', 'volt', 'nyx'] as const)('draws %s sleeping and lying with the standing model, never a strip', (char) => {
     for (const clip of ['sleep', 'laydown', 'laydown_sleep'] as const) {
       expect(modelFor(char, clip)).toBe(char)
       expect(usesStrip(char, clip, true, false)).toBe(false)

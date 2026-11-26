@@ -125,3 +125,6 @@ The full per-phase history is in git (`git log -p docs/DECISIONS.md`).
 - Nyx's Live2D art is on green (magenta is too close to her purples) and the sheet is a single front view in 3:4
   (1792x2400, figure about 2260 px). No 3/4 view: the rig does not use one. In the seated art the twin tails pass
   behind the ledge, so the phase 52 split must fill that strip.
+- Nyx's halo is drawn by `split_nyx.py` (a flat ring), not cut from the old sheet.
+- A Live2D character without a seated model perches with the Illustrated strip; without a walking model, it walks
+  with the standing one (phase 50).

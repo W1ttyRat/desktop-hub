@@ -3,7 +3,7 @@ import type { MascotInputs } from './mascot'
 import { GROUND } from './rig'
 import { PERCH_SEAT_FRAC, SHARD_AXIS_FRAC, type ArtStyle, type BodyMotion, type ClipName } from './sprites'
 
-export const LIVE2D_CHARACTERS = ['shard', 'volt'] as const
+export const LIVE2D_CHARACTERS = ['shard', 'volt', 'nyx'] as const
 export type Live2dCharacter = (typeof LIVE2D_CHARACTERS)[number]
 export const isLive2dCharacter = (c: string): c is Live2dCharacter => (LIVE2D_CHARACTERS as readonly string[]).includes(c)
 
@@ -27,7 +27,9 @@ const STRIDE_HZ = 1.4
  */
 const SWING: Record<Live2dCharacter, { walk: number; run: number }> = {
   shard: { walk: 0.65, run: 1 },
-  volt: { walk: 0.55, run: 0.85 }
+  volt: { walk: 0.55, run: 0.85 },
+  // No walking model yet (phase 51): her standing model ignores the swing.
+  nyx: { walk: 0.55, run: 0.85 }
 }
 /** Body bob as a fraction of the figure height. */
 const STRIDE_BOB = 0.012
@@ -84,9 +86,10 @@ export type MascotStyle = ArtStyle | 'live2d'
 /** Shown while the Live2D model is missing or failed, and for clips a character has no model for. */
 export const LIVE2D_FALLBACK: ArtStyle = 'illustrated'
 
-/** A seated clip uses the fallback strip, when the character has that art, until its seated model is ready. */
+/** A seated clip uses the fallback strip, when the character has that art, unless its seated model is ready. */
 export function usesStrip(char: Live2dCharacter, clip: ClipName, packed: boolean, ownReady: boolean): boolean {
-  return packed && !ownReady && isSeatedModel(modelFor(char, clip))
+  const seated = clip === 'perch' || clip === 'perch_music'
+  return packed && seated && !(ownReady && isSeatedModel(modelFor(char, clip)))
 }
 
 /**
@@ -173,10 +176,12 @@ interface Gains {
 const BEAT_NOD = 14
 const BEAT_TILT = 8
 
-/** Same values as `shard-pet` / `volt-pet`; Volt's rig shows gaps beyond these angles. */
+/** Shard and Volt: same values as their standalone pets; Volt's rig shows gaps beyond these angles. */
 const GAINS: Record<Live2dCharacter, Gains> = {
   shard: { angleX: 24, angleY: 18, angleZ: 6, sway: 3, bodyZ: 3, bodySway: 2 },
-  volt: { angleX: 17, angleY: 14, angleZ: 4, sway: 2, bodyZ: 2.5, bodySway: 1.5 }
+  volt: { angleX: 17, angleY: 14, angleZ: 4, sway: 2, bodyZ: 2.5, bodySway: 1.5 },
+  // Long tails tilt with the head, and the crown shows a rim near the full turn, so she stays calm.
+  nyx: { angleX: 17, angleY: 13, angleZ: 4, sway: 1.5, bodyZ: 2, bodySway: 1 }
 }
 
 /** Mouth opening per viseme index (0 = closed). */
