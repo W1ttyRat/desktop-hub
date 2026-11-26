@@ -19,6 +19,7 @@ import {
   type Live2dModelId
 } from '@shared/live2d'
 import type { MascotInputs } from '@shared/mascot'
+import type { MoodFace } from '@shared/mood'
 import { CANVAS_BLEED, GROUND, MASCOT_ASPECT } from '@shared/rig'
 import { SHARD_AXIS_FRAC, type BodyMotion, type ClipName } from '@shared/sprites'
 import type { ModelView } from './loadModel'
@@ -145,6 +146,8 @@ export interface Live2dDraw {
   rate: number
   /** Body motion of the clip, for a model that cannot make the movement itself. */
   motion: BodyMotion
+  /** Phase 64: what the playing mood adds to the face and head. */
+  face?: MoodFace
   /** Canvas size in CSS px. */
   width: number
   /** Extra canvas on each side of `width`, so hair that swings past the figure box is not cut. */
@@ -193,7 +196,7 @@ export function drawLive2d(ctx: CanvasRenderingContext2D, d: Live2dDraw): Live2d
       const walk = d.clip === 'walk' ? d.rate : 0
       // Only a seated model gets the seated motion; a standing one in a perch clip would go past its rig's angles.
       const sit = isSeatedModel(id) && (d.clip === 'perch' || d.clip === 'perch_music') ? d.clip : undefined
-      a.params = a.motion.step({ inputs: d.inputs, walk, sit, ...windowDrag(a.win, { x, y }, dt, d.jumping) }, dt)
+      a.params = a.motion.step({ inputs: d.inputs, face: d.face, walk, sit, ...windowDrag(a.win, { x, y }, dt, d.jumping) }, dt)
       a.win = { x, y }
       a.last = d.now
     }

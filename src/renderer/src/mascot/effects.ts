@@ -1,5 +1,9 @@
-/** Phase 63: effects drawn around the mascot: floating notes for music, a small holographic screen for video. */
+/**
+ * Effects drawn around the mascot: floating notes for music and a small holographic screen for video (phase 63), and
+ * the small mood shapes (phase 64: sparkles, hearts, drops, question marks).
+ */
 import { isMusicPose, isWatchPose } from '@shared/media'
+import type { FxShape, FxSpot } from '@shared/mood'
 import type { Pose } from '@shared/pose'
 import type { MascotColors } from './zapPaint'
 
@@ -86,5 +90,62 @@ export function drawMediaFx(ctx: CanvasRenderingContext2D, pose: Pose, t: number
       paintNote(ctx, Math.min(width + bleed - r * 5, Math.max(-bleed + r * 2, n.x * width)), n.y * size, r, n.pair)
     })
   } else paintScreen(ctx, t, width, size, colors)
+  ctx.restore()
+}
+
+/** One mood shape of radius `r` about (0, 0), in the fill and stroke styles already set. */
+function paintShape(ctx: CanvasRenderingContext2D, shape: FxShape, r: number): void {
+  ctx.beginPath()
+  switch (shape) {
+    case 'sparkle':
+      ctx.moveTo(0, -r)
+      for (const [x, y] of [[r, 0], [0, r], [-r, 0], [0, -r]]) ctx.quadraticCurveTo(0, 0, x, y)
+      break
+    case 'heart':
+      ctx.moveTo(0, r * 0.9)
+      ctx.bezierCurveTo(-r * 1.5, -r * 0.1, -r * 0.8, -r * 1.2, 0, -r * 0.45)
+      ctx.bezierCurveTo(r * 0.8, -r * 1.2, r * 1.5, -r * 0.1, 0, r * 0.9)
+      break
+    case 'drop':
+      ctx.moveTo(0, -r * 1.3)
+      ctx.quadraticCurveTo(r * 0.3, -r * 0.5, r * 0.65, r * 0.2)
+      ctx.arc(0, r * 0.2, r * 0.65, 0, Math.PI)
+      ctx.quadraticCurveTo(-r * 0.3, -r * 0.5, 0, -r * 1.3)
+      break
+    case 'question':
+      ctx.font = `bold ${r * 2.4}px sans-serif`
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText('?', 0, 0)
+      return
+    case 'dot':
+      ctx.arc(0, 0, r, 0, Math.PI * 2)
+      break
+    case 'puff':
+      for (const [x, y, k] of [[-0.7, 0.2, 0.55], [0, -0.15, 0.75], [0.75, 0.2, 0.5]]) {
+        ctx.moveTo((x + k) * r, y * r)
+        ctx.arc(x * r, y * r, k * r, 0, Math.PI * 2)
+      }
+      ctx.stroke()
+      return
+  }
+  ctx.fill()
+}
+
+/** Draws mood shapes over the figure box; their places are mirrored with the figure. */
+export function drawMoodFx(ctx: CanvasRenderingContext2D, spots: FxSpot[], facing: 1 | -1, width: number, size: number, colors: MascotColors): void {
+  if (!spots.length) return
+  ctx.save()
+  ctx.shadowColor = colors.glow
+  ctx.shadowBlur = size * 0.02
+  ctx.lineWidth = Math.max(1, size * 0.004)
+  for (const p of spots) {
+    ctx.save()
+    ctx.globalAlpha = Math.max(0, Math.min(1, p.alpha)) * 0.95
+    ctx.fillStyle = ctx.strokeStyle = p.shape === 'drop' || p.shape === 'puff' || p.shape === 'dot' ? colors.primary : colors.secondary
+    ctx.translate((facing === 1 ? p.x : 1 - p.x) * width, p.y * size)
+    paintShape(ctx, p.shape, p.r * size)
+    ctx.restore()
+  }
   ctx.restore()
 }

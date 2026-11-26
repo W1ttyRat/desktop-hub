@@ -8,7 +8,9 @@ import { getCharacter } from './characters'
 import { Glitch } from './glitch'
 import { GlitchPainter } from './glitchPaint'
 import { presentMedia } from '@shared/media'
-import { drawMediaFx } from './mediaFx'
+import { drawMediaFx, drawMoodFx } from './effects'
+import { loadCalm } from './roamSettings'
+import { isMood, moodFrame, type MoodFrame } from '@shared/mood'
 import { nowPlaying } from './mediaState'
 import { themeKeys } from '@shared/recolor'
 import { isLive2dCharacter, LIVE2D_FALLBACK, usesStrip } from '@shared/live2d'
@@ -39,6 +41,8 @@ function readColors(): MascotColors {
 
 export function SpriteMascot({ controller = mascotController, size: sizeProp, place = 'panel', pet = false, fps = 0, zap }: Props): React.JSX.Element {
   const ref = useRef<HTMLCanvasElement>(null)
+  // Kept across restarts of the draw loop (size, controller), so mood variants keep alternating.
+  const playbackRef = useRef<ClipPlayback | null>(null)
   useFakeVisemes(controller)
   const pointer = usePointerInteractions(ref)
   const placeSize = useSyncExternalStore(controller.subscribe, () => controller.getInputs().sizes[place])
@@ -62,8 +66,9 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
     let painter: GlitchPainter | null = null
     let lastMood = ''
     let colors = readColors()
+    let calmMood = loadCalm()
     const look = { x: 0, y: 0 }
-    const playback = new ClipPlayback()
+    const playback = (playbackRef.current ??= new ClipPlayback())
     let lastModel = ''
     let lastPoke = controller.getInputs().poke
     let last = performance.now()
@@ -81,7 +86,10 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
       const t = now / 1000
       // Only the in-app mascot picks media up here; the pet gets its pose from main, tests their own.
       const s = presentMedia(controller.getInputs(), controller === mascotController ? nowPlaying.kind : 'none')
-      if (frame++ % 60 === 0) colors = readColors()
+      if (frame++ % 60 === 0) {
+        colors = readColors()
+        calmMood = loadCalm()
+      }
       if (s.poke !== lastPoke) {
         lastPoke = s.poke
         glitch.trigger(1)
@@ -101,6 +109,7 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
       const calm = zap?.calm ?? false
       const look2 = zv ? zapLook(zv, calm) : null
       const feetY = size * GROUND
+      let playing: MoodFrame | null = null
       const drawPosed = (target: CanvasRenderingContext2D): void => {
         target.save()
         if (look2 && look2.sx !== 1) {
@@ -117,6 +126,8 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
           const pick = clipFor(s.state, s.emotion, s.pose)
           playback.set(pick.clip, pick.rate, t)
           const cur = playback.at(t)
+          playing = isMood(cur.clip) ? moodFrame(cur.clip, playback.variant, playback.elapsed(t), calmMood) : null
+          const motion = playing?.motion ?? clipMotion(cur.clip, t)
           const style = getArtStyle(character)
           // The model stays up until the strip has loaded, so a switch to perch or sleep never shows an empty frame.
           const strip =
@@ -132,7 +143,8 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
                   inputs: s,
                   clip: cur.clip,
                   rate: pick.rate,
-                  motion: clipMotion(cur.clip, t),
+                  motion,
+                  face: playing?.face,
                   width,
                   bleed,
                   size,
@@ -159,6 +171,7 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
               theme: themeKeys(colors.primary, colors.secondary, colors.glow),
               clip: cur.clip,
               frame: cur.frame,
+              motion,
               width,
               size,
               dpr,
@@ -196,7 +209,12 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
       } else {
         drawPosed(ctx)
       }
-      if (!zv) drawMediaFx(ctx, s.pose, t, width, size, bleed, colors)
+      if (!zv) {
+        drawMediaFx(ctx, s.pose, t, width, size, bleed, colors)
+        // The cast: TypeScript does not see the assignment inside `drawPosed`.
+        const shown = playing as MoodFrame | null
+        if (shown) drawMoodFx(ctx, shown.fx, s.facing, width, size, colors)
+      }
       raf = requestAnimationFrame(loop)
     }
     raf = requestAnimationFrame(loop)

@@ -1,5 +1,6 @@
 /** Phase 40: Live2D style. Pure and tested: which clips it draws itself, where the figure stands, and the model parameters per frame. */
 import type { MascotInputs } from './mascot'
+import type { MoodFace } from './mood'
 import { GROUND } from './rig'
 import { PERCH_SEAT_FRAC, SHARD_AXIS_FRAC, type ArtStyle, type BodyMotion, type ClipName } from './sprites'
 
@@ -175,6 +176,8 @@ interface Gains {
   bodySway: number
   /** How far the head hangs asleep, look units. */
   droop: number
+  /** Deepest head dip a mood may hold, parameter degrees. */
+  dip: number
 }
 /** Head dip and tilt on the beat, parameter degrees. */
 const BEAT_NOD = 14
@@ -182,12 +185,16 @@ const BEAT_TILT = 8
 
 /** Shard and Volt: same values as their standalone pets; Volt's rig shows gaps beyond these angles. */
 const GAINS: Record<Live2dCharacter, Gains> = {
-  shard: { angleX: 24, angleY: 18, angleZ: 6, sway: 3, bodyZ: 3, bodySway: 2, droop: 0.8 },
-  volt: { angleX: 17, angleY: 14, angleZ: 4, sway: 2, bodyZ: 2.5, bodySway: 1.5, droop: 0.8 },
+  shard: { angleX: 24, angleY: 18, angleZ: 6, sway: 3, bodyZ: 3, bodySway: 2, droop: 0.8, dip: 18 },
+  volt: { angleX: 17, angleY: 14, angleZ: 4, sway: 2, bodyZ: 2.5, bodySway: 1.5, droop: 0.8, dip: 14 },
   // Long tails tilt with the head, and the crown shows a rim near the full turn, so she stays calm. A held head dip
   // shows that rim past about -5 degrees, so asleep she hardly hangs her head.
-  nyx: { angleX: 17, angleY: 13, angleZ: 4, sway: 1.5, bodyZ: 2, bodySway: 1, droop: 0.2 }
+  nyx: { angleX: 17, angleY: 13, angleZ: 4, sway: 1.5, bodyZ: 2, bodySway: 1, droop: 0.2, dip: 5 }
 }
+
+/** The numeric parts of a mood face, eased so leaving a mood does not snap the head. */
+const FACE_KEYS = ['headX', 'headY', 'headZ', 'bodyZ', 'eyeX', 'eyeY', 'brow', 'mouth'] as const
+const FACE_RATE = 14
 
 /** Mouth opening per viseme index (0 = closed). */
 const VISEME_OPEN = [0, 0.35, 0.5, 0.65, 0.8, 1, 0.6, 0.4] as const
@@ -204,6 +211,9 @@ const STALE_S = 0.1
 export function windowDrag(from: { x: number; y: number }, to: { x: number; y: number }, dt: number, jumping: boolean): { dragX: number; dragY: number } {
   return jumping || dt > STALE_S ? { dragX: 0, dragY: 0 } : { dragX: to.x - from.x, dragY: to.y - from.y }
 }
+
+/** `base + add`, where `add` alone never takes the value past `lo`..`hi` (what is there already is kept). */
+const addWithin = (base: number, add: number, lo: number, hi: number): number => clamp(base + add, Math.min(lo, base), Math.max(hi, base))
 
 /** Damped spring kept in -1..1. */
 class Spring {
@@ -230,6 +240,8 @@ export interface Live2dFrame {
   dragY: number
   /** Playback rate of the walk clip (1 walk, 1.7 run); 0 when not walking. */
   walk: number
+  /** Phase 64: what the playing mood adds to the face and head. */
+  face?: MoodFace
   /** Which seated clip is playing, if any. */
   sit?: 'perch' | 'perch_music'
 }
@@ -263,6 +275,7 @@ export class Live2dMotion {
   private mouth = 0
   private mood = 0
   private brow = 0
+  private readonly face: Record<(typeof FACE_KEYS)[number], number> = { headX: 0, headY: 0, headZ: 0, bodyZ: 0, eyeX: 0, eyeY: 0, brow: 0, mouth: 0 }
   private dragX = 0
   private dragY = 0
   private readonly side = new Spring(60, 5)
@@ -309,7 +322,8 @@ export class Live2dMotion {
     // Capped where the push saturates, so a long drag does not stay stored after it ends.
     this.dragX = clamp(this.dragX + f.dragX * s.facing, -DRAG_MAX, DRAG_MAX)
     this.dragY = clamp(this.dragY + f.dragY, -DRAG_MAX, DRAG_MAX)
-    const push = clamp(-dx * 1.2 - this.dragX * 0.04, -1.5, 1.5)
+    const turn = (f.face?.headX ?? 0) - this.face.headX + ((f.face?.headZ ?? 0) - this.face.headZ) * 0.5
+    const push = clamp(-dx * 1.2 - turn * 1.5 - this.dragX * 0.04, -1.5, 1.5)
     const lift = clamp(this.dragY * 0.04, -1.5, 1.5)
     this.dragX *= Math.exp(-dt * 8)
     this.dragY *= Math.exp(-dt * 8)
@@ -321,7 +335,7 @@ export class Live2dMotion {
       this.nextBlink = 2 + this.rand() * 4
     }
     this.seenBlink = s.blink
-    const open = asleep || this.blinkFor > 0 ? 0 : 1
+    const open = asleep || this.blinkFor > 0 || f.face?.shut ? 0 : 1
     this.blinkFor = Math.max(0, this.blinkFor - dt)
 
     // A poke opens the mouth for a moment and brings a smile for a few seconds.
@@ -342,7 +356,10 @@ export class Live2dMotion {
     const km = 1 - Math.exp(-dt * 8)
     this.mood += (moodTo - this.mood) * km
     this.brow += (browTo - this.brow) * km
-    const brow = clamp(this.brow + Math.sin(t * 0.5) * 0.15 + ly * 0.3, -1, 1)
+    const kf = 1 - Math.exp(-dt * FACE_RATE)
+    const face = this.face
+    for (const key of FACE_KEYS) face[key] += ((f.face?.[key] ?? 0) - face[key]) * kf
+    const brow = clamp(this.brow + face.brow + Math.sin(t * 0.5) * 0.15 + ly * 0.3, -1, 1)
 
     // Shard's front hair bobs with nods; Volt's front locks swing with turns.
     // Sitting: the legs swing lazily; with music one leg kicks out on every beat and the head dips with it.
@@ -357,19 +374,20 @@ export class Live2dMotion {
       ParamWalk: Math.sin(this.stride) * SWING[this.char][f.walk > 1 ? 'run' : 'walk'],
       ParamStep: f.walk > 0 ? Math.cos(this.stride) : 0,
       ParamLegSwing: legSwing,
-      ParamAngleX: lx * g.angleX,
-      ParamAngleY: ly * g.angleY - nod * BEAT_NOD + this.doze * breath * SLEEP_NOD,
-      ParamAngleZ: -lx * g.angleZ + (music ? beat * BEAT_TILT : Math.sin(t * 0.9) * g.sway),
-      ParamEyeBallX: lx * 0.7,
-      ParamEyeBallY: ly * 0.7,
+      // A mood stays within the angles the rig was made for.
+      ParamAngleX: clamp((lx + face.headX) * g.angleX, -g.angleX, g.angleX),
+      ParamAngleY: addWithin(ly * g.angleY - nod * BEAT_NOD + this.doze * breath * SLEEP_NOD, face.headY * g.angleY, -g.dip, g.angleY),
+      ParamAngleZ: addWithin(-lx * g.angleZ + (music ? beat * BEAT_TILT : Math.sin(t * 0.9) * g.sway), face.headZ * g.angleZ, -g.angleZ - g.sway, g.angleZ + g.sway),
+      ParamEyeBallX: clamp(lx * 0.7 + face.eyeX * 0.8, -1, 1),
+      ParamEyeBallY: clamp(ly * 0.7 + face.eyeY * 0.8, -1, 1),
       ParamBreath: (breath + 1) / 2,
-      ParamBodyAngleZ: lx * g.bodyZ + Math.sin(t * 0.7) * g.bodySway,
+      ParamBodyAngleZ: addWithin(lx * g.bodyZ + Math.sin(t * 0.7) * g.bodySway, face.bodyZ * g.bodyZ, -g.bodyZ - g.bodySway, g.bodyZ + g.bodySway),
       ParamHairSide: this.side.step(push + Math.sin(t * 1.1 + 0.8) * 0.3, dt),
       ParamHairFront: this.front.step(frontTo, dt),
       ParamHairBack: this.coat.step(push * 0.7 + Math.sin(t * 0.9 + 1.6) * 0.3, dt),
       ParamEyeLOpen: open,
       ParamEyeROpen: open,
-      ParamMouthOpenY: Math.max(this.mouth, speak),
+      ParamMouthOpenY: Math.max(this.mouth, speak, face.mouth),
       ParamMouthForm: this.mood,
       ParamBrowLY: brow,
       ParamBrowRY: brow

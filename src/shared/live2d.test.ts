@@ -15,6 +15,7 @@ import {
   type Live2dFrame
 } from './live2d'
 import { initialMascot } from './mascot'
+import { MOODS, MOOD_PERIOD, moodFrame } from './mood'
 import { GROUND } from './rig'
 import { PERCH_SEAT_FRAC, SHARD_AXIS_FRAC } from './sprites'
 
@@ -250,6 +251,32 @@ describe('Live2dMotion', () => {
   it('smiles when happy and lowers the brows when worried', () => {
     expect(run(new Live2dMotion('shard'), frame({ state: 'happy' }), 1).ParamMouthForm).toBeGreaterThan(0.9)
     expect(run(new Live2dMotion('shard'), frame({ state: 'worried' }), 1).ParamBrowLY).toBeLessThan(-0.4)
+  })
+  it('keeps every mood within the angles each rig was made for', () => {
+    for (const [char, dip] of [['shard', 18], ['volt', 14], ['nyx', 5]] as const)
+      for (const mood of MOODS)
+        for (const variant of [0, 1]) {
+          const m = new Live2dMotion(char, () => 1)
+          for (let i = 0; i < MOOD_PERIOD[mood] * 60; i++) {
+            const p = m.step({ ...frame({ lookY: 1 }), face: moodFrame(mood, variant, i / 60).face }, 1 / 60)
+            // Looking down already goes past Nyx's dip; the mood must not add to it.
+            expect(p.ParamAngleY).toBeGreaterThanOrEqual(Math.min(-dip, -18) - 0.01)
+            expect(Math.abs(p.ParamEyeBallX)).toBeLessThanOrEqual(1)
+          }
+          const rest = new Live2dMotion(char, () => 1)
+          for (let i = 0; i < MOOD_PERIOD[mood] * 60; i++)
+            expect(rest.step({ ...frame(), face: moodFrame(mood, variant, i / 60).face }, 1 / 60).ParamAngleY).toBeGreaterThanOrEqual(-dip - 0.01)
+        }
+  })
+  it('shuts the eyes and opens the mouth when a mood asks, and lets go after it', () => {
+    const m = new Live2dMotion('shard', () => 1)
+    const face = moodFrame('happy', 0, 0.5).face
+    const during = run(m, { ...frame(), face }, 0.5)
+    expect(during.ParamEyeLOpen).toBe(0)
+    expect(during.ParamMouthOpenY).toBeGreaterThan(0.4)
+    const after = run(m, frame(), 1)
+    expect(after.ParamEyeLOpen).toBe(1)
+    expect(after.ParamMouthOpenY).toBeCloseTo(0)
   })
   it('lets the springs off the limit soon after a drag stops', () => {
     const m = new Live2dMotion('shard', () => 1)

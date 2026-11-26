@@ -180,3 +180,6 @@ The full per-phase history is in git (`git log -p docs/DECISIONS.md`).
 - Phase 63: watching reuses the idle / perch clips; a drawn holographic screen and the gaze carry it, so no new art.
   Media is now polled while the app is open (not only while the pet shows), and a playing video holds off the nap.
   "Stay during full-screen video" keeps the pet only while a video is reported as playing.
+- Phase 64: moods are timed gestures in `shared/mood.ts`, two variants each, added on top of the Live2D parameters
+  within each rig's angle limits. Packed strips play their own frames and only get the effects. Quiet follows the
+  app's calm switch only, not the Windows reduced-motion setting, which is on on this PC and would hide the effects.

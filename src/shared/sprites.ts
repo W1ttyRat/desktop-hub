@@ -152,6 +152,7 @@ export function clipFor(state: MascotState, emotion: MascotEmotion, pose: Pose):
 /**
  * Illustrated style, clips that are not packed yet: the illustrated idle frames are reused (so she never turns back
  * into the Smooth drawing) and this whole-body motion is applied about the feet. Fractions of the figure height / radians.
+ * The mood clips have their own motion in `mood.ts` (phase 64).
  */
 export interface BodyMotion {
   dy: number
@@ -161,25 +162,17 @@ export interface BodyMotion {
   sy: number
 }
 export function clipMotion(clip: ClipName, t: number): BodyMotion {
-  const w = (hz: number, ph = 0): number => Math.sin((t * hz + ph) * Math.PI * 2)
+  const w = (hz: number): number => Math.sin(t * hz * Math.PI * 2)
   const m: BodyMotion = { dy: 0, dx: 0, rot: 0, sx: 1, sy: 1 }
   switch (clip) {
     case 'walk':
       return { ...m, dy: -Math.abs(w(1.6)) * 0.018, rot: w(0.8) * 0.045, dx: w(0.8) * 0.01, sy: 1 + w(3.2) * 0.012 }
-    case 'happy':
-      return { ...m, dy: -Math.abs(w(1.4)) * 0.045, rot: w(0.7) * 0.03, sy: 1 + w(2.8, 0.25) * 0.02, sx: 1 - w(2.8, 0.25) * 0.015 }
     case 'wave':
       return { ...m, dy: -Math.abs(w(1.2)) * 0.02, rot: w(2.4) * 0.07 }
     case 'dance':
       return { ...m, dy: -Math.abs(w(1.8)) * 0.04, rot: w(0.9) * 0.1, dx: w(0.9) * 0.03, sy: 1 + w(3.6) * 0.025 }
     case 'perch_music':
       return { ...m, dy: -Math.abs(w(1.6)) * 0.015, rot: w(0.8) * 0.06 }
-    case 'worried':
-      return { ...m, dx: w(7) * 0.006, rot: w(0.5) * 0.015, sy: 1 - 0.015 }
-    case 'sad':
-      return { ...m, rot: -0.04 + w(0.3) * 0.01, sy: 0.975, dy: 0.008 }
-    case 'think':
-      return { ...m, rot: 0.045 + w(0.4) * 0.012, dx: -0.01 }
     case 'surprised':
       return { ...m, dy: -0.03 - Math.abs(w(3)) * 0.01, sy: 1.04, sx: 0.97 }
     case 'stretch':
@@ -220,6 +213,24 @@ export class ClipPlayback {
   rate = 1
   private start = 0
   private after: ClipName | null = null
+  /** How often each clip has started here, so a mood can alternate its variants. */
+  private readonly starts = new Map<ClipName, number>()
+
+  /** 0 the first time the current clip plays, then counting up with every repeat. */
+  get variant(): number {
+    return Math.max(0, (this.starts.get(this.clip) ?? 1) - 1)
+  }
+
+  /** Seconds since the current clip started. */
+  elapsed(now: number): number {
+    return Math.max(0, now - this.start)
+  }
+
+  private begin(clip: ClipName, now: number): void {
+    this.clip = clip
+    this.start = now
+    this.starts.set(clip, (this.starts.get(clip) ?? 0) + 1)
+  }
 
   /** Update the target clip for the current inputs at time `now` (seconds). */
   set(target: ClipName, rate: number, now: number): void {
@@ -233,21 +244,19 @@ export class ClipPlayback {
     }
     if ((this.clip === 'sleep' || this.clip === 'laydown_sleep') && target !== this.clip) {
       this.after = target
-      this.clip = 'wake'
       this.rate = 1
+      this.begin('wake', now)
     } else {
-      this.clip = target
       this.rate = rate
+      this.begin(target, now)
     }
-    this.start = now
   }
 
   /** Current clip and frame at `now`; moves on from a finished `wake`. */
   at(now: number): { clip: ClipName; frame: number } {
     if (this.after && clipEnded(this.scaled(), now - this.start)) {
-      this.clip = this.after
+      this.begin(this.after, now)
       this.after = null
-      this.start = now
     }
     return { clip: this.clip, frame: frameAt(this.scaled(), now - this.start) }
   }

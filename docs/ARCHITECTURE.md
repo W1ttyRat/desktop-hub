@@ -58,7 +58,7 @@ query({ prompt: asyncIterable, options: {
   `mascot/RoamLayer.tsx`. The pet asks for strolls (`pet:walk`) and main moves the window.
 - Desktop companion: `main/windows/companion.ts` drives perch / toss / nap / watch / dance with `shared/perch.ts`, `toss.ts`,
   `desktop.ts`. IPC `pet:companion` (settings), `pet:pose` (forced pose), `pet:media` (media kind
-  for the in-app mascot; `shared/media.ts`, effects in `mascot/mediaFx.ts`).
+  for the in-app mascot; `shared/media.ts`, effects in `mascot/effects.ts`).
 - Live2D: `mascot/live2d/` (player, model loader), `shared/live2d.ts` (parameters, model per clip),
   models in `resources/live2d/<model>/`. How it works: `phases/phase-40-live2d-style.md`.
 

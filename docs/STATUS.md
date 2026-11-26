@@ -1,6 +1,6 @@
 # Status
 
-**Next up:** [phase 64](phases/phase-64-mood-animations.md). The by-hand items of phases 42-53 and
+**Next up:** [phase 65](phases/phase-65-signature-effects.md). The by-hand items of phases 42-53 and
 [OPEN-ITEMS.md](OPEN-ITEMS.md) stay open.
 
 Phases 0-39 are built (old phase files are in git history). Their unchecked by-hand tests are in
@@ -51,7 +51,8 @@ Base: the `live2d` style from [phase 40](phases/phase-40-live2d-style.md) (Shard
 - [x] [63 Watching video and listening to music](phases/phase-63-watch-and-listen.md): video play / pause / stop timed over
   CDP in dev (about 1-3 s), music start seen, effects checked with the test buttons (2026-11-26); real music pause, perched
   and full-screen checks in OPEN-ITEMS
-- [ ] [64 Better happy and worried animations](phases/phase-64-mood-animations.md)
+- [x] [64 Better happy and worried animations](phases/phase-64-mood-animations.md): both variants of all four moods
+  captured over CDP in dev (Shard, Volt, Nyx Live2D and Shard Smooth, 2026-11-26); by-eye checks in OPEN-ITEMS
 - [ ] [65 Character signature effects](phases/phase-65-signature-effects.md)
 - [ ] [66 Character voices](phases/phase-66-character-voices.md)
 - [ ] [67 Subpage design and the Mascot page](phases/phase-67-design-mockups.md)

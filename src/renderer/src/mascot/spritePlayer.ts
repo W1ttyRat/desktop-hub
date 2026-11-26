@@ -2,7 +2,7 @@ import bakedJson from '../../../../resources/mascot/baked.json'
 import gazeJson from '../../../../resources/mascot/illustrated/gaze.json'
 import type { FrameEyes } from '@shared/aigaze'
 import { recolorPixel, recolorSmooth, themeId, type ThemeKeys } from '@shared/recolor'
-import { CELL, LAZY_RELEASE_S, clipMotion, drawScale, type ArtStyle, clipDef, CLIP_SPECS, type ClipDef, type ClipName, type PaletteEntry } from '@shared/sprites'
+import { CELL, LAZY_RELEASE_S, drawScale, type ArtStyle, type BodyMotion, clipDef, CLIP_SPECS, type ClipDef, type ClipName, type PaletteEntry } from '@shared/sprites'
 import type { MascotCharacter } from './pictureLayout'
 
 /**
@@ -189,6 +189,8 @@ export interface SpriteDraw {
   theme: ThemeKeys
   clip: ClipName
   frame: number
+  /** Whole-body motion, used only when the clip has no art of its own. */
+  motion: BodyMotion
   /** Canvas size in CSS px and the figure's drawn height. */
   width: number
   size: number
@@ -247,7 +249,7 @@ export function drawSprite(ctx: CanvasRenderingContext2D, d: SpriteDraw, axisFra
   ctx.imageSmoothingEnabled = d.style !== 'pixel'
   const gaze = hasGaze(d.char, d.style)
   if (borrowed) {
-    const m = clipMotion(d.clip, d.now)
+    const m = d.motion
     const fx = dx + (body.def.anchor.x / div) * k // feet point
     const fy = dy + (body.def.anchor.y / div) * k
     ctx.save()
