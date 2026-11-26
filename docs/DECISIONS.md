@@ -111,7 +111,9 @@ The full per-phase history is in git (`git log -p docs/DECISIONS.md`).
 - Shard walks with a 3/4 model mirrored by `facing` (user's choice: a real stride). Walk legs swing 0.65, run 1.0.
 - Volt walks the same way (`volt-walk`). Her legs are longer, so she swings 0.55 walking and 0.85 running.
 - Walk and seated rigs have no separate hair or iris layers, so those parameters are not keyed.
-- Seated size is 0.79 of the canvas (limit below `PERCH_SEAT_FRAC`); the head is about 1/5 smaller than standing.
+- Seated size is 0.79 of the canvas for Shard and 0.74 for Volt (limit below `PERCH_SEAT_FRAC`), so a seated head is
+  smaller than the standing one. Volt's sheet draws the legs at full length, so her split script foreshortens them
+  (thighs to 0.5, shins to 0.74); without it she would only fit at 0.63.
   `perch_music` moves at a fixed 1.7 beats per second.
 - Shard lies as the standing model turned flat in code (no lying art); the seated model slumped did not read as lying.
 - Physics is damped springs in code, not `physics3.json` (evaluated too early by pixi-live2d-display).

@@ -1,6 +1,6 @@
 # Status
 
-**Next up:** close the by-hand items of phases 42-46, then phase 47. One phase per session.
+**Next up:** close the by-hand items of phases 42-47, then phase 48. One phase per session.
 
 Phases 0-39 are built (old phase files are in git history). Their unchecked by-hand tests are in
 [OPEN-ITEMS.md](OPEN-ITEMS.md).
@@ -13,7 +13,7 @@ Base: the `live2d` style from [phase 40](phases/phase-40-live2d-style.md) (Shard
 - [ ] 44 Shard lie down and sleep: built, still frames checked in dev (2026-11-26); real nap / wake, roaming nap and packaged run open
 - [ ] 45 Volt hand check: pre-checked over CDP and two texture faults fixed (2026-11-26); hand check open
 - [ ] 46 Volt walk: built, seen walking in dev (2026-11-26); pet stroll, run and the by-eye done check open
-- [ ] 47 Volt perch
+- [ ] 47 Volt perch: built, drawn in dev (2026-11-26); real window-edge perch, pet click-through and packaged run open
 - [ ] 48 Volt lie down and sleep
 
 ## Standalone Live2D pets

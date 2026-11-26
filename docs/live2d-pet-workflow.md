@@ -21,9 +21,9 @@ Reference implementation: `art-src/volt-layers/split_volt_v2.py`, `volt-pet/`. F
 `art-src/` is in `.gitignore`. Only the `split_*.py` scripts are tracked, so they cannot run from a fresh clone. They use
 paths relative to the repo root, so run them from there. Not in git:
 - Script inputs in `art-src/ai/`: `shard-sheet-v2.jpg` (`split_shard.py`, `split_shard_walk.py`), `ai-perch.jpg`
-  (`split_shard_sit.py`), `volt-sheet-d.jpg` (`split_volt.py`, `split_volt_v2.py`, `split_volt_walk.py`).
+  (`split_shard_sit.py`), `volt-sheet-d.jpg` (`split_volt.py`, `split_volt_v2.py`, `split_volt_walk.py`), `volt-ai-perch.jpg` (`split_volt_sit.py`).
 - Cubism projects with the hand-made rigging, which the scripts cannot recreate. Current: `shard-layers/shard_front0.cmo3`,
-  `shard_walk.cmo3`, `shard_sit.cmo3` (same folder) `volt-layers/volt2.cmo3` and `volt_walk.cmo3`. Older iterations sit next to them.
+  `shard_walk.cmo3`, `shard_sit.cmo3` (same folder) `volt-layers/volt2.cmo3`, `volt_walk.cmo3` and `volt_sit.cmo3`. Older iterations sit next to them.
 - The `.psd` files those projects were imported from (same two folders).
 
 ## Tools and access
@@ -208,3 +208,13 @@ before downloading, it is not in git).
 - Opacity keys: the field stays grey until the slider is exactly on the key; type the value into the parameter field.
 - Head: Head Turn warp (Angle X/Y, move only the middle column, then ctrl+4) under a Head Tilt rotation under Breath.
 - Re-import with "Replace [old .psd]" keeps the keys. Copy the export to `resources/live2d/shard-sit/shard-sit.moc3`.
+
+## Seated model (Volt, phase 47, 2026-11-26)
+- `split_volt_sit.py` -> `volt_sit.ora` -> `volt_sit_v2.psd` -> `volt_sit.cmo3`. Mesh 35 outside / 55 inside, margins 9,
+  then the Shard seated steps. Layers: tails, two legs, skirt, torso, head, mouth, two lids.
+- The skirt is its own layer in front of the legs. The pigtails are under Head Tilt (+-6 degrees at Angle Z +-30).
+- The script foreshortens the legs. After a re-import with shorter art, re-mesh those layers and run Automatic layout.
+- Warp keys: before each box-drag, select another part and then the warp again. A drag that starts on the handles of the
+  previous point selection moves or flips the whole selection, and it only shows when the key is viewed again.
+- Add parameter puts the new one after the selected row, not at the end of the list.
+- Krita's command-line export hangs while Krita is open; use the window. Copy to `resources/live2d/volt-sit/volt-sit.moc3`.
