@@ -7,6 +7,7 @@ import { MascotController } from './mascot/MascotController'
 import { isOverMascot } from './mascot/petHit'
 import { initialMascot, type MascotInputs } from '@shared/mascot'
 import type { Facing, Pose } from '@shared/pose'
+import { forcedPoseWins } from '@shared/desktop'
 import { ZapFx } from '@shared/zap'
 import type { ZapSource } from './mascot/zapPaint'
 
@@ -44,7 +45,7 @@ function Pet(): React.JSX.Element {
     // Phase 34: main forces a body pose (perch, dangle, tossed, land, laydown, dance, arrive, leave); null = the pet's own.
     let forced: { pose: Pose | null; facing: Facing | null } = { pose: null, facing: null }
     const render = (): void => {
-      if (forced.pose) {
+      if (forced.pose && forcedPoseWins(forced.pose, walking)) {
         petController.set({ ...lastIn, pose: forced.pose, facing: forced.facing ?? facing })
         return
       }

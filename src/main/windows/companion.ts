@@ -103,6 +103,8 @@ export class Companion {
     this.stopAll()
     this.mode = 'free'
     this.rider = null
+    this.playing = false
+    this.host.setMedia(false) // so the next show asks again
     this.host.stop()
     this.hz = -1
     if (this.napTimer) clearInterval(this.napTimer)
@@ -149,7 +151,9 @@ export class Companion {
       this.hz = hz
       this.host.setRate(hz)
     }
-    this.host.setMedia(this.shown && this.cfg.dance && !this.d.calm())
+    const media = this.shown && this.cfg.dance && !this.d.calm()
+    if (!media) this.playing = false // nothing reports a stop while the poll is off
+    this.host.setMedia(media)
   }
 
   // ---- pose -------------------------------------------------------------------------------------------------

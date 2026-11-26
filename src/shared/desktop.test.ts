@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_COMPANION, NIGHT_NAP_S, fullscreenOnTop, parseDesktopLine, sanitizeCompanion, shouldDance, shouldNap, toWinRects } from './desktop'
+import { DEFAULT_COMPANION, NIGHT_NAP_S, forcedPoseWins, fullscreenOnTop,parseDesktopLine, sanitizeCompanion, shouldDance, shouldNap, toWinRects } from './desktop'
 
 describe('parseDesktopLine', () => {
   it('parses window lists, dropping malformed entries', () => {
@@ -59,5 +59,10 @@ describe('companion settings', () => {
     expect(shouldDance(DEFAULT_COMPANION, false, false)).toBe(false)
     expect(shouldDance(DEFAULT_COMPANION, true, true)).toBe(false)
     expect(shouldDance({ ...DEFAULT_COMPANION, dance: false }, true, false)).toBe(false)
+  })
+  it('walking beats the dance, but no other forced pose', () => {
+    expect(forcedPoseWins('dance', true)).toBe(false)
+    expect(forcedPoseWins('dance', false)).toBe(true)
+    expect(forcedPoseWins('dangle', true)).toBe(true)
   })
 })

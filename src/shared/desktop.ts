@@ -99,3 +99,6 @@ export function shouldNap(s: CompanionSettings, idleS: number, minuteOfDay: numb
 
 /** Dance only while media plays, the toggle is on and calm mode is off. */
 export const shouldDance = (s: CompanionSettings, mediaPlaying: boolean, calm: boolean): boolean => s.dance && mediaPlaying && !calm
+
+/** A pose forced by main beats the pet's own, except that a stroll beats dancing: the dance resumes when it ends. */
+export const forcedPoseWins = (forced: string, walking: boolean): boolean => !(walking && forced === 'dance')

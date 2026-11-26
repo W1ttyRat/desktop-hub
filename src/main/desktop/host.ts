@@ -45,8 +45,11 @@ export class DesktopHost {
     })
     child.stderr.on('data', () => {}) // progress noise only
     child.stdin.on('error', () => {})
+    // Only an unexpected exit gets here with the child still current: nothing can report a stop any more.
     const gone = (): void => {
-      if (this.child === child) this.child = null
+      if (this.child !== child) return
+      this.child = null
+      this.ev.onMedia(false)
     }
     child.on('error', gone)
     child.on('exit', gone)
