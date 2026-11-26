@@ -438,4 +438,7 @@ Own snap grid instead of a library (react-grid-layout): 12 columns, 40 px rows, 
 - 2026-11-25 — Shard first (41-44), then Volt (45-48). — User's order.
 - 2026-11-25 — Stay on Cubism FREE. — PRO is a paid purchase.
 - 2026-11-25 — Perch is a second, seated model per character. — Each rig stays under the FREE caps.
-- Walking defaults to a front-view step; a 3/4 model from the sheets is the alternative, chosen in phase 42. Lying defaults to tilting an existing model, because there is no lying art; confirmed with the user in phase 44.
+- 2026-11-25 — Shard walks with a second, 3/4 model (mirrored by `facing`), not a front-view step. — User's choice in phase 42: a real stride. The model-per-pose loader moved from phase 43 into 42.
+- 2026-11-26 — The walk rig has no separate hair or iris layers, so ParamHair* and ParamEyeBall* are not keyed on it. — The head is one layer; gaze and hair springs still work on the standing model.
+- 2026-11-26 — Walking swings the legs at 0.65, running at 1.0 (`WALK_SWING`). — One swing slid the feet: running covers 2.5x the ground with 1.7x the strides. Matches roam size medium.
+- Walking defaulted to a front-view step before that choice. Lying defaults to tilting an existing model, because there is no lying art; confirmed with the user in phase 44.
