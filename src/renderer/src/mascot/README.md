@@ -8,11 +8,11 @@ Original holographic mascots Shard, Volt and Nyx (soft-anime netrunners). All ar
 
 **Adding a clip:** add a `ClipSpec` to `CLIP_SPECS` in `src/shared/sprites.ts` (frames, fps, loop), add its sheet rows to `scripts/pack-ai-art.ts`, map it in `clipFor` if states should pick it, run `npm run pack:ai -- --char=<id>` then `npm run bake:styles`. Characters without art for a clip borrow the idle strip with `clipMotion`.
 
-- `src/shared/mascot.ts` — input types (Rive-compatible: state, emotion, isTalking, lookX/lookY, blink/poke counters,
+- `src/shared/mascot.ts` — input types (state, emotion, isTalking, lookX/lookY, blink/poke counters,
   visemeIndex) and the pure `reduceMascot` reducer (tested).
 - `MascotController.ts` — holds inputs, `dispatch(action)`, `subscribe`; `useMascotInputs` hook. Later phases feed it
-  from the session bus; a future `RiveMascot` reads the same inputs.
-- `SpriteMascot.tsx` — rAF canvas renderer (sprite player or picture), mouse look + click poke, reads colors from theme tokens.
+  from session events (`director.ts`).
+- `SpriteMascot.tsx` — rAF canvas renderer (sprite player), mouse look + click poke, reads colors from theme tokens.
 - `glitch.ts` (pure, tested) + `glitchPaint.ts` — RGB-split + sliced-band glitch on poke, mood change and rare idle bursts; offscreen buffers only while active.
 - `HologramLayer.ts` — particles, scanlines, scan sweep, projector rings.
 - `MascotDebugPanel.tsx` — buttons for every state/emotion/trigger (on the HUD home screen).
@@ -23,7 +23,7 @@ While `isTalking` with no real audio, `useFakeVisemes` randomises the mouth (deb
 Persona bubble (phase 7): `director.speak` → `PersonaSpeaker` (`speaker.ts`: rate limit, bank line, optional fresh line via
 `window.hub.persona.freshLine`) → `SpeechBubble.tsx`. Lines/limiter live in `src/shared/persona.ts`; fresh-line calls in `src/main/claude/persona.ts`.
 
-Roaming (phase 27): `RoamLayer.tsx` is a click-through overlay where the character walks/jumps between panel edges (`shared/roam.ts`), reacts to `watchBus` events and asks buttoned questions (`shared/ask.ts`, throttled by `askGate`). Poses are `shared/pose.ts` transforms applied in `CanvasMascot`. Details in docs/DECISIONS.md "Phase 27".
+Roaming (phase 27): `RoamLayer.tsx` is a click-through overlay where the character walks/jumps between panel edges (`shared/roam.ts`), reacts to `watchBus` events and asks buttoned questions (`shared/ask.ts`, throttled by `askGate`).
 
-## Phase 34 clips
-New body clips (see `CLIP_SPECS`): `perch` / `perch_music` (seated, legs dangling; the hip is at `PERCH_SEAT_FRAC` of the cell, the anchor is the feet line as for every clip), `dangle`, `tossed` (whole-body spin + glitch), `land` (squash), `laydown` (once) / `laydown_sleep` (loop), `dance`, and the wired `arrive` / `leave`. Each character's strips carry their own art for the clips they have; the rest borrow idle. In the pet window main forces the pose (`pet:pose`); in the HUD these poses are never used.
+## Desktop clips
+Body clips (see `CLIP_SPECS`): `perch` / `perch_music` (seated, legs dangling; the hip is at `PERCH_SEAT_FRAC` of the cell, the anchor is the feet line as for every clip), `dangle`, `tossed` (whole-body spin + glitch), `land` (squash), `laydown` (once) / `laydown_sleep` (loop), `dance`, and the wired `arrive` / `leave`. Each character's strips carry their own art for the clips they have; the rest borrow idle. In the pet window main forces the pose (`pet:pose`); in the HUD these poses are never used.

@@ -10,7 +10,7 @@ and has an original holographic 2D mascot that also lives on the desktop as an a
 2. Open only the **current phase file** in `docs/phases/`, then only the files it lists.
 3. When a task is done, tick it in `docs/STATUS.md` (and the phase file's done check). Log real decisions in `docs/DECISIONS.md`.
 4. One phase per session: after a phase's done check, start the next phase in a **new session**, not this one.
-`PLAN.md` is the original approved plan; phase files are the working copy.
+Phase 0-39 files were removed (see git history). Keep 40-48 until 48 is done: later phases reference earlier ones.
 
 ## Stack
 Electron + React + TypeScript (electron-vite), electron-builder (Windows NSIS), `@anthropic-ai/claude-agent-sdk`
@@ -21,14 +21,14 @@ in the main process, electron-store, Vitest.
 - `npm run typecheck` / `npm run test`
 - `npm run build:personal` — packaged app, `ALLOW_LOCAL_LOGIN` on (for you only)
 - `npm run build:public` — packaged app, flag off (local-login code is not in the bundle)
-- `npm run spike` — packaged hello-world `query()` check (see phase 1)
+- `npm run spike` — packaged hello-world `query()` check
 
 ## Folder map
-- `src/main/` — main process: `index.ts`, `windows/` (hud, later pet), `tray.ts`, `claude/` (sdk paths, auth, sessions), `store/`
+- `src/main/` — main process: `index.ts`, `windows/` (hud, pet), `tray.ts`, `claude/` (sdk paths, auth, sessions), `store/`
 - `src/preload/` — typed `contextBridge` API only
-- `src/renderer/src/` — React: `hud/`, `theme/` (3 token sets), `mascot/` (later)
+- `src/renderer/src/` — React: `hud/`, `theme/` (3 token sets), `mascot/`
 - `src/shared/` — IPC contracts and types shared by main/preload/renderer
-- `docs/` — STATUS, ARCHITECTURE, DECISIONS, `phases/phase-NN-*.md`
+- `docs/` — STATUS, OPEN-ITEMS, ARCHITECTURE, DECISIONS, `phases/phase-NN-*.md`
 
 ## Coding rules
 - TypeScript strict; no `any` across IPC. All IPC channels and payloads are typed in `src/shared/`.
@@ -53,8 +53,10 @@ Dev tools are `devDependencies`, run via npm scripts or `npx`. Git hooks use `si
 
 ## Doc index
 - `docs/STATUS.md` — progress + next up (read first)
-- `docs/phases/phase-00 … phase-25` — goal, tasks, files, done check
+- `docs/phases/phase-40 … phase-48` — Live2D work: goal, tasks, files, done check
+- `docs/OPEN-ITEMS.md` — by-hand checks still open
 - `docs/ARCHITECTURE.md` — processes, IPC, session design, mascot inputs, theme tokens
 - `docs/DECISIONS.md` — short decision log (incl. SDK packaging findings)
+- `docs/mascot-ai-prompts.md` — prompts and tips for generating character art
 - `docs/live2d-pet-workflow.md` — sheet -> layers -> Cubism model -> Electron desktop pet (Volt); repeat for other characters
 - READMEs only in `src/main/claude/` and `src/renderer/src/mascot/`

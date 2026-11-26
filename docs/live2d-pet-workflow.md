@@ -2,7 +2,7 @@
 
 How a flat anime character sheet became a layered Cubism model and an always-on-top desktop pet. Follow this for the
 next character (Shard, Nyx, ...). Everything here was done with computer control (mouse + screenshots) plus a Python script,
-no Krita or Cubism MCP server. Read "Known problems" before starting.
+no Krita or Cubism MCP server.
 
 ## Pipeline
 ```
@@ -14,7 +14,8 @@ art-src/ai/<name>-sheet.jpg (magenta #FF00FF background, front + 3/4 view)
   -> File > Export For Runtime > moc3 (SDK 4.0 format!) -> <name>-pet/model/
   -> Electron + pixi-live2d-display app (<name>-pet/)
 ```
-Reference implementation: `art-src/volt-layers/split_volt.py`, `volt-pet/`.
+Reference implementation: `art-src/volt-layers/split_volt_v2.py`, `volt-pet/`. For a new character also read the
+"Shard" and "Second pass" sections below: they replace parts of steps 1-4.
 
 ## Tools and access
 - **Krita (x64)** and **Live2D Cubism Editor 5.3** are native apps. `request_access` names: `"Krita (x64)"`,
@@ -119,21 +120,9 @@ before downloading, it is not in git).
 - To restart after a re-export: kill the Electron processes whose path is under `volt-pet`, then `npx electron .`.
   Check `[page]` log lines for errors.
 
-## Known problems / not done (Volt)
-- Single front view: the head outline cannot turn. Only features shift. A real fix is 3/4 head art, or driving
-  hair by the same amount as the head (re-key hair so it follows Angle X by a matching small amount).
-  The pet's Body Z lean from the cursor moves long hair too much; it is currently 2.5.
-- Thin light line across the skirt where jacket (upper body) meets skirt (lower body): extend the skirt layer
-  upward under the jacket in the split script and re-import.
-- Pupils do not slide (iris not under the eyeball deformers, Eyeball X/Y unkeyed).
-- No pigtail physics, arm swing, Body X/Y, Angle Z, Mouth Form, Hair Front/Back motion.
-- Fills for hidden parts are flat/blurred guesses; repaint in Krita for quality.
-- Cubism's auto-generated hierarchy leaves a pigtail (`hair_tail_R`) under `Arm L Rotation`.
-- Integrated into the hub as the `live2d` style (phase 40): copy `<name>.moc3` and `texture_00.png` to `resources/live2d/<name>/`.
-
 ## Checklist for a new character
 1. Sheet with flat magenta background, calm front pose, hair/ribbons/limbs clearly visible.
-2. Copy `split_volt.py` -> new script; re-measure all coordinates; iterate on `_diag.png` until layers are right.
+2. Copy `split_volt_v2.py` -> new script; re-measure all coordinates; iterate on `_diag.png` until layers are right.
 3. `.ora` -> Krita -> `.psd` -> Cubism (new model), mesh (interval 40), deformers, face motion at level 25.
 4. Reparent face parts under Face Rotation and arms/hands under Breath; key blink, breath, Body Z, mouth, hair.
 5. Texture atlas 2048, export moc3 as SDK 4.0 into `<name>-pet/model/`, copy `volt-pet/` app, change the model path.
@@ -154,7 +143,11 @@ before downloading, it is not in git).
 - Blink: drawn `lid_L/R` layers (skin patch + lash curve) under the Eye warps, opacity 100 at Open 0 and 0 at Open 1; lash,
   iris and eyewhite fade to 0. New layers after a re-import land in a `<psd> (Correspo...)` part: mesh them, set the Deformer,
   then in the texture atlas double-click them and run Automatic layout. The pet snaps the blink (no half-closed state).
-- Gemini (2026-11-25): refused the full-body edit and errored twice on the head, so no AI art was used.
+- Limits of the front-view rigs: the head outline cannot turn; hidden areas are smeared fills (repaint in Krita for
+  quality). Gemini refused or failed to make extra art for them.
+- A light line where the jacket meets the skirt: extend the skirt layer up under the jacket in the split script and
+  re-import.
+- The hub uses these models: copy `<name>.moc3` and `texture_00.png` to `resources/live2d/<name>/`.
 
 ## Second pass (2026-11-25): physics, expressions, art
 - Working Shard rig is now `art-src/shard-layers/shard_front0.cmo3` (`shard_front.cmo3` is the older one, before v4 art and expressions).
@@ -165,9 +158,6 @@ before downloading, it is not in git).
 - Volt was redone with the Shard method: `split_volt_v2.py`, rig `volt2.cmo3` (the old `split_volt.py` and `volt_front_v5.cmo3` are superseded).
   Mesh interval 35, margin 8 (small face). Warps: Hair, Tail (Hair Side), Lock (Hair Front). Angle X/Y capped at 17/14 in `renderer.js`
   (lash specks show beyond that); Angle Z stays small because the tails uncover jagged hair behind the sleeves at 8 degrees.
-- Gemini image service answered "overloaded" three times for the clean sheet. Prompt to retry: "Generate an image: Character sheet of the
-  same original character as in the attached reference image (...) front view and 3/4 view side by side, arms held a little away from
-  the body, mouth closed, no glow, no halo, no scanlines, no glitch squares, flat solid magenta (#FF00FF) background, no text".
 - Art checklist: 2000+ px tall figure, flat background, no glow or glitch effects on the outline, arms clear of the coat, then separate
   images with the same framing for: bald head/full face, each hair piece, body without arms, closed eyes, open mouth, 3/4 head.
 - FREE limits used: 28/100 meshes, 25/50 deformers, 27/30 parameters, 1 texture. PRO not needed yet.
