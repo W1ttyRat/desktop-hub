@@ -442,3 +442,9 @@ Own snap grid instead of a library (react-grid-layout): 12 columns, 40 px rows, 
 - 2026-11-26 — The walk rig has no separate hair or iris layers, so ParamHair* and ParamEyeBall* are not keyed on it. — The head is one layer; gaze and hair springs still work on the standing model.
 - 2026-11-26 — Walking swings the legs at 0.65, running at 1.0 (`WALK_SWING`). — One swing slid the feet: running covers 2.5x the ground with 1.7x the strides. Matches roam size medium.
 - Walking defaulted to a front-view step before that choice. Lying defaults to tilting an existing model, because there is no lying art; confirmed with the user in phase 44.
+
+## Phase 43: Shard Live2D perch (2026-11-26)
+- A second, seated model (`shard-sit`) from the `ai-perch.jpg` art, with the same minimal rig method as the walk model.
+- The media host only reports that something is playing, so `perch_music` moves at a fixed tempo (`BEAT_HZ` 1.7).
+- Seated size is 0.79 of the canvas, the most that fits below `PERCH_SEAT_FRAC`. The seat line is unchanged, so Volt,
+  the strips and the pet window geometry are not affected; the cost is a head about a fifth smaller than standing.
