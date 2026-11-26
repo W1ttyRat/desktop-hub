@@ -167,3 +167,5 @@ The full per-phase history is in git (`git log -p docs/DECISIONS.md`).
   or a player that does not report its stop counts); the app's own flag is now cleared when the poll stops.
 - Phase 59: the hologram backdrop is removed. `pet size` worked; it only shows while the app is minimized, so the
   size sliders are now labelled by place.
+- Phase 60: a test animation overrides inputs only (`@shared/testAnim`). The preview draws its own controller, so Live2D
+  motion state is kept per controller. A pet test pauses the pet's own behaviour and ends when the pet is shown or hidden.

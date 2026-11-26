@@ -68,3 +68,5 @@ Live2D items are in the phase files (40, 42-48).
 - Phase 59: with real music, then stopped, the minimized pet strolls with the walk animation and goes back to idle. If it
   keeps dancing, some app still reports a "Playing" media session. Also by eye: tilted hair in the app panels and the
   roaming layer, and grabbing the pet by hair that swings past its body.
+- Phase 60: by eye, the test buttons with Shard and Volt and with a strip style; minimize the app while a desktop pet test
+  runs (the pet must carry on normally) and check the clips shorter than a second (land, appear, disappear, wake up).
