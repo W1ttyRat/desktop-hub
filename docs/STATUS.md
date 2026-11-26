@@ -19,7 +19,8 @@ Base: the `live2d` style from [phase 40](phases/phase-40-live2d-style.md) (Shard
 ## Nyx Live2D (phases 49-53, in order)
 - [x] [49 Nyx art](phases/phase-49-nyx-live2d-art.md)
 - [ ] [50 Nyx standing model](phases/phase-50-nyx-live2d-model.md): built, checked in dev and packaged build made (2026-11-26); faint crown rim on head turns, by-hand items open
-- [ ] [51 Nyx walk](phases/phase-51-nyx-live2d-walk.md)
+- [ ] [51 Nyx walk](phases/phase-51-nyx-live2d-walk.md): built, roaming walk seen in dev and packaged build made (2026-11-26); pet
+  stroll, the packaged run and the by-eye check of the motion (swap, foot slide) open
 - [ ] [52 Nyx perch](phases/phase-52-nyx-live2d-perch.md)
 - [ ] [53 Nyx lie down and sleep](phases/phase-53-nyx-live2d-lie-sleep.md)
 

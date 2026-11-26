@@ -126,5 +126,9 @@ The full per-phase history is in git (`git log -p docs/DECISIONS.md`).
   (1792x2400, figure about 2260 px). No 3/4 view: the rig does not use one. In the seated art the twin tails pass
   behind the ledge, so the phase 52 split must fill that strip.
 - Nyx's halo is drawn by `split_nyx.py` (a flat ring), not cut from the old sheet.
+- Nyx walks with a 3/4 model made from the older `nyx-sheet.jpg` (no new art needed). `split_nyx_walk.py` drops its
+  halo and loose pixel squares, redraws the hair tips, blurs the pixel grid and draws the flat halo.
+- Her ponytail is swung 10 degrees inward there: wider, the canvas fit drew the walking figure about 23% smaller than
+  the standing one. Her swing is 0.64 walking and 0.98 running (legs 2% longer than Shard's).
 - A Live2D character without a seated model perches with the Illustrated strip; without a walking model, it walks
   with the standing one (phase 50).

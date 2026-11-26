@@ -21,9 +21,11 @@ Reference implementation: `art-src/volt-layers/split_volt_v2.py`, `volt-pet/`. F
 `art-src/` is in `.gitignore`. Only the `split_*.py` scripts are tracked, so they cannot run from a fresh clone. They use
 paths relative to the repo root, so run them from there. Not in git:
 - Script inputs in `art-src/ai/`: `shard-sheet-v2.jpg` (`split_shard.py`, `split_shard_walk.py`), `ai-perch.jpg`
-  (`split_shard_sit.py`), `volt-sheet-d.jpg` (`split_volt.py`, `split_volt_v2.py`, `split_volt_walk.py`), `volt-ai-perch.jpg` (`split_volt_sit.py`).
+  (`split_shard_sit.py`), `volt-sheet-d.jpg` (`split_volt.py`, `split_volt_v2.py`, `split_volt_walk.py`), `volt-ai-perch.jpg` (`split_volt_sit.py`),
+  `nyx-sheet-live2d.jpg` (`split_nyx.py`), `nyx-sheet.jpg` (`split_nyx_walk.py`).
 - Cubism projects with the hand-made rigging, which the scripts cannot recreate. Current: `shard-layers/shard_front0.cmo3`,
-  `shard_walk.cmo3`, `shard_sit.cmo3` (same folder) `volt-layers/volt2.cmo3`, `volt_walk.cmo3` and `volt_sit.cmo3`. Older iterations sit next to them.
+  `shard_walk.cmo3`, `shard_sit.cmo3` (same folder) `volt-layers/volt2.cmo3`, `volt_walk.cmo3`, `volt_sit.cmo3`,
+  `nyx-layers/nyx_front.cmo3` and `nyx_walk.cmo3`. Older iterations sit next to them.
 - The `.psd` files those projects were imported from (same two folders).
 
 ## Tools and access
@@ -228,3 +230,15 @@ before downloading, it is not in git).
 - Lids, mouth, brows (arrow keys) and hair are keyed on the meshes. Mouth Form +1: flip the mouth with the box handle.
 - Select an iris and press ctrl+d to get its Eyeball warp.
 - No walk, seated model or `nyx-pet/` app. Export copies go to `resources/live2d/nyx/`; no texture clean-up.
+
+
+## Walking model (Nyx, phase 51, 2026-11-26)
+- `split_nyx_walk.py` -> `nyx_walk.ora` -> `nyx_walk.psd` -> `nyx_walk.cmo3`, the Shard and Volt walk steps. Hips in
+  PSD pixels: far 669,892 and near 562,892. Neck pivot 602,488. Head Tilt +-6 degrees at Angle Z +-30, with the tails,
+  lids and halo under it. Mesh 40 outside / 60 inside, margins 10.
+- Compare the walking and standing figure's width left and right of the feet (as a share of its height) before rigging.
+  If the walking one is wider than the canvas allows, `placeFigure` shrinks it and she jumps in size on the first step.
+- Re-import after moving art: "Replace [old .psd]", re-mesh the moved layer (change an interval and back to force it),
+  then run Automatic layout in the texture atlas.
+- Export copies to `resources/live2d/nyx-walk/nyx-walk.moc3` (hyphen). No texture clean-up script.
+- Cubism opens the export folder in Explorer after each export; close it before sending keys.

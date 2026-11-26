@@ -61,10 +61,10 @@ describe('rules', () => {
     expect(usesStrip('shard', 'walk', true, false)).toBe(false)
     expect(usesStrip('volt', 'perch_music', false, false)).toBe(false)
   })
-  it('keeps the perch strip for Nyx, who has no seated model, but walks and sleeps with the standing one', () => {
+  it('keeps the perch strip for Nyx, who has no seated model, but never one for walking', () => {
     for (const clip of ['perch', 'perch_music'] as const) expect(usesStrip('nyx', clip, true, true)).toBe(true)
     expect(usesStrip('nyx', 'walk', true, true)).toBe(false)
-    expect(extraModels('nyx')).toEqual([])
+    expect(extraModels('nyx')).toEqual(['nyx-walk'])
   })
   it.each(['shard', 'volt', 'nyx'] as const)('draws %s sleeping and lying with the standing model, never a strip', (char) => {
     for (const clip of ['sleep', 'laydown', 'laydown_sleep'] as const) {
@@ -259,13 +259,18 @@ describe('walking', () => {
     expect(modelFor('shard', 'idle')).toBe('shard')
     expect(modelFor('volt', 'walk')).toBe('volt-walk')
     expect(modelFor('volt', 'idle')).toBe('volt')
+    expect(modelFor('nyx', 'walk')).toBe('nyx-walk')
+    expect(modelFor('nyx', 'idle')).toBe('nyx')
   })
-  it("swings Volt's longer legs less than Shard's", () => {
-    const peak = (char: 'shard' | 'volt', rate: number): number => {
+  it('swings longer legs less, so every character covers the same ground per stride', () => {
+    const peak = (char: 'shard' | 'volt' | 'nyx', rate: number): number => {
       const m = new Live2dMotion(char, () => 1)
       return Math.max(...Array.from({ length: 120 }, () => m.step(frame({}, rate), 1 / 60).ParamWalk))
     }
-    for (const rate of [1, 1.7]) expect(peak('volt', rate) / peak('shard', rate)).toBeCloseTo(0.85, 1)
+    for (const rate of [1, 1.7]) {
+      expect(peak('volt', rate) / peak('shard', rate)).toBeCloseTo(0.85, 1)
+      expect(peak('nyx', rate) / peak('shard', rate)).toBeCloseTo(0.98, 1)
+    }
   })
   it('stands still when not walking', () => {
     const out = run(new Live2dMotion('shard'), frame(), 1)

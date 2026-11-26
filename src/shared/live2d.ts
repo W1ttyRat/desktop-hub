@@ -8,10 +8,11 @@ export type Live2dCharacter = (typeof LIVE2D_CHARACTERS)[number]
 export const isLive2dCharacter = (c: string): c is Live2dCharacter => (LIVE2D_CHARACTERS as readonly string[]).includes(c)
 
 /** A model on disk: the standing one is named after the character; poses it cannot make have their own (phase 42). */
-export type Live2dModelId = Live2dCharacter | 'shard-walk' | 'shard-sit' | 'volt-walk' | 'volt-sit'
+export type Live2dModelId = Live2dCharacter | 'shard-walk' | 'shard-sit' | 'volt-walk' | 'volt-sit' | 'nyx-walk'
 const CLIP_MODELS: Partial<Record<Live2dCharacter, Partial<Record<ClipName, Live2dModelId>>>> = {
   shard: { walk: 'shard-walk', perch: 'shard-sit', perch_music: 'shard-sit' },
-  volt: { walk: 'volt-walk', perch: 'volt-sit', perch_music: 'volt-sit' }
+  volt: { walk: 'volt-walk', perch: 'volt-sit', perch_music: 'volt-sit' },
+  nyx: { walk: 'nyx-walk' }
 }
 /** The model that draws this clip. A clip without a model of its own uses the standing one, also asleep and lying. */
 export const modelFor = (char: Live2dCharacter, clip: ClipName): Live2dModelId => CLIP_MODELS[char]?.[clip] ?? char
@@ -23,13 +24,12 @@ const STRIDE_HZ = 1.4
 /**
  * `ParamWalk` size while walking and running. Running covers 2.5x the ground with only 1.7x the strides, so one swing
  * size would slide the feet; these match the roamer's speeds at the medium size. Volt's legs are about 18% longer for
- * the same figure height, so she swings less.
+ * the same figure height, so she swings less. Nyx's are 2% longer than Shard's.
  */
 const SWING: Record<Live2dCharacter, { walk: number; run: number }> = {
   shard: { walk: 0.65, run: 1 },
   volt: { walk: 0.55, run: 0.85 },
-  // No walking model yet (phase 51): her standing model ignores the swing.
-  nyx: { walk: 0.55, run: 0.85 }
+  nyx: { walk: 0.64, run: 0.98 }
 }
 /** Body bob as a fraction of the figure height. */
 const STRIDE_BOB = 0.012
