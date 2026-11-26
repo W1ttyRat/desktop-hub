@@ -37,6 +37,12 @@ function themeFromTokens(): NonNullable<ConstructorParameters<typeof Terminal>[0
   }
 }
 
+/** Code font and size from the appearance settings. */
+const fontFromTokens = (): { fontFamily: string; fontSize: number } => ({
+  fontFamily: cssVar('--code-font', "Consolas, 'Cascadia Mono', monospace"),
+  fontSize: parseInt(cssVar('--code-size', '13'), 10) || 13
+})
+
 /** xterm.js view of one main-owned pty. Renderer only draws and forwards input; main owns the process. */
 export function TerminalPane({ termId, onReady, interactive }: Props): React.JSX.Element {
   const host = useRef<HTMLDivElement>(null)
@@ -47,8 +53,7 @@ export function TerminalPane({ termId, onReady, interactive }: Props): React.JSX
     const el = host.current
     if (!el) return
     const term = new Terminal({
-      fontFamily: "Consolas, 'Cascadia Mono', monospace",
-      fontSize: 13,
+      ...fontFromTokens(),
       cursorBlink: interactive,
       allowTransparency: true,
       convertEol: !interactive,
@@ -73,18 +78,24 @@ export function TerminalPane({ termId, onReady, interactive }: Props): React.JSX
       if (interactive || d === '\x03') window.hub.terminal.write(termId, d)
     })
     const resize = term.onResize(({ cols, rows }) => window.hub.terminal.resize(termId, cols, rows))
-    const observer = new ResizeObserver(() => {
+    const refit = (): void => {
       try {
         fit.fit()
       } catch {
         /* element hidden */
       }
-    })
+    }
+    const observer = new ResizeObserver(refit)
     observer.observe(el)
     const themeObserver = new MutationObserver(() => {
       term.options.theme = themeFromTokens()
+      const font = fontFromTokens()
+      if (term.options.fontFamily === font.fontFamily && term.options.fontSize === font.fontSize) return
+      Object.assign(term.options, font)
+      refit()
     })
-    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    // `style` carries the appearance variables (accent, code font and size).
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'style'] })
 
     void readyRef.current(term.cols, term.rows).then((replay) => {
       if (!live) return

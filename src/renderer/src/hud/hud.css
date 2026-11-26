@@ -636,6 +636,7 @@ input.search:focus {
   color: var(--danger);
 }
 .chat-log {
+  font-size: var(--chat-size, 14px);
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -665,7 +666,7 @@ input.search:focus {
   align-self: center;
   margin: 0;
   color: var(--text-dim);
-  font-size: 12.5px;
+  font-size: calc(var(--chat-size, 14px) - 1.5px);
 }
 .thinking {
   margin: 0;
@@ -673,7 +674,7 @@ input.search:focus {
 .tool {
   align-self: flex-start;
   max-width: 95%;
-  font-size: 12.5px;
+  font-size: calc(var(--chat-size, 14px) - 1.5px);
   border-left: 2px solid var(--secondary);
   padding-left: 10px;
 }
@@ -685,7 +686,7 @@ input.search:focus {
 }
 .tool-name {
   color: var(--secondary);
-  font-family: Consolas, monospace;
+  font-family: var(--code-font, Consolas, monospace);
 }
 .tool-body {
   margin: 6px 0 0;
@@ -693,7 +694,7 @@ input.search:focus {
   max-height: 240px;
   overflow: auto;
   background: rgba(0, 0, 0, 0.35);
-  font: 12px/1.45 Consolas, monospace;
+  font: calc(var(--code-size, 13px) - 1px) / 1.45 var(--code-font, Consolas, monospace);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -772,7 +773,7 @@ input.search:focus {
   border-radius: 3px;
 }
 .md code {
-  font: 12.5px Consolas, monospace;
+  font: calc(var(--code-size, 13px) - 0.5px) var(--code-font, Consolas, monospace);
   background: rgba(0, 0, 0, 0.3);
   padding: 1px 4px;
   border-radius: 2px;
@@ -1167,7 +1168,7 @@ button.chip.toggle[aria-pressed='true'] {
 .git-file .link { background: none; border: 0; color: var(--primary); cursor: pointer; font: inherit; padding: 0; text-align: left; }
 .git-confirm { display: flex; align-items: center; gap: 8px; padding: 8px; margin-bottom: 8px; border: 1px solid var(--warn); border-radius: 6px; flex-wrap: wrap; }
 .git-notice { margin: 0 0 8px; padding: 6px 8px; max-height: 140px; overflow: auto; white-space: pre-wrap; border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; font-size: 12px; }
-.git-diff { max-height: 260px; overflow: auto; margin: 4px 0 10px; padding: 8px; font-size: 12px; background: rgba(0,0,0,0.35); border-radius: 6px; white-space: pre; }
+.git-diff { max-height: 260px; overflow: auto; margin: 4px 0 10px; padding: 8px; font-size: calc(var(--code-size, 13px) - 1px); font-family: var(--code-font, monospace); background: rgba(0,0,0,0.35); border-radius: 6px; white-space: pre; }
 .git-message { width: 100%; box-sizing: border-box; margin: 8px 0; background: rgba(0,0,0,0.35); border: 1px solid color-mix(in srgb, var(--primary) 45%, transparent); color: var(--text); border-radius: 4px; padding: 6px 8px; font: inherit; resize: vertical; }
 .btn.danger { border-color: var(--danger); color: var(--danger); }
 
@@ -1723,3 +1724,48 @@ pre {
 .plan-limits h3 { margin: 0; font-size: 14px; }
 .limits-grid { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; align-items: center; }
 .limits-grid .limits-row { grid-column: 1 / -1; display: flex; gap: 12px; font-family: var(--font-mono); font-size: 12.5px; }
+
+/* Phase 55: chat input follows the chat text size. */
+.chat .composer { font-size: var(--chat-size, 14px); }
+
+/* Appearance page */
+.appearance-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 10px 0; }
+.appearance-row > span:first-child { flex: 0 0 190px; }
+.appearance-row input[type='range'] { flex: 1; min-width: 160px; max-width: 420px; accent-color: var(--secondary); }
+.appearance-row .theme-switcher { margin: 0; }
+.appearance .row { flex-wrap: wrap; }
+
+/* Small or zoomed-in windows: the 12-button rail goes to two columns so its end stays reachable. */
+@media (max-height: 720px) {
+  .home-nav { display: grid; grid-template-columns: repeat(2, auto); gap: 2px !important; padding: 4px !important; }
+  .home-nav-btn { width: 36px; height: 36px; }
+}
+.mascot-controls .row { flex-wrap: wrap; }
+/* Same case for chats: the input is capped and the whole column scrolls rather than pushing Send off screen. */
+@media (max-height: 720px) {
+  .chat { overflow-y: auto; }
+  .chat > * { flex-shrink: 0; }
+  .chat > .chat-log { flex-shrink: 1; min-height: 80px; }
+  .chat .composer { max-height: 22vh; }
+}
+
+/* Density: spacing only, text sizes have their own settings. */
+:root[data-density='compact'] body { line-height: 1.35; }
+:root[data-density='compact'] .hud-body { padding: 12px; }
+:root[data-density='compact'] .hud-body.chat-body { padding: 8px 12px; }
+:root[data-density='compact'] .panel { padding: 10px 12px; }
+:root[data-density='compact'] .home, :root[data-density='compact'] .home-page { gap: 12px; }
+:root[data-density='compact'] .home-nav { gap: 2px; padding: 5px; }
+:root[data-density='compact'] .btn { padding: 4px 10px; }
+:root[data-density='compact'] .btn.small { padding: 2px 8px; }
+:root[data-density='compact'] .chat-log { gap: 6px; }
+:root[data-density='compact'] .msg { padding: 5px 9px; }
+:root[data-density='roomy'] body { line-height: 1.65; }
+:root[data-density='roomy'] .hud-body { padding: 32px; }
+:root[data-density='roomy'] .hud-body.chat-body { padding: 20px 32px; }
+:root[data-density='roomy'] .panel { padding: 24px 28px; }
+:root[data-density='roomy'] .home, :root[data-density='roomy'] .home-page { gap: 26px; }
+:root[data-density='roomy'] .btn { padding: 10px 18px; }
+:root[data-density='roomy'] .btn.small { padding: 6px 12px; }
+:root[data-density='roomy'] .chat-log { gap: 16px; }
+:root[data-density='roomy'] .msg { padding: 12px 16px; }

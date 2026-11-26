@@ -1,3 +1,4 @@
+import type { Appearance } from './appearance'
 import type { ProjectActivity, ProjectListSettings } from './projectList'
 import type { NoteDoc } from './notes'
 import type { SessionOrg } from './sessionOrg'
@@ -157,6 +158,14 @@ export interface HubApi {
   theme: {
     get(): Promise<ThemeId>
     set(theme: ThemeId): Promise<void>
+  }
+  appearance: {
+    get(): Promise<Appearance>
+    /** Main clamps the value, zooms the HUD and returns what was stored. */
+    set(next: Appearance): Promise<Appearance>
+    reset(): Promise<Appearance>
+    /** Also fires for the zoom shortcuts, which main handles. */
+    onChanged(cb: (a: Appearance) => void): () => void
   }
   auth: {
     getState(): Promise<AuthState>
@@ -426,6 +435,10 @@ export const IPC = {
   winClose: 'win:close',
   themeGet: 'theme:get',
   themeSet: 'theme:set',
+  appearanceGet: 'appearance:get',
+  appearanceSet: 'appearance:set',
+  appearanceReset: 'appearance:reset',
+  appearanceChanged: 'appearance:changed',
   authGetState: 'auth:get-state',
   authChoose: 'auth:choose',
   authReset: 'auth:reset',

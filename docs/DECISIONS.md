@@ -138,3 +138,10 @@ The full per-phase history is in git (`git log -p docs/DECISIONS.md`).
 - Project list order (phase 54) is applied in main, so the grid, picker, palette and quick window share it. Git activity
   is cached in `projects.json`: the list never waits for git and starts in a settled order after a restart. Activity that
   was never read counts as active. While the pointer is on the grid only background updates are held back.
+- UI scale (phase 55) is the HUD's zoom factor, so `hud.css` keeps its px sizes. The embedded browser view bounds are
+  multiplied by it in main. The zoom keys are caught with `before-input-event`, which also keeps the default menu zoom
+  out. Packaged (`file://`) pages zoom per file, so the pet is not zoomed; in `npm run dev` all windows share one origin
+  and may zoom together (not checked).
+- The accent override replaces `--secondary` (`--accent`), shifted lighter until it has 4.5:1 contrast on `--panel2`.
+- HUD bounds are tracked by hand: `getNormalBounds()` was wrong on a second monitor with another scaling, and at 125%
+  the window came out a few px larger on every launch (changes of 3 px or less are ignored).

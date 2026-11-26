@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import type { AuthState, PingResult, Project } from '@shared/ipc'
+import type { AuthState, PingResult, Project, ThemeId } from '@shared/ipc'
+import { AppearancePanel } from './AppearancePanel'
 import { ProjectGrid } from './ProjectGrid'
 import { HomeBand } from './HomeBand'
 import { HomeAside } from './HomeAside'
@@ -33,6 +34,8 @@ const DASH_PANELS: PanelDef[] = [
 
 interface Props {
   auth: AuthState
+  theme: ThemeId | null
+  onTheme: (t: ThemeId) => void
   onResetAuth: () => void
   onOpenPage: (project: Project) => void
   onOpenSession: (project: { name: string; path: string }, resumeSessionId?: string, draft?: string) => Promise<void>
@@ -43,7 +46,7 @@ interface Props {
 }
 
 /** Home: an icon rail on the left and one focused subpage on the right (projects first, since that is where prompting starts). */
-export function HudHome({ auth, onResetAuth, onOpenSession, onOpenPage, onOpenTask, request }: Props): React.JSX.Element {
+export function HudHome({ auth, theme, onTheme, onResetAuth, onOpenSession, onOpenPage, onOpenTask, request }: Props): React.JSX.Element {
   const [section, setSection] = useState<HomeSection>(loadHomeSection)
   const [ping, setPing] = useState<PingResult | null>(null)
   const [busy, setBusy] = useState(false)
@@ -174,6 +177,7 @@ export function HudHome({ auth, onResetAuth, onOpenSession, onOpenPage, onOpenTa
           </section>
         )}
         {section === 'mascot' && <MascotDebugPanel />}
+        {section === 'appearance' && <AppearancePanel theme={theme} onTheme={onTheme} />}
         {section === 'settings' && (
           <section className="panel">
             <h1 className="panel-title">Link status</h1>

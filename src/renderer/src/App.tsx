@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AuthState, Project, ThemeId } from '@shared/ipc'
 import { applyTheme } from './theme/themes'
+import { watchAppearance } from './theme/appearance'
 import { TitleBar } from './hud/TitleBar'
 import { AuthSetup } from './hud/AuthSetup'
 import { HudHome } from './hud/HudHome'
@@ -55,6 +56,8 @@ export function App(): React.JSX.Element {
     })
     void window.hub.auth.getState().then(setAuth)
   }, [])
+
+  useEffect(watchAppearance, [])
 
   const changeTheme = (t: ThemeId): void => {
     applyTheme(t)
@@ -213,7 +216,7 @@ export function App(): React.JSX.Element {
       <div className="hud-grid" aria-hidden />
       {booting && <BootSequence onDone={() => { bootPlayed = true; setBooting(false) }} />}
       {glitch > 0 && motion === 'full' && <div key={glitch} className="alert-glitch" aria-hidden data-testid="alert-glitch" />}
-      <TitleBar theme={theme} onTheme={changeTheme} tasksOpen={tasksOpen} onToggleTasks={signedIn ? () => setTasksOpen((o) => !o) : undefined} />
+      <TitleBar tasksOpen={tasksOpen} onToggleTasks={signedIn ? () => setTasksOpen((o) => !o) : undefined} />
       {signedIn && <Tabs s={sessions} b={browser} onHome={() => setPage(null)} onNew={newSession} />}
       <main className={`hud-body${sessions.active || browserShown ? ' chat-body' : ''}`}>
         {auth === null ? null : auth.mode === null ? (
@@ -249,6 +252,8 @@ export function App(): React.JSX.Element {
             {sessions.active === null && !browserShown && !page && (
               <HudHome
                 auth={auth}
+                theme={theme}
+                onTheme={changeTheme}
                 onResetAuth={() => void window.hub.auth.reset().then(setAuth)}
                 onOpenSession={sessions.open}
                 onOpenPage={setPage}

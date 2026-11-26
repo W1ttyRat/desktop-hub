@@ -4,6 +4,7 @@ import type { Project } from '@shared/ipc'
 import './theme/themes.css'
 import './hud/hud.css'
 import { applyTheme } from './theme/themes'
+import { watchAppearance } from './theme/appearance'
 
 const LAST_KEY = 'quick.lastProject'
 
@@ -40,6 +41,8 @@ function Quick(): React.JSX.Element {
     setBusy(false)
     area.current?.focus()
   }, [])
+
+  useEffect(watchAppearance, [])
 
   useEffect(() => {
     reset()

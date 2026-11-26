@@ -115,7 +115,10 @@ export function registerBrowserIpc(getHud: () => BrowserWindow | null): void {
       hud.contentView.addChildView(en.view)
       en.attached = true
     }
-    en.view.setBounds({ x: Math.round(r.x!), y: Math.round(r.y!), width: Math.round(r.width!), height: Math.round(r.height!) })
+    // The renderer reports CSS px; the view is placed in window px, which differ by the UI scale (zoom factor).
+    const z = hud.webContents.getZoomFactor()
+    const px = (n: number): number => Math.round(n * z)
+    en.view.setBounds({ x: px(r.x!), y: px(r.y!), width: px(r.width!), height: px(r.height!) })
   })
 
   ipcMain.handle(IPC.browserNav, (e, id: unknown, action: unknown) => {

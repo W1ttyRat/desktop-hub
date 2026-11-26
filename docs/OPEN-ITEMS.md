@@ -31,6 +31,14 @@ Live2D items are in the phase files (40, 42-48).
 - Project list (phase 54): drag a card with the real mouse in manual sort; keep the pointer on the list while git
   activity arrives (cards must not move; only the unit test covers it).
 
+## Appearance and window memory (phase 55)
+- Real keyboard: Ctrl+plus / minus / 0 and Ctrl+Shift+0, also with a terminal focused (only sent as synthetic events).
+- Drag the scale and text sliders with the mouse; pick an accent in the Windows colour dialog.
+- Look through all themes at 75% and 175%, including chat with a real transcript, drawers and popovers (the automated
+  sweep covered Home pages, one empty chat and one terminal). At 175% short windows scroll the chat as a whole.
+- Packaged run: size, position and maximized state after a restart; unplug the second monitor; quick prompt and pet
+  windows are not zoomed. Dev mode may zoom them with the HUD.
+
 ## Mascot and pet
 - Every character x style in the Mascot panel: idle / walk / perch / sleep / dance without a jump.
 - Gaze in Shard Illustrated: only the pupils move.

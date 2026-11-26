@@ -61,6 +61,9 @@ query({ prompt: asyncIterable, options: {
   models in `resources/live2d/<model>/`. How it works: `phases/phase-40-live2d-style.md`.
 
 ## Theme tokens
+Look settings (`shared/appearance.ts`, `main/appearanceIpc.ts`, `renderer/theme/appearance.ts`): stored in main, UI
+scale as zoom factor, the rest as CSS variables on `<html>` (`--chat-size`, `--code-size`, `--code-font`, fonts,
+accent) and `data-density`.
 CSS custom properties on `:root[data-theme=…]` (`theme/themes.css`). Themes: `steel-amber`, `oxide-bone`,
 `phosphor-lime` (`src/shared/theme.ts`).
 

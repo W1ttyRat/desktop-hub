@@ -20,9 +20,32 @@ export function defaultPetPosition(primary: Rect, size: number): { x: number; y:
 }
 
 /**
- * Keeps a saved position visible: unchanged if enough of the window is on any display, otherwise moved
- * fully inside the nearest work area (e.g. after a monitor was unplugged or the resolution changed).
+ * Keeps a saved position visible: unchanged if enough of the rect is on any display, otherwise moved so that `fit`
+ * (default: the rect itself) is inside the nearest work area (e.g. after a monitor was unplugged or the resolution changed).
  */
+export function clampRectPosition(
+  win: Rect,
+  workAreas: Rect[],
+  primary: Rect,
+  fit: { width: number; height: number } = win
+): { x: number; y: number } {
+  const visible = workAreas.reduce((sum, d) => sum + overlap(win, d), 0)
+  if (visible >= win.width * win.height * MIN_VISIBLE) return { x: win.x, y: win.y }
+  const areas = workAreas.length ? workAreas : [primary]
+  const cx = win.x + fit.width / 2
+  const cy = win.y + fit.height / 2
+  const dist = (d: Rect): number => {
+    const dx = Math.max(d.x - cx, 0, cx - (d.x + d.width))
+    const dy = Math.max(d.y - cy, 0, cy - (d.y + d.height))
+    return dx * dx + dy * dy
+  }
+  const near = areas.reduce((best, d) => (dist(d) < dist(best) ? d : best))
+  return {
+    x: Math.round(Math.min(Math.max(win.x, near.x), near.x + Math.max(0, near.width - fit.width))),
+    y: Math.round(Math.min(Math.max(win.y, near.y), near.y + Math.max(0, near.height - fit.height)))
+  }
+}
+
 export function clampPetPosition(
   pos: { x: number; y: number },
   size: number,
@@ -30,21 +53,7 @@ export function clampPetPosition(
   primary: Rect
 ): { x: number; y: number } {
   if (workAreas.length === 0) return defaultPetPosition(primary, size)
-  const win: Rect = { x: pos.x, y: pos.y, width: size, height: size }
-  const visible = workAreas.reduce((sum, d) => sum + overlap(win, d), 0)
-  if (visible >= size * size * MIN_VISIBLE) return pos
-  const cx = pos.x + size / 2
-  const cy = pos.y + size / 2
-  const dist = (d: Rect): number => {
-    const dx = Math.max(d.x - cx, 0, cx - (d.x + d.width))
-    const dy = Math.max(d.y - cy, 0, cy - (d.y + d.height))
-    return dx * dx + dy * dy
-  }
-  const near = workAreas.reduce((best, d) => (dist(d) < dist(best) ? d : best))
-  return {
-    x: Math.round(Math.min(Math.max(pos.x, near.x), near.x + Math.max(0, near.width - size))),
-    y: Math.round(Math.min(Math.max(pos.y, near.y), near.y + Math.max(0, near.height - size)))
-  }
+  return clampRectPosition({ x: pos.x, y: pos.y, width: size, height: size }, workAreas, primary)
 }
 
 /** Longest single stroll along the desktop edge, in px. */

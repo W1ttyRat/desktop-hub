@@ -1,4 +1,5 @@
 import Store from 'electron-store'
+import { DEFAULT_APPEARANCE, type Appearance } from '@shared/appearance'
 import { DEFAULT_HOTKEY, type HotkeySettings } from '@shared/hotkey'
 import { DEFAULT_PHONE, type PhoneResult, type PhoneSettings } from '@shared/phone'
 import { DEFAULT_PCNOTIFY, type PcNotifySettings } from '@shared/pcnotify'
@@ -10,6 +11,10 @@ import { LEGACY_THEME_IDS, migrateThemeId } from '@shared/theme'
 
 export interface Settings {
   theme: ThemeId | (typeof LEGACY_THEME_IDS)[number]
+  /** Look settings (phase 55); always read through `sanitizeAppearance`. */
+  appearance: Appearance
+  /** Last HUD window bounds; always read through `sanitizeHudState`. */
+  hudWindow: { x: number; y: number; width: number; height: number; maximized: boolean } | null
   authMode: AuthMode | null
   /** API key encrypted with Electron safeStorage, base64. Never sent to the renderer. */
   encryptedApiKey: string | null
@@ -45,6 +50,8 @@ export function settings(): Store<Settings> {
       name: 'settings',
       defaults: {
         theme: 'steel-amber',
+        appearance: DEFAULT_APPEARANCE,
+        hudWindow: null,
         authMode: null,
         encryptedApiKey: null,
         localLoginWarningAcked: false,
@@ -63,6 +70,8 @@ export function settings(): Store<Settings> {
       schema: {
         // Old ids stay valid in the schema so a stored one loads; `migrateStoredTheme` rewrites it.
         theme: { type: 'string', enum: [...THEMES, ...LEGACY_THEME_IDS] },
+        appearance: { type: 'object' },
+        hudWindow: { type: ['object', 'null'] },
         authMode: { type: ['string', 'null'], enum: ['api-key', 'local-login', null] },
         encryptedApiKey: { type: ['string', 'null'] },
         localLoginWarningAcked: { type: 'boolean' },

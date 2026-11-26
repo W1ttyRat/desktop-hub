@@ -13,7 +13,7 @@ import { applyScale } from './scaleSetting'
 import { getCharacter, setCharacter, subscribeCharacter } from './characters'
 import { CHARACTER_LABELS, MASCOT_CHARACTERS, type MascotCharacter } from './pictureLayout'
 import { MOVE_STYLES, type MoveStyle } from '@shared/zap'
-import { companionSettings, moveSettings, saveCalm, saveCompanion, saveMoveStyle } from './roamSettings'
+import { companionSettings, moveSettings, saveCompanion, saveMoveStyle } from './roamSettings'
 import { NAP_MINUTES_RANGE } from '@shared/desktop'
 
 const TOGGLES: [keyof MascotToggles, string][] = [
@@ -165,18 +165,6 @@ export function MascotDebugPanel(): React.JSX.Element {
                   <option key={c}>{c}</option>
                 ))}
               </select>
-            </label>
-            <label className="dim" title="Fewer, slower flashes: never more than about 3 per second">
-              <input
-                type="checkbox"
-                data-testid="move-calm"
-                checked={move.calm}
-                onChange={(e) => {
-                  saveCalm(e.target.checked)
-                  setMove({ ...moveSettings })
-                }}
-              />{' '}
-              calm
             </label>
             <label className="dim" title="She sits on the top edge of your other windows (only window positions are read; titles never are)">
               <input

@@ -24,6 +24,16 @@ const api: HubApi = {
     get: () => ipcRenderer.invoke(IPC.themeGet),
     set: (theme) => ipcRenderer.invoke(IPC.themeSet, theme)
   },
+  appearance: {
+    get: () => ipcRenderer.invoke(IPC.appearanceGet),
+    set: (next) => ipcRenderer.invoke(IPC.appearanceSet, next),
+    reset: () => ipcRenderer.invoke(IPC.appearanceReset),
+    onChanged: (cb) => {
+      const listener = (_e: Electron.IpcRendererEvent, a: Parameters<typeof cb>[0]): void => cb(a)
+      ipcRenderer.on(IPC.appearanceChanged, listener)
+      return () => ipcRenderer.removeListener(IPC.appearanceChanged, listener)
+    }
+  },
   auth: {
     getState: () => ipcRenderer.invoke(IPC.authGetState),
     choose: (choice) => ipcRenderer.invoke(IPC.authChoose, choice),

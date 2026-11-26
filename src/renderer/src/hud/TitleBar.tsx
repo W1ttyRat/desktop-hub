@@ -1,15 +1,11 @@
-import { THEMES, type ThemeId } from '@shared/ipc'
-import { THEME_LABELS } from '../theme/themes'
 import { TasksButton } from './TasksDrawer'
 
 interface Props {
-  theme: ThemeId | null
-  onTheme: (t: ThemeId) => void
   tasksOpen?: boolean
   onToggleTasks?: () => void
 }
 
-export function TitleBar({ theme, onTheme, tasksOpen = false, onToggleTasks }: Props): React.JSX.Element {
+export function TitleBar({ tasksOpen = false, onToggleTasks }: Props): React.JSX.Element {
   return (
     <header className="titlebar">
       <div className="brand">
@@ -24,19 +20,6 @@ export function TitleBar({ theme, onTheme, tasksOpen = false, onToggleTasks }: P
       </div>
       <div className="titlebar-actions">
         {onToggleTasks && <TasksButton open={tasksOpen} onToggle={onToggleTasks} />}
-        <div className="theme-switcher" role="radiogroup" aria-label="Theme">
-          {THEMES.map((t) => (
-            <button
-              key={t}
-              role="radio"
-              aria-checked={theme === t}
-              aria-label={THEME_LABELS[t]}
-              title={THEME_LABELS[t]}
-              className={`swatch swatch-${t}${theme === t ? ' active' : ''}`}
-              onClick={() => onTheme(t)}
-            />
-          ))}
-        </div>
         <button className="win-btn" title="Minimize" aria-label="Minimize" onClick={() => window.hub.window.minimize()}>
           <svg viewBox="0 0 14 14" aria-hidden>
             <path d="M2 7h10" />
