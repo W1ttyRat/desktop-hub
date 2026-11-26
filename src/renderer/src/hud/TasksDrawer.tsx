@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import { isListed, type Task, type TaskState } from '@shared/tasks'
 import { useTasks, useTaskSummary } from './tasksStore'
+import { useShell } from './shellStore'
+import { Splitter } from './Splitter'
 
 const ORDER: Record<TaskState, number> = { waiting: 0, running: 1, failed: 2, done: 3, idle: 4 }
 const LABEL: Record<TaskState, string> = { waiting: 'waiting', running: 'running', failed: 'failed', done: 'done', idle: 'idle' }
@@ -35,6 +37,7 @@ const keyOf = (t: Task): string => `${t.id}|${t.since}`
 /** One row per running/waiting task, plus finished ones until dismissed. */
 export function TasksDrawer({ onClose, onOpenTask }: Props): React.JSX.Element {
   const all = useTasks()
+  const side = useShell().sides.drawer
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set())
   const rows = useMemo(
     () => all.filter((t) => isListed(t) && !dismissed.has(keyOf(t))).sort((a, b) => ORDER[a.state] - ORDER[b.state] || b.since - a.since),
@@ -50,7 +53,9 @@ export function TasksDrawer({ onClose, onOpenTask }: Props): React.JSX.Element {
   }
 
   return (
-    <aside className="tasks-drawer" data-testid="tasks-drawer" aria-label="Background tasks">
+    <aside className={`tasks-drawer ${side}`} data-testid="tasks-drawer" aria-label="Background tasks">
+      <Splitter size="drawer" axis="x" grow={side === 'right' ? -1 : 1} className={side === 'right' ? 'edge-left' : 'edge-right'} label="Width of the tasks drawer" />
+      <div className="tasks-scroll">
       <header className="tasks-head">
         <h2 className="panel-title">Background tasks</h2>
         <button className="icon-btn" aria-label="Close tasks" onClick={onClose}>✕</button>
@@ -85,6 +90,7 @@ export function TasksDrawer({ onClose, onOpenTask }: Props): React.JSX.Element {
           </li>
         ))}
       </ul>
+      </div>
     </aside>
   )
 }

@@ -10,6 +10,7 @@ import {
   type OrgAction,
   type SessionOrg
 } from '@shared/sessionOrg'
+import { Splitter } from './Splitter'
 import { SessionRow } from './SessionRow'
 import { SessionGroupHeader } from './SessionGroupHeader'
 import { allowDrop, dragEnd, dragging } from './dnd'
@@ -174,6 +175,7 @@ export function SessionList({ path, past, onOpen, onOrg }: Props): React.JSX.Ele
           {list(null, arranged.loose)}
         </>
       )}
+      <Splitter size="sessionList" axis="y" limit label="Height of the session lists" />
       <p className="dim small-print">Drag rows, groups and tabs to reorder; or focus one and press Alt+arrows.</p>
     </div>
   )

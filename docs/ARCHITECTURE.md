@@ -61,6 +61,9 @@ query({ prompt: asyncIterable, options: {
   models in `resources/live2d/<model>/`. How it works: `phases/phase-40-live2d-style.md`.
 
 ## Theme tokens
+Shell layout (`shared/shell.ts`, `main/shellIpc.ts`, `renderer/hud/shellStore.ts`): sizes, sides, collapsed areas
+and the Home rail. Every resize bar is `hud/Splitter.tsx`; side columns use `hud/SideArea.tsx`.
+
 Look settings (`shared/appearance.ts`, `main/appearanceIpc.ts`, `renderer/theme/appearance.ts`): stored in main, UI
 scale as zoom factor, the rest as CSS variables on `<html>` (`--chat-size`, `--code-size`, `--code-font`, fonts,
 accent) and `data-density`.

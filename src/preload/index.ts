@@ -59,6 +59,16 @@ const api: HubApi = {
     get: (path) => ipcRenderer.invoke(IPC.notesGet, path),
     set: (path, doc) => ipcRenderer.invoke(IPC.notesSet, path, doc)
   },
+  shell: {
+    get: () => ipcRenderer.invoke(IPC.shellGet),
+    set: (next) => ipcRenderer.invoke(IPC.shellSet, next),
+    reset: () => ipcRenderer.invoke(IPC.shellReset),
+    onReset: (cb) => {
+      const listener = (_e: unknown, s: Parameters<typeof cb>[0]): void => cb(s)
+      ipcRenderer.on(IPC.shellWasReset, listener)
+      return () => ipcRenderer.removeListener(IPC.shellWasReset, listener)
+    }
+  },
   layout: {
     get: (page) => ipcRenderer.invoke(IPC.layoutGet, page),
     set: (page, l) => ipcRenderer.invoke(IPC.layoutSet, page, l),

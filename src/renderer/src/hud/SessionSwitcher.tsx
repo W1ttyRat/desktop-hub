@@ -4,6 +4,7 @@ import { pathKey } from '@shared/tasks'
 import type { SessionIndexEntry } from '@shared/ipc'
 import type { Sessions, TabInfo } from './useSessions'
 import { Frame } from './Frame'
+import { Splitter } from './Splitter'
 import { buildSwitcher, openTitle, relTime } from './switcherList'
 
 export const TOGGLE_SWITCHER_EVENT = 'hub:toggle-switcher'
@@ -151,8 +152,10 @@ export function SessionSwitcher({ s, tab, visible }: Props): React.JSX.Element {
                 ))}
                 {list.open.length === 0 && list.past.length === 0 && <p className="dim">{query ? 'Nothing matches.' : 'No past sessions yet.'}</p>}
               </div>
+              <Splitter size="switcherH" axis="y" limit label="Height of the session list" />
             </div>
           </Frame>
+          <Splitter size="switcherW" axis="x" className="edge-right" label="Width of the sessions popover" />
         </div>
       )}
     </div>

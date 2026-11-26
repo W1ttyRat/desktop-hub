@@ -19,6 +19,8 @@ import { HomeNav, loadHomeSection, saveHomeSection, type HomeSection } from './H
 import { Feat } from './Feat'
 import { linksInBrowser, setLinksInBrowser } from './Markdown'
 import { PanelGrid } from './PanelGrid'
+import { SideArea } from './SideArea'
+import { updateShell, useShell } from './shellStore'
 import type { PanelDef } from '@shared/layout'
 import { MascotDebugPanel } from '../mascot/MascotDebugPanel'
 
@@ -48,6 +50,7 @@ interface Props {
 /** Home: an icon rail on the left and one focused subpage on the right (projects first, since that is where prompting starts). */
 export function HudHome({ auth, theme, onTheme, onResetAuth, onOpenSession, onOpenPage, onOpenTask, request }: Props): React.JSX.Element {
   const [section, setSection] = useState<HomeSection>(loadHomeSection)
+  const shell = useShell()
   const [ping, setPing] = useState<PingResult | null>(null)
   const [busy, setBusy] = useState(false)
   /** Scratch item waiting for a project choice. */
@@ -81,14 +84,20 @@ export function HudHome({ auth, theme, onTheme, onResetAuth, onOpenSession, onOp
 
   return (
     <div className="home">
-      <HomeNav active={section} onSelect={select} />
+      {shell.sides.nav === 'left' && <HomeNav active={section} onSelect={select} />}
       <div className="home-page">
-        {section === 'projects' && <HomeBand auth={auth} />}
+        {section === 'projects' &&
+          (shell.collapsed.band ? (
+            <button className="btn small area-show" data-testid="show-band" onClick={() => updateShell({ collapsed: { ...shell.collapsed, band: false } })}>
+              Show header band
+            </button>
+          ) : (
+            <HomeBand auth={auth} />
+          ))}
         {section === 'projects' && (
-          <div className="home-cols">
+          <SideArea area="aside" label="side panel" className="home-cols" side={<HomeAside onJump={jump} onShowReport={() => select('report')} />}>
             <ProjectGrid onOpenSession={onOpenSession} onOpenPage={onOpenPage} />
-            <HomeAside onJump={jump} onShowReport={() => select('report')} />
-          </div>
+          </SideArea>
         )}
         {section === 'dashboard' && (
           <PanelGrid
@@ -207,6 +216,7 @@ export function HudHome({ auth, theme, onTheme, onResetAuth, onOpenSession, onOp
           </section>
         )}
       </div>
+      {shell.sides.nav === 'right' && <HomeNav active={section} onSelect={select} />}
     </div>
   )
 }

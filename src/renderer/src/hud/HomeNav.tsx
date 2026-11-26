@@ -1,11 +1,14 @@
-export type HomeSection = 'projects' | 'dashboard' | 'scratch' | 'prompt' | 'alerts' | 'report' | 'usage' | 'stats' | 'routines' | 'mascot' | 'appearance' | 'settings'
+import { HOME_SECTIONS, shownSections, type HomeSection } from '@shared/shell'
+import { useShell } from './shellStore'
+
+export type { HomeSection }
 
 const STORAGE_KEY = 'hub.homeSection'
 
 export function loadHomeSection(): HomeSection {
   try {
     const v = localStorage.getItem(STORAGE_KEY)
-    return ITEMS.some((i) => i.id === v) ? (v as HomeSection) : 'projects'
+    return HOME_SECTIONS.includes(v as HomeSection) ? (v as HomeSection) : 'projects'
   } catch {
     return 'projects'
   }
@@ -101,26 +104,28 @@ const P: Record<HomeSection, React.JSX.Element> = {
   )
 }
 
-const ITEMS: { id: HomeSection; label: string }[] = [
-  { id: 'projects', label: 'Projects' },
-  { id: 'dashboard', label: 'Dashboard' },
-  { id: 'scratch', label: 'Scratch' },
-  { id: 'prompt', label: 'Quick prompt' },
-  { id: 'alerts', label: 'Alerts' },
-  { id: 'report', label: 'Attention report' },
-  { id: 'usage', label: 'Usage' },
-  { id: 'stats', label: 'Statistics' },
-  { id: 'routines', label: 'Routines' },
-  { id: 'mascot', label: 'Mascot' },
-  { id: 'appearance', label: 'Appearance' },
-  { id: 'settings', label: 'Settings' }
-]
+export const SECTION_LABELS: Record<HomeSection, string> = {
+  projects: 'Projects',
+  dashboard: 'Dashboard',
+  scratch: 'Scratch',
+  prompt: 'Quick prompt',
+  alerts: 'Alerts',
+  report: 'Attention report',
+  usage: 'Usage',
+  stats: 'Statistics',
+  routines: 'Routines',
+  mascot: 'Mascot',
+  appearance: 'Appearance',
+  settings: 'Settings'
+}
 
-/** Vertical icon rail on the left of Home. Labels show on hover/focus (tooltip) and as the page title. */
+/** Vertical icon rail beside Home (order, visibility and side are set under Appearance). Labels show on hover/focus (tooltip) and as the page title. */
 export function HomeNav({ active, onSelect }: { active: HomeSection; onSelect: (s: HomeSection) => void }): React.JSX.Element {
+  const { nav, sides } = useShell()
+  const items = shownSections(nav).map((id) => ({ id, label: SECTION_LABELS[id] }))
   return (
-    <nav className="home-nav" aria-label="Home sections">
-      {ITEMS.map((i) => (
+    <nav className={`home-nav ${sides.nav}`} aria-label="Home sections">
+      {items.map((i) => (
         <button
           key={i.id}
           className={`home-nav-btn${active === i.id ? ' active' : ''}`}

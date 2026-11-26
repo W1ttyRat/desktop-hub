@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Splitter } from './Splitter'
 import type { Project } from '@shared/ipc'
 import { filterPalette, type PaletteItem } from '@shared/palette'
 
@@ -73,6 +74,7 @@ export function ProjectPicker({ title, onPick, onClose }: Props): React.JSX.Elem
           ))}
           {shown.length === 0 && <li className="dim">No project matches.</li>}
         </ul>
+        <Splitter size="dialog" axis="x" factor={2} className="edge-right" label="Width of the dialog" />
       </div>
     </div>
   )

@@ -27,6 +27,7 @@ import type { AskAction } from '@shared/ask'
 import { pathKey, type Task } from '@shared/tasks'
 import { BootSequence } from './hud/BootSequence'
 import { useMotion } from './hud/useMotion'
+import { watchShell } from './hud/shellStore'
 import { useAlertGlitch } from './hud/useAlertGlitch'
 import { shouldBoot } from './hud/motion'
 
@@ -58,6 +59,7 @@ export function App(): React.JSX.Element {
   }, [])
 
   useEffect(watchAppearance, [])
+  useEffect(watchShell, [])
 
   const changeTheme = (t: ThemeId): void => {
     applyTheme(t)

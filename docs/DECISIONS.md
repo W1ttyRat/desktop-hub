@@ -145,3 +145,7 @@ The full per-phase history is in git (`git log -p docs/DECISIONS.md`).
 - The accent override replaces `--secondary` (`--accent`), shifted lighter until it has 4.5:1 contrast on `--panel2`.
 - HUD bounds are tracked by hand: `getNormalBounds()` was wrong on a second monitor with another scaling, and at 125%
   the window came out a few px larger on every launch (changes of 3 px or less are ignored).
+- Shell layout (phase 56) is one object in `layouts.json` next to the panel pages: sizes are `--sz-*` CSS variables and
+  CSS caps them to the window, so a saved size never needs rewriting for a small screen. "Reset layout" (Ctrl+Shift+9)
+  clears it, every panel page and the prompt box height; appearance has its own reset (Ctrl+Shift+0). Tall boxes keep
+  `max-height`, so their bar sets a limit.

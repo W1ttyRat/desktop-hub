@@ -5,6 +5,7 @@ import { fmtMoney } from '../charts'
 import { greeting, spentToday, statusSentence, tasksThisWeek } from './homeBrief'
 import { useTasks } from './tasksStore'
 import { useStats } from './useStats'
+import { getShell, updateShell } from './shellStore'
 
 /** Re-renders once a minute, on the minute (no per-second timer; nothing animates while idle). */
 function useClock(): Date {
@@ -42,6 +43,15 @@ export function HomeBand({ auth }: { auth: AuthState }): React.JSX.Element {
   const link = auth.mode === 'api-key' ? 'API key' : auth.mode ? 'Local login' : 'Not signed in'
   return (
     <Frame live className="home-band">
+      <button
+        className="icon-btn band-hide"
+        data-testid="hide-band"
+        aria-label="Hide header band"
+        title="Hide header band"
+        onClick={() => updateShell({ collapsed: { ...getShell().collapsed, band: true } })}
+      >
+        ✕
+      </button>
       <div className="home-band-grid">
         <div className="home-band-text">
           <h1 className="home-greeting">{greeting(now.getHours())}</h1>

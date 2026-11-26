@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Splitter } from './Splitter'
 import { Feat } from './Feat'
 import {
   fileLabel, hasUnstaged, isStaged, isUntracked,
@@ -227,6 +228,7 @@ export function GitPanel({ path }: { path: string }): React.JSX.Element {
               <pre className="git-diff" data-testid="git-diff">
                 {diff.text}
               </pre>
+              <Splitter size="gitDiff" axis="y" limit label="Height of the diff" />
             </div>
           )}
           <textarea

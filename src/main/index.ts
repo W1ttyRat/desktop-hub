@@ -12,6 +12,7 @@ import { isStartupLaunch } from '@shared/report'
 import { shutdownPcNotify, startPcNotify } from './pcnotify/pcnotifyIpc'
 import { registerIpc } from './ipc'
 import { registerAppearanceIpc } from './appearanceIpc'
+import { registerShellIpc } from './shellIpc'
 import { createQuick, type QuickHandle } from './quick/quickWindow'
 import { createHotkeyManager, type HotkeyManager } from './quick/hotkey'
 import { settings } from './store/settings'
@@ -55,6 +56,7 @@ async function main(): Promise<void> {
   const icon = nativeImage.createFromPath(iconPath())
   hud = createHudWindow(icon, startupLaunch)
   registerAppearanceIpc(hud)
+  registerShellIpc(hud)
   registerBrowserIpc(() => hud)
   hud.on('close', (e) => {
     if (!quitting) {

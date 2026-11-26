@@ -14,6 +14,7 @@ import {
   type Layout,
   type PanelDef
 } from '@shared/layout'
+import { LAYOUT_RESET_EVENT } from './shellStore'
 
 const ROW_PX = 40
 const GAP = 12
@@ -60,6 +61,13 @@ export function PanelGrid({ page, defs, render }: Props): React.JSX.Element {
     return () => {
       live = false
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page])
+
+  useEffect(() => {
+    const onReset = (): void => setLayout(defaultLayout(defs))
+    window.addEventListener(LAYOUT_RESET_EVENT, onReset)
+    return () => window.removeEventListener(LAYOUT_RESET_EVENT, onReset)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page])
 

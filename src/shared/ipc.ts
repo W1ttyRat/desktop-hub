@@ -3,6 +3,7 @@ import type { ProjectActivity, ProjectListSettings } from './projectList'
 import type { NoteDoc } from './notes'
 import type { SessionOrg } from './sessionOrg'
 import type { Layout } from './layout'
+import type { ShellPrefs } from './shell'
 // IPC contracts shared by main, preload and renderer. Keep every channel typed here.
 import type { MascotInputs } from './mascot'
 import type { MoveStyle } from './zap'
@@ -257,6 +258,15 @@ export interface HubApi {
     set(page: string, layout: Layout): Promise<void>
     reset(page: string): Promise<void>
   }
+  shell: {
+    /** Sizes, sides, collapsed areas and the Home rail (phase 56). */
+    get(): Promise<ShellPrefs>
+    /** Stores a sanitized copy and returns it. */
+    set(next: ShellPrefs): Promise<ShellPrefs>
+    /** "Reset layout": the shell and every page's panels; `onReset` fires. */
+    reset(): Promise<void>
+    onReset(cb: (s: ShellPrefs) => void): () => void
+  }
   clipboard: {
     /** Write plain text to the system clipboard (main process; rejects over MAX_CLIP_CHARS). */
     writeText(text: string): Promise<void>
@@ -476,6 +486,10 @@ export const IPC = {
   layoutGet: 'layout:get',
   layoutSet: 'layout:set',
   layoutReset: 'layout:reset',
+  shellGet: 'shell:get',
+  shellSet: 'shell:set',
+  shellReset: 'shell:reset',
+  shellWasReset: 'shell:was-reset',
   personaFreshLine: 'persona:fresh-line',
   petPushInputs: 'pet:push-inputs',
   petInputs: 'pet:inputs',

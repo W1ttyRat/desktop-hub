@@ -1,4 +1,5 @@
 /** Home > Appearance: every look setting in one place (theme, calm motion, scale, text, fonts, density, accent). */
+import { LayoutSettings } from './LayoutSettings'
 import { useEffect, useState } from 'react'
 import { THEMES, type ThemeId } from '@shared/ipc'
 import {
@@ -161,6 +162,8 @@ export function AppearancePanel({ theme, onTheme }: Props): React.JSX.Element {
         </button>
         <span className="dim small">Theme and calm motion stay as they are.</span>
       </div>
+
+      <LayoutSettings />
     </section>
   )
 }

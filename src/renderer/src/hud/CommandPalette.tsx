@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Splitter } from './Splitter'
 import { THEMES, type Project, type ThemeId } from '@shared/ipc'
 import type { MascotToggles } from '@shared/mascot'
 import { filterPalette, type PaletteItem } from '@shared/palette'
@@ -196,6 +197,7 @@ export function CommandPalette({ onClose, onHome, onPage, onSession, activeProje
           {shown.length === 0 && <li className="dim">Nothing matches.</li>}
         </ul>
         {error && <p className="error">{error}</p>}
+        <Splitter size="dialog" axis="x" factor={2} className="edge-right" label="Width of the dialog" />
       </div>
     </div>
   )

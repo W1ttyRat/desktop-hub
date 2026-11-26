@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Splitter } from "./Splitter";
+import { LAYOUT_RESET_EVENT } from "./shellStore";
 import type { ChatItem, ChatState } from "./chatState";
 import { PERMISSION_MODE_IDS, type PermissionModeId } from "@shared/ipc";
 import { Markdown } from "./Markdown";
@@ -10,6 +12,8 @@ import { LimitMeters, LimitNote } from "./LimitMeters";
 import type { Sessions, TabInfo } from "./useSessions";
 import { toolReadout } from "./toolReadout";
 import {
+  COMPOSER_MAX_ROWS,
+  COMPOSER_MIN_ROWS,
   COMPOSER_STORAGE_KEY,
   clampRows,
   composerRows,
@@ -84,6 +88,7 @@ function ToolCall({
           {item.result.text || "(no output)"}
         </pre>
       )}
+      <Splitter size="toolBody" axis="y" limit label="Height of tool output" />
     </details>
   );
 }
@@ -159,17 +164,28 @@ export function Chat({
     const up = (ev: PointerEvent): void => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
-      const next = rowsAt(ev.clientY);
-      setRemembered(next);
-      try {
-        localStorage.setItem(COMPOSER_STORAGE_KEY, String(next));
-      } catch {
-        /* storage unavailable: the size is just not remembered */
-      }
+      if (ev.clientY !== startY) rememberRows(rowsAt(ev.clientY));
     };
+    e.currentTarget.focus();
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
   };
+
+  /** `null` = back to the default height. */
+  const rememberRows = (next: number | null): void => {
+    setRemembered(next);
+    try {
+      if (next === null) localStorage.removeItem(COMPOSER_STORAGE_KEY);
+      else localStorage.setItem(COMPOSER_STORAGE_KEY, String(next));
+    } catch {
+      /* storage unavailable: the size is just not remembered */
+    }
+  };
+  useEffect(() => {
+    const onReset = (): void => setRemembered(null);
+    window.addEventListener(LAYOUT_RESET_EVENT, onReset);
+    return () => window.removeEventListener(LAYOUT_RESET_EVENT, onReset);
+  }, []);
 
   const suggestions = useMemo(() => {
     const m = /^\/(\S*)$/.exec(text);
@@ -367,8 +383,20 @@ export function Chat({
             role="separator"
             aria-orientation="horizontal"
             aria-label="Resize the prompt box"
-            title="Drag to resize the prompt box"
+            aria-valuemin={COMPOSER_MIN_ROWS}
+            aria-valuemax={COMPOSER_MAX_ROWS}
+            aria-valuenow={rows}
+            tabIndex={0}
+            title="Resize the prompt box: drag or use Up and Down, double-click to reset"
             onPointerDown={startResize}
+            onDoubleClick={() => rememberRows(null)}
+            onKeyDown={(e) => {
+              const step = e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : 0;
+              if (e.key === "Enter") rememberRows(null);
+              else if (step) rememberRows(clampRows((remembered ?? rows) + step));
+              else return;
+              e.preventDefault();
+            }}
           />
           <textarea
             ref={composer}

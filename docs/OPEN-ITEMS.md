@@ -9,6 +9,9 @@ Live2D items are in the phase files (40, 42-48).
 - Remove mode (b) or ship only `build:public`. Review the Live2D Cubism Core licence.
 
 ## App
+- Phase 56: tool output and permission-details bars in a real Claude session (not run); drag every bar with a real
+  mouse; native drag of rail rows under Appearance (checked with synthetic drag events only); Ctrl+Shift+9 from a real
+  keyboard (checked with `sendInputEvent`).
 - Tray right-click Quit and Show; native "+ Add folder" picker.
 - Global hotkey (Ctrl+Alt+H) pressed with another app focused; hold-to-talk with a real microphone.
 - Click each toast (task, briefing, report); see the tray badge dot and tooltip.
