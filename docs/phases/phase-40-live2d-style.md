@@ -41,4 +41,4 @@ Goal: Shard and Volt selectable as `live2d` in the Mascot panel, roaming layer a
   Known limit: perch shows the Illustrated art (until phase 43).
   Known limit: Shard has no lie-down strip, so a nap shows the standing model with closed eyes (until phase 44).
 - [ ] By hand in the signed-in app: gaze in the pet, drag springs, click and drag, perch / sleep switching
-  (Shard passed in phase 41; Volt is phase 45)
+  (Shard passed in phase 41; Volt is phase 45: pre-checked, hand check open)

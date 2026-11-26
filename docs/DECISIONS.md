@@ -114,3 +114,4 @@ The full per-phase history is in git (`git log -p docs/DECISIONS.md`).
   `perch_music` moves at a fixed 1.7 beats per second.
 - Shard lies as the standing model turned flat in code (no lying art); the seated model slumped did not read as lying.
 - Physics is damped springs in code, not `physics3.json` (evaluated too early by pixi-live2d-display).
+- Volt's split leftovers are removed from the exported texture by a script, which avoids a new split and re-rig.

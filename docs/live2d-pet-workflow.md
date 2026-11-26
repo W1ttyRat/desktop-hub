@@ -114,6 +114,8 @@ The default (5.3) writes moc3 v6 and the `live2dcubismcore.min.js` we ship (Core
 "Set automatic layout", OK, before the first export. Save to `<name>-pet/model/<name>.moc3`; overwrite prompts
 (moc3, then model3.json) need Yes. It writes `.model3.json`, `.cdi3.json` and `<name>.2048/texture_00.png`.
 No physics/motion files are exported yet.
+Volt: after copying a new export to `resources/live2d/volt/`, run `python scripts/clean-volt-texture.py` on its
+`texture_00.png` (phase 45). Its boxes are in atlas px, so check them if the atlas layout changed.
 
 ## 6. The pet app (`volt-pet/`)
 Electron main + preload + `index.html` + `renderer.js`. Libraries: `pixi.js@6.5.10`, `pixi-live2d-display@0.4.0`
