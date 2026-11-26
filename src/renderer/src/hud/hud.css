@@ -219,6 +219,7 @@ body {
 /* Frame (phase 38): outer shape in --edge, inner shape (::before) inset 1px, same chamfer, so the diagonal keeps its border.
    <Frame> and the older class names share it. --fc is the chamfer, --c comes from the theme. */
 .frame,
+.ui-card,
 .panel,
 .grid-item,
 .project-card,
@@ -231,6 +232,7 @@ body {
   clip-path: polygon(0 0, calc(100% - var(--fc)) 0, 100% var(--fc), 100% 100%, var(--fc) 100%, 0 calc(100% - var(--fc)));
 }
 .frame::before,
+.ui-card::before,
 .panel::before,
 .grid-item::before,
 .project-card::before,
@@ -298,13 +300,6 @@ body {
   gap: 10px;
   align-items: center;
   margin-top: 8px;
-}
-/* Mascot panel toggles: wrap whole labels onto new lines instead of breaking words inside them. */
-.row[data-testid='mascot-toggles'] {
-  flex-wrap: wrap;
-}
-.row[data-testid='mascot-toggles'] label {
-  white-space: nowrap;
 }
 .row.check {
   font-size: 13px;
@@ -829,38 +824,11 @@ input.search:focus {
   margin-top: 8px;
 }
 
-.mascot-row {
-  display: flex;
-  gap: 16px;
-  align-items: center;
-  flex-wrap: wrap;
-}
 .mascot-canvas {
   display: block;
   cursor: pointer;
   flex: none;
 }
-.mascot-controls {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  flex: 1;
-  min-width: 220px;
-}
-.mascot-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.mascot-group h2 {
-  margin: 8px 0 0;
-  font-size: 1em;
-  color: var(--primary);
-}
-.mascot-group p {
-  margin: 0;
-}
-
 /* Projects: fixed-size box that scales with the window; the list scrolls inside it (about 3 rows visible). */
 .panel.projects {
   display: flex;
@@ -1760,7 +1728,6 @@ pre {
   .home-nav { display: grid; grid-template-columns: repeat(2, auto); gap: 2px !important; padding: 4px !important; }
   .home-nav-btn { width: 36px; height: 36px; }
 }
-.mascot-controls .row { flex-wrap: wrap; }
 /* Same case for chats: the input is capped and the whole column scrolls rather than pushing Send off screen. */
 @media (max-height: 720px) {
   .chat { overflow-y: auto; }

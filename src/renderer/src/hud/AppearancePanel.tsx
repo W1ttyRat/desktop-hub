@@ -8,6 +8,8 @@ import {
 } from '@shared/appearance'
 import { THEME_LABELS } from '../theme/themes'
 import { moveSettings, saveCalm } from '../mascot/roamSettings'
+import { LayoutPicker } from '../mascot/page/LayoutPicker'
+import { loadPageLayout, savePageLayout } from '../mascot/page/pageLayout'
 
 interface Props {
   theme: ThemeId | null
@@ -59,6 +61,7 @@ export function AppearancePanel({ theme, onTheme }: Props): React.JSX.Element {
   const [a, setA] = useState<Appearance | null>(null)
   const [calm, setCalm] = useState(moveSettings.calm)
   const [accentShown, setAccentShown] = useState('#000000')
+  const [pageLayout, setPageLayout] = useState(loadPageLayout)
 
   useEffect(() => {
     void window.hub.appearance.get().then(setA)
@@ -111,6 +114,17 @@ export function AppearancePanel({ theme, onTheme }: Props): React.JSX.Element {
         />
         Calm motion
       </label>
+
+      <div className="appearance-row">
+        <span>Mascot page design</span>
+        <LayoutPicker
+          value={pageLayout}
+          onChange={(next) => {
+            savePageLayout(next)
+            setPageLayout(next)
+          }}
+        />
+      </div>
 
       <h2 className="panel-title">Size</h2>
       <Slider id="ui-scale" label="Interface scale" unit="%" range={UI_SCALE} step={UI_SCALE.step} value={a.uiScale} onCommit={(uiScale) => set({ uiScale })} />

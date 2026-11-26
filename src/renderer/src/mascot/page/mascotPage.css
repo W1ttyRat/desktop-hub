@@ -1,0 +1,71 @@
+/* Phase 67: the three Mascot page designs. Breakpoints are container queries, so they follow the UI scale and docks. */
+.mascot-page { container-type: inline-size; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.mp-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.mp-head .panel-title { margin: 0; }
+
+/* Character picker and preview stage */
+.mp-portraits { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
+.mp-portrait { position: relative; width: 66px; height: 82px; overflow: hidden; padding: 0; border: 1px solid var(--edge); background: var(--panel2); color: var(--text); cursor: pointer; }
+.mp-portrait[aria-pressed='true'] { border-color: var(--secondary); box-shadow: 0 0 12px color-mix(in srgb, var(--secondary) 50%, transparent); }
+.mp-portrait:focus-visible, .mp-tabs button:focus-visible, .mp-part:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; }
+.mp-art { display: block; width: 100%; aspect-ratio: 248 / 384; background-position: 0 0; background-repeat: no-repeat; }
+.mp-portrait-name { position: absolute; inset: auto 0 0; font-size: 12px; background: color-mix(in srgb, var(--bg) 80%, transparent); }
+.mp-stage { display: flex; flex-direction: column; align-items: center; min-width: 0; padding-top: 8px; background: radial-gradient(ellipse at 50% 85%, color-mix(in srgb, var(--primary) 18%, transparent), transparent 65%); }
+.mp-floor { width: 170px; height: 16px; margin-top: -14px; border: 1px solid var(--primary); border-radius: 50%; box-shadow: 0 0 16px color-mix(in srgb, var(--primary) 50%, transparent); pointer-events: none; }
+.mp-stage .speech-slot, .mp-scan-left .speech-slot { justify-content: center; }
+
+/* A: Command deck */
+.mp-deck { display: grid; grid-template-columns: minmax(250px, auto) minmax(0, 1fr); gap: 14px; align-items: start; }
+.mp-deck > aside { position: sticky; top: 0; max-width: 340px; }
+.mp-deck > aside .ui-card { overflow: hidden; }
+.mp-deck-main { min-width: 0; }
+.mp-tabs { display: flex; flex-wrap: wrap; gap: 2px; margin-bottom: 12px; border-bottom: 1px solid var(--edge); }
+.mp-tabs button { padding: 8px 14px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--text-dim); font-family: var(--font-display); font-size: 13px; cursor: pointer; }
+.mp-tabs button[aria-selected='true'] { border-bottom-color: var(--secondary); background: color-mix(in srgb, var(--secondary) 10%, transparent); color: var(--text); }
+.mp-cols { columns: 2 330px; column-gap: 12px; }
+.mp-cols > .ui-card { break-inside: avoid; margin-bottom: 12px; }
+
+/* B: Bento wall */
+.mp-hero { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 20px; }
+.mp-hero-info { flex: 1 1 240px; }
+.mp-hero-info .mp-portraits { justify-content: flex-start; }
+.mp-bento { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.mp-bento > .mp-third { grid-column: span 2; }
+.mp-bento > .mp-half { grid-column: span 3; }
+
+/* C: Anatomy scan */
+.mp-scan { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: 14px; align-items: start; }
+.mp-scan-left { position: sticky; top: 0; min-width: 0; }
+.mp-blueprint {
+  position: relative; display: flex; align-items: center; justify-content: center; min-height: 440px; padding: 24px 0; overflow: hidden;
+  border: 1px solid var(--edge);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+.mp-figure { display: flex; justify-content: center; }
+.mp-blueprint svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.mp-blueprint line { stroke: var(--primary); stroke-dasharray: 3 4; opacity: 0.6; }
+.mp-blueprint circle { fill: var(--bg); stroke: var(--secondary); stroke-width: 2; }
+.mp-blueprint g.on line { stroke: var(--secondary); stroke-dasharray: none; opacity: 1; }
+.mp-part { position: absolute; z-index: 1; width: min(170px, 28%); padding: 7px 10px; transform: translateY(-50%); border: 1px solid var(--edge); background: var(--panel); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.mp-part.left { left: 10px; }
+.mp-part.right { right: 10px; }
+.mp-part b { display: block; font-family: var(--font-display); font-size: 13px; }
+.mp-part small { display: block; font-size: 12px; color: var(--text-dim); }
+.mp-part[aria-pressed='true'] { border-color: var(--secondary); box-shadow: 0 0 16px color-mix(in srgb, var(--secondary) 45%, transparent); }
+.mp-part[aria-pressed='true'] b { color: var(--secondary); }
+.mp-sweep { position: absolute; left: 0; right: 0; height: 2px; background: var(--primary); box-shadow: 0 0 14px var(--primary); opacity: 0.45; animation: mp-sweep 6s linear infinite; pointer-events: none; }
+@keyframes mp-sweep { from { top: 0; } to { top: 100%; } }
+:root[data-motion='calm'] .mp-sweep { display: none; }
+.mp-scan-cards { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+@container (max-width: 940px) {
+  .mp-bento > .mp-third, .mp-bento > .mp-half { grid-column: span 3; }
+  .mp-scan { grid-template-columns: minmax(0, 1fr); }
+  .mp-scan-left { position: static; }
+}
+@container (max-width: 640px) {
+  .mp-deck { grid-template-columns: minmax(0, 1fr); }
+  .mp-deck > aside { position: static; max-width: none; }
+  .mp-bento > .mp-third, .mp-bento > .mp-half { grid-column: 1 / -1; }
+}
