@@ -112,5 +112,5 @@ The full per-phase history is in git (`git log -p docs/DECISIONS.md`).
 - Walk and seated rigs have no separate hair or iris layers, so those parameters are not keyed.
 - Seated size is 0.79 of the canvas (limit below `PERCH_SEAT_FRAC`); the head is about 1/5 smaller than standing.
   `perch_music` moves at a fixed 1.7 beats per second.
-- Lying defaults to tilting an existing model (no lying art); confirm with the user in phase 44.
+- Shard lies as the standing model turned flat in code (no lying art); the seated model slumped did not read as lying.
 - Physics is damped springs in code, not `physics3.json` (evaluated too early by pixi-live2d-display).

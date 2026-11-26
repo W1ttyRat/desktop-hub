@@ -27,7 +27,7 @@ Goal: Shard and Volt selectable as `live2d` in the Mascot panel, roaming layer a
    The roaming layer keeps its current box hit (`roam-hit`).
 
 ## Known limits
-- Front view, standing only: perch, lie down and walk have no real leg motion. Perch, laydown, laydown_sleep and sleep
+- (As built in phase 40; phases 42-44 changed this for Shard.) Front view, standing only: perch, lie down and walk have no real leg motion. Perch, laydown, laydown_sleep and sleep
   show the character's Illustrated strip when that clip has art; otherwise the standing model with `clipMotion`.
 - No theme recolour on Live2D. No per-joint physics beyond the springs.
 
