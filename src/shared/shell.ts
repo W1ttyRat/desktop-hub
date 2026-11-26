@@ -4,6 +4,7 @@
 export const SIZES = {
   scripts: { min: 160, max: 420, def: 240 },
   terminal: { min: 160, max: 900, def: 380 },
+  chatTerm: { min: 100, max: 700, def: 240 },
   sessionList: { min: 120, max: 900, def: 340 },
   gitDiff: { min: 100, max: 900, def: 260 },
   toolBody: { min: 80, max: 900, def: 240 },
@@ -123,6 +124,11 @@ export function keySize(key: SizeKey, current: number, press: string, axis: 'x' 
   if (press === 'Home') return SIZES[key].min
   if (press === 'End') return SIZES[key].max
   return press === 'Enter' ? SIZES[key].def : null
+}
+
+/** Ctrl+` toggles the terminal drawer of a session (matched by key code, so any keyboard layout works). */
+export function isTerminalShortcut(i: { code: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean; shiftKey: boolean }): boolean {
+  return (i.ctrlKey || i.metaKey) && !i.altKey && !i.shiftKey && i.code === 'Backquote'
 }
 
 /** Ctrl+Shift+9 restores the whole layout (matched by key code, like the appearance reset on Ctrl+Shift+0). */

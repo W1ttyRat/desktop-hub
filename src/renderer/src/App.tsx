@@ -13,6 +13,7 @@ import { ProjectPage } from './hud/ProjectPage'
 import { Chat } from './hud/Chat'
 import { ProjectPicker } from './hud/ProjectPicker'
 import { TOGGLE_SWITCHER_EVENT } from './hud/SessionSwitcher'
+import { TOGGLE_TERMINAL_EVENT } from './hud/ChatTerminal'
 import { emptyChat } from './hud/chatState'
 import { useSessions } from './hud/useSessions'
 import { useMascotHost } from './mascot/useMascotHost'
@@ -28,6 +29,7 @@ import { pathKey, type Task } from '@shared/tasks'
 import { BootSequence } from './hud/BootSequence'
 import { useMotion } from './hud/useMotion'
 import { watchShell } from './hud/shellStore'
+import { isTerminalShortcut } from '@shared/shell'
 import { useAlertGlitch } from './hud/useAlertGlitch'
 import { shouldBoot } from './hud/motion'
 
@@ -88,15 +90,18 @@ export function App(): React.JSX.Element {
     else setPicker(true)
   }, [])
 
-  // Ctrl+N: new session in this project. Ctrl+J: Sessions popover. Only inside a chat, so terminals keep their keys.
+  // Ctrl+N: new session in this project. Ctrl+J: Sessions popover. Ctrl+`: terminal drawer.
+  // Only inside a chat; a focused terminal keeps Ctrl+N and Ctrl+J.
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
-      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || live.current.active === null) return
+      const drawer = isTerminalShortcut(e)
       const k = e.key.toLowerCase()
-      if ((k !== 'n' && k !== 'j') || live.current.active === null) return
+      if (!drawer && ((k !== 'n' && k !== 'j') || (e.target as Element).closest?.('.term-host'))) return
       e.preventDefault()
       e.stopPropagation()
-      if (k === 'n') newSession()
+      if (drawer) window.dispatchEvent(new Event(TOGGLE_TERMINAL_EVENT))
+      else if (k === 'n') newSession()
       else window.dispatchEvent(new Event(TOGGLE_SWITCHER_EVENT))
     }
     window.addEventListener('keydown', onKey, true)
@@ -290,6 +295,7 @@ export function App(): React.JSX.Element {
           onSession={sessions.open}
           activeProject={sessions.tabs.find((t) => t.tabId === sessions.active) ?? null}
           onSwitcher={() => window.dispatchEvent(new Event(TOGGLE_SWITCHER_EVENT))}
+          onTerminal={() => window.dispatchEvent(new Event(TOGGLE_TERMINAL_EVENT))}
           onBrowser={() => {
             sessions.setActive(null)
             browser.open()

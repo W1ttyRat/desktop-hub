@@ -31,6 +31,8 @@ interface Props {
   activeProject: { name: string; path: string } | null
   /** Toggle the Sessions popover of the open chat. */
   onSwitcher: () => void
+  /** Toggle the terminal drawer of the open chat. */
+  onTerminal: () => void
   /** Open a new in-app browser tab. */
   onBrowser: () => void
   onTheme: (t: ThemeId) => void
@@ -39,7 +41,7 @@ interface Props {
 }
 
 /** Ctrl+K palette: projects, sessions, themes, mascot reaction groups and saved scripts. */
-export function CommandPalette({ onClose, onHome, onPage, onSession, activeProject, onSwitcher, onBrowser, onTheme, onScriptStarted }: Props): React.JSX.Element {
+export function CommandPalette({ onClose, onHome, onPage, onSession, activeProject, onSwitcher, onTerminal, onBrowser, onTheme, onScriptStarted }: Props): React.JSX.Element {
   const [query, setQuery] = useState('')
   const [sel, setSel] = useState(0)
   const [projects, setProjects] = useState<Project[]>([])
@@ -99,6 +101,7 @@ export function CommandPalette({ onClose, onHome, onPage, onSession, activeProje
     if (activeProject) {
       out.push({ id: 'session:new-here', group: 'Session', label: `New session in ${activeProject.name}`, hint: 'Ctrl+N', run: () => void onSession(activeProject).then(onClose, fail) })
       out.push({ id: 'session:switch', group: 'Session', label: `Sessions in ${activeProject.name}`, hint: 'Ctrl+J', run: () => (onClose(), setTimeout(onSwitcher, 0)) })
+      out.push({ id: 'session:terminal', group: 'Session', label: `Toggle terminal in ${activeProject.name}`, hint: 'Ctrl+`', run: () => (onClose(), setTimeout(onTerminal, 0)) })
     }
     for (const p of projects) {
       out.push({

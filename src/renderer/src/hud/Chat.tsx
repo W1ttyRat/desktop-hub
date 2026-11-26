@@ -8,6 +8,7 @@ import { PermissionPanel } from "./PermissionPanel";
 import { VoiceControls } from "./VoiceControls";
 import { Frame } from "./Frame";
 import { SessionSwitcher } from "./SessionSwitcher";
+import { ChatTerminal, TOGGLE_TERMINAL_EVENT } from "./ChatTerminal";
 import { LimitMeters, LimitNote } from "./LimitMeters";
 import type { Sessions, TabInfo } from "./useSessions";
 import { toolReadout } from "./toolReadout";
@@ -113,6 +114,26 @@ export function Chat({
   useEffect(() => {
     void window.hub.sessions.trusted(tab.path).then(setTrusted).catch(() => undefined);
   }, [tab.path]);
+  // The drawer is per tab. Closing it (or hiding the tab) only unmounts the view; the shell keeps running.
+  const [termOpen, setTermOpen] = useState(false);
+  // Focus the terminal only right after it was opened, not on every return to the tab.
+  const [focusTerm, setFocusTerm] = useState(false);
+  const toggleTerm = (): void => {
+    setTermOpen(!termOpen);
+    setFocusTerm(!termOpen);
+    if (termOpen) composer.current?.focus();
+  };
+  const toggleRef = useRef(toggleTerm);
+  toggleRef.current = toggleTerm;
+  useEffect(() => {
+    if (!visible) {
+      setFocusTerm(false);
+      return;
+    }
+    const onToggle = (): void => toggleRef.current();
+    window.addEventListener(TOGGLE_TERMINAL_EVENT, onToggle);
+    return () => window.removeEventListener(TOGGLE_TERMINAL_EVENT, onToggle);
+  }, [visible]);
   const busy = chat.status === "running" || chat.status === "starting";
   const dead = chat.status === "closed" || chat.status === "error";
 
@@ -149,7 +170,7 @@ export function Chat({
   useLayoutEffect(() => {
     if (visible && pinned.current)
       endRef.current?.scrollIntoView({ block: "end" });
-  }, [rows, visible]);
+  }, [rows, visible, termOpen]);
 
   const startResize = (e: React.PointerEvent<HTMLDivElement>): void => {
     const el = composer.current;
@@ -258,6 +279,14 @@ export function Chat({
             ))}
           </select>
         </label>
+        <button
+          className="btn small"
+          aria-pressed={termOpen}
+          title="Open or close the project terminal (Ctrl+`)"
+          onClick={toggleTerm}
+        >
+          Terminal
+        </button>
         <LimitMeters />
         <span
           className="readout"
@@ -441,6 +470,9 @@ export function Chat({
           </button>
         )}
       </div>
+      {termOpen && visible && (
+        <ChatTerminal path={tab.path} autoFocus={focusTerm} />
+      )}
     </section>
   );
 }

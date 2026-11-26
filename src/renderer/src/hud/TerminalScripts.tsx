@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { termId, type SavedCommand } from '@shared/terminal'
 import { TerminalPane } from './TerminalPane'
+import { attachPty } from './attachPty'
 import { useTermRuns } from './termRuns'
 import { SideArea } from './SideArea'
 import { Splitter } from './Splitter'
@@ -50,20 +51,14 @@ export function TerminalScripts({ path }: { path: string }): React.JSX.Element {
   }
   const stop = (id: string): void => void window.hub.terminal.kill(termId(path, id))
 
-  /** Attach the pane to an existing pty (live or exited); only the shell is started on demand. */
+  /** Attach the pane to its pty; errors show above the panel. */
   const attach = useCallback(
     (commandId: string | null) =>
-      async (cols: number, rows: number): Promise<string | null> => {
-        try {
-          const peek = await window.hub.terminal.peek(termId(path, commandId))
-          if (peek) return peek.replay
-          if (commandId !== null) return null
-          return (await window.hub.terminal.open(path, null, cols, rows)).replay
-        } catch (e) {
+      (cols: number, rows: number): Promise<string | null> =>
+        attachPty(path, commandId, cols, rows).catch((e: unknown) => {
           setError(e instanceof Error ? e.message : String(e))
           return null
-        }
-      },
+        }),
     [path]
   )
 

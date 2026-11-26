@@ -10,6 +10,8 @@ interface Props {
   onReady: (cols: number, rows: number) => Promise<string | null>
   /** Interactive (shell) panes forward keystrokes; script panes are read-only except Ctrl+C. */
   interactive: boolean
+  /** Take keyboard focus when mounted. */
+  autoFocus?: boolean
 }
 
 const cssVar = (name: string, fallback: string): string =>
@@ -44,10 +46,12 @@ const fontFromTokens = (): { fontFamily: string; fontSize: number } => ({
 })
 
 /** xterm.js view of one main-owned pty. Renderer only draws and forwards input; main owns the process. */
-export function TerminalPane({ termId, onReady, interactive }: Props): React.JSX.Element {
+export function TerminalPane({ termId, onReady, interactive, autoFocus }: Props): React.JSX.Element {
   const host = useRef<HTMLDivElement>(null)
   const readyRef = useRef(onReady)
   readyRef.current = onReady
+  const focusRef = useRef(autoFocus)
+  focusRef.current = autoFocus
 
   useEffect(() => {
     const el = host.current
@@ -64,6 +68,7 @@ export function TerminalPane({ termId, onReady, interactive }: Props): React.JSX
     term.loadAddon(fit)
     term.open(el)
     fit.fit()
+    if (focusRef.current) term.focus()
 
     let live = true
     // Output that arrives before the replay has been painted is queued, so order is kept.

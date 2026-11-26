@@ -3,6 +3,7 @@ import {
   clampSize,
   defaultShell,
   HOME_SECTIONS,
+  isTerminalShortcut,
   isLayoutResetShortcut,
   keySize,
   moveSection,
@@ -72,5 +73,15 @@ describe('splitter keys', () => {
     expect(isLayoutResetShortcut(k)).toBe(true)
     expect(isLayoutResetShortcut({ ...k, shift: false })).toBe(false)
     expect(isLayoutResetShortcut({ ...k, code: 'Digit0' })).toBe(false)
+  })
+})
+
+describe('isTerminalShortcut', () => {
+  const key = { code: 'Backquote', ctrlKey: true, metaKey: false, altKey: false, shiftKey: false }
+  it('matches Ctrl+backquote only', () => {
+    expect(isTerminalShortcut(key)).toBe(true)
+    expect(isTerminalShortcut({ ...key, ctrlKey: false })).toBe(false)
+    expect(isTerminalShortcut({ ...key, altKey: true })).toBe(false)
+    expect(isTerminalShortcut({ ...key, code: 'KeyK' })).toBe(false)
   })
 })
