@@ -1,26 +1,40 @@
-# Open items (moved out of STATUS.md)
+# Open items
 
-Things verified by code/tests only that still need a by-hand check. Delete a line when done.
+Verified by code / tests only (or not at all); still needs a by-hand check. Delete a line when done.
+Live2D items are in the phase files (40, 42, 43).
 
-Open from phase 36 (1): not run live in Electron. By hand: Illustrated style, move the cursor around the pet/HUD mascot and watch only the pupils move (no flip), check the new clips in all 3 themes and that hops/walk do not jump; dangle and stretch are still borrowed-idle.
-Open from phase 35 (1): Illustrated style not run live in Electron (verified: packed strips viewed, 3-theme recolor sheet, typecheck, 490 tests, build). By hand: Mascot panel → art style → illustrated (beta), watch idle/perch/sleep and that other clips fall back to Smooth without a jump; pet window hit area on the AI art; perch clip sits on the window edge.
-Open from phase 34 (1): verified live in an isolated dev instance over CDP with a scratch window (perch, ride along, hop, drop + land on the taskbar, fall when the window closes, nap). By hand: a real mouse throw (dangle, tumble, bounce, land), waking from a nap by moving the mouse, music playing (dance / perch_music), a full-screen app (pet hides), 2 monitors with different DPI, size small/large, Pixel style, CPU in Task Manager (host polls 1 Hz free / 4 Hz perched).
-Open from phase 33 (1): verified live in an isolated dev instance (HUD roam + Mascot panel, Smooth and Pixel switch, recolor) and on contact sheets (all clips, 3 themes). By hand: the pet window (hover/drag follows the drawn pixels, size small/medium/large, Pixel at each size), talking mouth with a real voice reply, blink look, CPU in Task Manager idle and roaming vs phase 30 (not measured).
-Open from phase 32 (1): not run live. By hand: pet at small/medium/large and the roam layer look slim, hit area follows the figure, zap lands right.
-Open from phase 31 (1): verified live in an isolated dev instance (Statistics page, 3 themes, keyboard tooltips, dashboard + project panels). By hand: layout editor (drag/resize/hide) on the new panels, empty state on a fresh profile, a live session recording events (busiest hours, run time, tasks), mascot remark on a record day.
-Open from phase 30 (1): not run live. By hand: watch it zap between panels (wind-up, gap, reveal), movement smooth/zap and calm in the Mascot panel, no click blocking at old/new spot, minimize (pet materializes) and restore, pet stroll zaps; CPU in Task Manager idle and roaming.
-Open from phase 29 (1): not run live in Electron (verified by a pose-sheet harness of all 9 poses only). By hand: full body in the HUD panel, roaming layer (feet on panel edges) and pet window on both monitors; size selector small/medium/large; pet hover/drag hit area; CPU in Task Manager vs phase 27.
-Open from phase 28 (1): nothing run live. Subscribe to a topic in the ntfy app, paste it on Home → Notifications → Phone, press "Send test", then let a session finish/ask for permission while the HUD is in the background.
-Open from phase 27 (1): nothing was run live (code + Vitest + typecheck + build only). By hand in the dev app: watch the mascot walk/jump between panels and not block clicks; open a project page (it walks over), add a todo (question with buttons), open a dirty repo; chattiness quiet/normal/chatty; minimize: the pet waves and strolls, restore; measure CPU idle and roaming in Task Manager (frame cap 30 fps).
-Open from phase 26 (1): nothing was run live (code + Vitest + typecheck + build only). By hand in the dev app: run a saved command then type in its terminal; stop a reply ("Stopped"); open the browser tab (palette → Open browser), try back/forward/reload and `file:///x`; press Praise; use "remind me now"; dev-only Claude tags visible, gone in a build.
-Open from phase 25 (1): edit the project-page layout by eye once (verified live on Home Dashboard; project page only checked that it renders).
-Open from phase 24 (1): not run live — look at the pet by hand on both monitors (eyes follow, hover/click/wake lines), and check Task Manager CPU with the pet idle.
-Open from phase 23 (1): the toolbar was verified live against a scratch repo + local bare remote; force push and branch delete confirms were seen/coded but a real remote (auth prompts disabled via `GIT_TERMINAL_PROMPT=0`) was not tried.
-Open from phase 21 (2): turn on auto-start in the installed app and reboot (login item + hidden start were only checked via `--startup` in dev); click the report toast by hand.
-Open from phase 17 (1): see the briefing toast on screen and click it by hand (toast was logged live; the click → show HUD path is code-only).
-Open from phase 16 (1): a real new Outlook mail making the mascot react (pipeline verified live with a synthetic toast from another app id; Outlook is matched by app id `Microsoft.OutlookForWindows…`, which was seen in the action center).
-Open from phase 15 (2): a real toast click by hand (toasts were shown and logged live; the click → focus path is code-only); the tray badge dot by eye (painter is unit-tested, tooltip/menu not seen).
-Open from phase 14 (1): press the global hotkey (Ctrl+Alt+H, configurable on Home) by hand with another app focused; registration and the whole send flow were verified over CDP.
-Open from phase 10 (1): hold-to-talk with the real microphone by hand (the live app opened/closed the mic cleanly; recognition itself was verified by WAV loopback).
-Open from phase 2 (1): click "+ Add folder" through the native picker by hand once (persistence was verified via the store).
-Open from phase 1 (2): test API-key mode (a) end-to-end once a key is available; check tray → Quit by hand. (NSIS installer built in phase 18: `release/Desktop Hub Setup 0.1.0.exe`, not yet run through the installer UI.)
+## Before going public
+- API-key mode (a) end to end with a real key, incl. "fresh lines" (direct Haiku call) and its usage entry.
+- Public build, packaged: mode (a) with the isolated `CLAUDE_CONFIG_DIR`; run the NSIS installer UI.
+- Remove mode (b) or ship only `build:public`. Review the Live2D Cubism Core licence.
+
+## App
+- Tray right-click Quit and Show; native "+ Add folder" picker.
+- Global hotkey (Ctrl+Alt+H) pressed with another app focused; hold-to-talk with a real microphone.
+- Click each toast (task, briefing, report); see the tray badge dot and tooltip.
+- A real Outlook mail makes the mascot react.
+- Auto-start in the installed app, then reboot (should start hidden in the tray).
+- ntfy to a real phone: paste a topic (Home, Notifications, Phone), "Send test", then a finish / permission alert.
+- Git toolbar against a real remote (force push, branch delete).
+- Layout editor on the project page and on the stats panels; Statistics empty state on a fresh profile; event log
+  recording during a live session.
+- Usage CSV save dialog.
+- Saved command terminal stays typeable, stopped reply shows "Stopped", browser tab (back / forward / reload,
+  `file:///x` refused), Praise, "remind me now", dev-only Claude tags absent in a build.
+- HUD redesign (phase 38) in all 3 themes: chamfer borders, fonts without CSP errors, focus rings, prompt box 5 to 12
+  rows with remembered height, Sessions popover (Ctrl+J, Esc returns focus), Ctrl+N and "+", tool readouts, permission
+  frame, Home band and cards, boot sequence (not on `--startup` / calm / reduced motion), alert glitch once, idle CPU.
+- Plan limits (phase 39): both meters match `/usage` and update after a turn; per-model rows; cached snapshot with
+  disabled Refresh when no session is open; API-key mode says "does not apply"; a throwing usage call shows "partial";
+  `rejected` strip and composer note. Re-check the unit of `rate_limit_event.utilization`.
+
+## Mascot and pet
+- Every character x style in the Mascot panel: idle / walk / perch / sleep / dance without a jump.
+- Gaze in Shard Illustrated: only the pupils move.
+- Pet on 2 monitors with different DPI (hit-test near edges), unplugging a monitor brings it back.
+- Real mouse press-and-drag and throw; wake from a nap by moving the mouse; music dance; full-screen app hides the pet.
+- Perch boots sit about 15 px above the window edge (measure and fix).
+- Zap travel and calm mode: no click blocking at the old or new spot; roaming asks questions without blocking clicks.
+- Hear the three voice profiles.
+- CPU idle and roaming in Task Manager (never measured).
+- Art: Nyx hair clips at the cell edge (needs a wider cell and a re-pack).
