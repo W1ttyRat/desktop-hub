@@ -8,22 +8,35 @@ frame and erase the drawn ledge bar. Check the resolution first (one figure is o
 sheet). Do not count on new AI art (Gemini refused or failed before).
 
 ## Tasks
-- [ ] Layer split for the seated pose; hidden areas filled
-- [ ] Rig: face parameters as in the standing model (same ids), hair, breath, a leg swing parameter
-- [ ] Export to `resources/live2d/shard-sit/` (sibling folder: the glob in `loadModel.ts` is one level deep)
-- [ ] Code: add the seated model to the model-per-pose loader built in phase 42 (`modelFor` in `live2d.ts`)
-- [ ] Anchor the seated model's seat on `PERCH_SEAT_FRAC` (`placeFigure` only places feet on `GROUND`)
-- [ ] `usesStrip` becomes per character: Shard stops using the `perch` strip; Volt still uses it. `perch_music` has no
-  strip (today: standing model with `clipMotion`), so point it at the seated model too
-- [ ] Glitch on the stand / sit swap; preload the seated model so there is no blank frame; Illustrated strip on load failure
-- [ ] Music: legs swing and head bobs on the beat. Tests
+- [x] Layer split for the seated pose; hidden areas filled (`art-src/shard-layers/split_shard_sit.py`, frame 3 of the
+  sheet, no mirroring: the hair lock is on the same side as on the standing model)
+- [x] Rig `shard_sit.cmo3`: blink (lid layers), Mouth Open, Angle X/Y (one head warp) and Angle Z, Breath, new
+  `ParamLegSwing` (one warp per leg). No eyeball, brow or mouth-form keys: the head is one layer
+- [x] Export to `resources/live2d/shard-sit/` (SDK 4.0)
+- [x] Code: `modelFor` is a per-character clip table (`live2d.ts`)
+- [x] Seat anchored on `PERCH_SEAT_FRAC` (`placeModel`); the seated model gets no whole-body motion
+- [x] `usesStrip` is per character; Shard shows the perch strip only until the seated model is ready, or if it fails
+- [x] Glitch on the stand / sit swap; all of a character's models are preloaded
+- [x] Music: legs swing and head nods at a fixed 1.7 beats per second. Tests
 
 ## Files
 `art-src/shard-layers/`, `resources/live2d/shard-sit/`, `src/shared/live2d.ts` (+ test),
-`src/renderer/src/mascot/live2d/loadModel.ts`, `src/renderer/src/mascot/live2d/live2dPlayer.ts`,
-`src/renderer/src/mascot/SpriteMascot.tsx`
+`src/renderer/src/mascot/live2d/live2dPlayer.ts` (+ test), `src/renderer/src/mascot/SpriteMascot.tsx`
 
 ## Done check
 - [ ] Perch on a real window edge and a HUD panel: seat on the edge, rides along, falls when the window closes
 - [ ] Gaze, blink, talk and hit-test work seated; Volt unchanged; packaged build checked
-- [ ] typecheck and tests green, docs updated
+- [x] typecheck and tests green (596), docs updated
+
+Live check 2026-11-26 (`npm run dev`, pose forced on the Home mascot): the seated model draws; head follows a look to
+both sides, closed eyes, open mouth, leg swing and head tilt with `perch_music` all show. Not checked: perching on a real
+window edge (seat position, ride-along, fall), seated hit-test, Volt by eye, a run of the packaged app
+(`electron-vite build` does include the model files). The HUD roaming layer never uses the perch pose (it only stands,
+thinks and waves on panels), so the "HUD panel" half of the first check has nothing to show.
+
+For the hand check: the pet needs free screen above the edge of 0.8 x her height. The only window tried sat too high for
+the medium pet, so move the window well down first. The pet window also showed only after a maximized window (Cubism)
+was minimized; cause not examined.
+
+Known limit: the seated head is about a fifth smaller than the standing one. The space below the seat limits the figure
+to 0.79 of the canvas; matching sizes needs a higher `PERCH_SEAT_FRAC`, which also moves the strips and the pet seat.

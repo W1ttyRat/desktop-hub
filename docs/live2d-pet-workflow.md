@@ -187,3 +187,12 @@ before downloading, it is not in git).
   `shard_walk.2048/texture_00.png` next to it.
 - Testing: the roamer chooses walks itself. Turn "nap when I'm away" off while testing (restore after); the Mascot panel
   preview copies the walk at a large size.
+
+## Seated model (Shard, phase 43, 2026-11-26)
+- `split_shard_sit.py` -> `shard_sit.ora` -> Krita `.psd` -> `shard_sit.cmo3`. Mesh 40 outside / 60 inside, margins 10.
+- The drawn ledge is painted magenta before keying. Glitch bars on outlines: rebuild rows along the edge slope. Do not
+  inpaint every mint pixel: that also smears the glow rim.
+- Legs: one warp per leg, `ParamLegSwing` -1/0/1: box-select the two lower rows and press arrows, then the bottom row again.
+- Opacity keys: the field stays grey until the slider is exactly on the key; type the value into the parameter field.
+- Head: Head Turn warp (Angle X/Y, move only the middle column, then ctrl+4) under a Head Tilt rotation under Breath.
+- Re-import with "Replace [old .psd]" keeps the keys. Copy the export to `resources/live2d/shard-sit/shard-sit.moc3`.
