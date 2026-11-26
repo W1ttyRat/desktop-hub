@@ -149,6 +149,15 @@ export class VoiceHost {
     this.send({ c: 'speak', b64: Buffer.from(ssmlFor(text, profile), 'utf8').toString('base64'), ssml: true, voices: profile.voices })
   }
 
+  /** Plays a WAV file; resolves once it has started. */
+  async play(path: string): Promise<void> {
+    await this.start()
+    const done = this.wait((e) => e.t === 'play-start' || e.t === 'error', 10_000)
+    this.send({ c: 'play', path })
+    const e = await done
+    if (e.t === 'error') throw new Error(e.message)
+  }
+
   stopSpeaking(): void {
     if (this.child) this.send({ c: 'stop-speak' })
   }

@@ -30,6 +30,9 @@ $syn = New-Object System.Speech.Synthesis.SpeechSynthesizer
 $null = Register-ObjectEvent $syn VisemeReached -SourceIdentifier vis
 $null = Register-ObjectEvent $syn SpeakCompleted -SourceIdentifier spk
 $script:prompt = $null
+$script:player = $null
+
+function StopPlayer { if ($script:player) { $script:player.Stop(); $script:player.Dispose(); $script:player = $null } }
 
 $rec = $null
 try {
@@ -66,6 +69,7 @@ function Handle($cmd) {
     }
     'speak' {
       $text = [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([string]$cmd.b64))
+      StopPlayer
       $syn.SpeakAsyncCancelAll()
       if ($cmd.voices) {
         $picked = $false
@@ -76,7 +80,15 @@ function Handle($cmd) {
       if ($cmd.ssml) { $script:prompt = $syn.SpeakSsmlAsync($text) } else { $script:prompt = $syn.SpeakAsync($text) }
       Emit @{ t = 'speak-start' }
     }
+    'play' {
+      StopPlayer
+      $script:player = New-Object System.Media.SoundPlayer ([string]$cmd.path)
+      $script:player.Load()
+      $script:player.Play()
+      Emit @{ t = 'play-start' }
+    }
     'stop-speak' {
+      StopPlayer
       if ($script:prompt) { $script:prompt = $null; $syn.SpeakAsyncCancelAll(); Emit @{ t = 'speak-end' } }
     }
     'wav-synth' {

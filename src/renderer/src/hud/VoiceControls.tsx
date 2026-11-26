@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { NaturalVoices } from './NaturalVoices'
 import { setSpeakReplies, useSpeakReplies } from './voiceSettings'
 
 interface Props {
@@ -88,6 +89,7 @@ export function VoiceControls({ disabled, onTranscript }: Props): React.JSX.Elem
         <input type="checkbox" checked={speak} onChange={(e) => setSpeakReplies(e.target.checked)} />
         Speak replies
       </label>
+      {speak && <NaturalVoices />}
       {note && <span className="error">{note}</span>}
     </div>
   )

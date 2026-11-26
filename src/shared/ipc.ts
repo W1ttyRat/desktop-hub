@@ -15,6 +15,7 @@ import type { MediaKind } from './media'
 import type { Pose } from './pose'
 import type { PersonaEvent } from './persona'
 import type { VoiceEvent, VoiceCharacter } from './voice'
+import type { VoiceModelStatus } from './neuralSpeech'
 import type { HotkeySettings, HotkeyState, QuickPromptRequest } from './hotkey'
 import type { PhoneSettings, PhoneState } from './phone'
 import type { NotifySettings, Task } from './tasks'
@@ -261,6 +262,9 @@ export interface HubApi {
     /** Speak `text` aloud (replaces anything being spoken); events follow on `onEvent`. */
     /** `character` picks that mascot's voice profile (pitch / rate / voice); omitted = the default voice. */
     speak(text: string, character?: VoiceCharacter): Promise<void>
+    /** The natural voices' download. `installModel` returns at once; progress comes as `model` events. */
+    modelStatus(): Promise<VoiceModelStatus>
+    installModel(): Promise<void>
     stopSpeaking(): Promise<void>
     onEvent(cb: (e: VoiceEvent) => void): () => void
   }
@@ -549,6 +553,8 @@ export const IPC = {
   voiceListenStop: 'voice:listen-stop',
   voiceSpeak: 'voice:speak',
   voiceStopSpeak: 'voice:stop-speak',
+  voiceModelStatus: 'voice:model-status',
+  voiceModelInstall: 'voice:model-install',
   voiceEvent: 'voice:event',
   quickGetHotkey: 'quick:get-hotkey',
   quickSetHotkey: 'quick:set-hotkey',
