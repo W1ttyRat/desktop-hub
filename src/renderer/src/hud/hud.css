@@ -847,6 +847,19 @@ input.search:focus {
   flex: 1;
   min-width: 220px;
 }
+.mascot-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mascot-group h2 {
+  margin: 8px 0 0;
+  font-size: 1em;
+  color: var(--primary);
+}
+.mascot-group p {
+  margin: 0;
+}
 
 /* Projects: fixed-size box that scales with the window; the list scrolls inside it (about 3 rows visible). */
 .panel.projects {

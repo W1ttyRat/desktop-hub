@@ -10,6 +10,7 @@ import { MOVE_STYLES, clampToArea, isMoveStyle, timingFor, type MoveStyle } from
 import { clampPetPosition, defaultPetPosition, reanchorPet, strollTarget } from './petPosition'
 import { Companion } from './companion'
 import { specOf } from '@shared/sprites'
+import { isTestAnim, type TestAnim } from '@shared/testAnim'
 
 /** Cursor poll period (ms): ~20 Hz, only while the pet is visible. */
 const GAZE_POLL_MS = 50
@@ -57,6 +58,8 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
   let lastInputs: MascotInputs | null = null
   let drag: { cursor: Electron.Point; origin: { x: number; y: number } } | null = null
 
+  // Phase 60: the animation the Mascot page is testing; while set, the pet holds still and its own behaviour is off.
+  let testing: TestAnim | null = null
   let options: PetOptions = DEFAULT_PET_OPTIONS
   // Pet height in DIPs; the window is a square of the same edge.
   let size = sanitizeSizes(null).pet
@@ -173,7 +176,7 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
     toPet(IPC.petWalking, { moving: false, dir: 1 })
   }
   const startWalk = (): void => {
-    if (!win || win.isDestroyed() || !win.isVisible() || drag || walk || zapping || !roam || !options.stroll || options.locked || companion.isBusy()) return
+    if (!win || win.isDestroyed() || !win.isVisible() || drag || walk || zapping || !roam || !options.stroll || options.locked || testing || companion.isBusy()) return
     if (move.style === 'zap') return startZap()
     const [x, y] = win.getPosition()
     const target = nextStroll(x, y)
@@ -206,7 +209,7 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
     companion.refresh()
   })
   ipcMain.on(IPC.petWalk, (e) => {
-    if (!own(e) || zapping || walk || !roam || options.locked) return
+    if (!own(e) || zapping || walk || !roam || options.locked || testing) return
     if (companion.onWalkRequest()) return
     startWalk()
   })
@@ -282,7 +285,7 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
     if (own(e)) win?.setIgnoreMouseEvents(on !== true, { forward: true })
   })
   ipcMain.on(IPC.petDragStart, (e) => {
-    if (!own(e) || !win || options.locked) return
+    if (!own(e) || !win || options.locked || testing) return
     stopWalk()
     companion.onDragStart()
     const [x, y] = win.getPosition()
@@ -300,7 +303,7 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
     companion.onDragEnd() // she flies on with the throw velocity and lands (position saved there)
   })
   ipcMain.on(IPC.petClick, (e) => {
-    if (!own(e)) return
+    if (!own(e) || testing) return
     companion.wakeIfNapping()
     const hud = getHud()
     if (hud && !hud.isDestroyed()) hud.webContents.send(IPC.petClicked)
@@ -345,6 +348,7 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
     w.webContents.on('did-finish-load', () => {
       if (lastInputs) w.webContents.send(IPC.petInputs, lastInputs)
       w.webContents.send(IPC.petRoam, roam)
+      if (testing) w.webContents.send(IPC.petTest, testing)
     })
     w.on('closed', () => {
       if (win === w) win = null
@@ -358,8 +362,58 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
     return w
   }
 
-  return {
+  /** Stop everything the pet does on its own. */
+  const quiet = (): void => {
+    drag = null
+    stopWalk()
+    stopPolling()
+    companion.onHide()
+    if (beamTimer) clearTimeout(beamTimer)
+    fsHidden = false
+  }
+  /** Drop the test pose without deciding whether the pet window stays. */
+  const clearTest = (): boolean => {
+    if (!testing) return false
+    testing = null
+    const hud = getHud()
+    if (hud && !hud.isDestroyed()) hud.webContents.removeListener('did-start-loading', endTest)
+    toPet(IPC.petTest, null)
+    return true
+  }
+  /** Back to normal: the pet goes away again if the HUD is on screen, otherwise it carries on as the desktop pet. */
+  function endTest(): void {
+    if (!clearTest()) return
+    const hud = getHud()
+    if (hud && !hud.isDestroyed() && hud.isVisible() && !hud.isMinimized()) win?.hide()
+    else handle.show()
+  }
+  ipcMain.on(IPC.petTest, (e, anim: unknown) => {
+    if (e.sender !== getHud()?.webContents) return
+    if (!isTestAnim(anim)) return endTest()
+    const w = ensure()
+    if (!testing) {
+      quiet()
+      toPet(IPC.petPose, { pose: null, facing: null })
+      place(currentPosition(size, options.monitor))
+      w.setIgnoreMouseEvents(true, { forward: true })
+      e.sender.once('did-start-loading', endTest) // a reload loses the page that would end the test
+    }
+    testing = anim
+    toPet(IPC.petTest, anim)
+    if (w.isVisible()) return
+    const reveal = (): void => {
+      if (!testing || w.isDestroyed() || w.isVisible()) return
+      w.showInactive()
+      toPet(IPC.petShown, undefined)
+    }
+    // A new window is not loaded yet.
+    if (w.webContents.isLoading()) w.webContents.once('did-finish-load', reveal)
+    else reveal()
+  })
+
+  const handle: PetHandle = {
     show() {
+      clearTest()
       const w = ensure()
       stopWalk()
       place(currentPosition(size, options.monitor))
@@ -374,12 +428,8 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
       startPolling()
     },
     hide() {
-      drag = null
-      stopWalk()
-      stopPolling()
-      companion.onHide()
-      if (beamTimer) clearTimeout(beamTimer)
-      fsHidden = false
+      clearTest()
+      quiet()
       if (!win || win.isDestroyed() || !win.isVisible()) return
       // Phase 34: she beams out first (the `leave` clip), then the window goes.
       toPet(IPC.petPose, { pose: 'leave', facing: null })
@@ -397,4 +447,5 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
       win = null
     }
   }
+  return handle
 }

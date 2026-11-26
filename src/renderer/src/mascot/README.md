@@ -14,7 +14,7 @@ Original holographic mascots Shard, Volt and Nyx (soft-anime netrunners). All ar
   from session events (`director.ts`).
 - `SpriteMascot.tsx` — rAF canvas renderer (sprite player), mouse look + click poke, reads colors from theme tokens.
 - `glitch.ts` (pure, tested) + `glitchPaint.ts` — RGB-split + sliced-band glitch on poke, mood change and rare idle bursts; offscreen buffers only while active.
-- `MascotDebugPanel.tsx` — buttons for every state/emotion/trigger (on the HUD home screen).
+- `MascotDebugPanel.tsx` — the Mascot page: settings under headings, test animations (preview or desktop pet), test mood and events.
 
 Triggers (`blink`, `poke`) are counters: a renderer plays the animation whenever the number changes.
 While `isTalking` with no real audio, `useFakeVisemes` randomises the mouth (debug panel). Phase 10: spoken replies set `controller.externalVisemes`; `useVoiceReplies` (hud/) dispatches `visemeIndex` from SAPI visemes and `director.setSpeaking` holds the `talking` state.

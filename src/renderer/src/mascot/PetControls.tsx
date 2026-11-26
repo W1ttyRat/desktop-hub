@@ -33,7 +33,7 @@ export function PetControls(): React.JSX.Element {
         {opts.opacity}%
       </label>
       {check('locked', 'lock pet position', 'No dragging, strolling or perching; a click still brings the hub back')}
-      {check('stroll', 'pet strolls', 'Short walks along the desktop; also needs "roams the HUD"')}
+      {check('stroll', 'pet strolls', 'Short walks along the desktop; also needs "Walks around the app"')}
       {check('onTop', 'pet always on top', 'Off: other windows can cover it, and it does not perch on them')}
       <label className="dim" title="Where it appears, strolls and perches; you can still drag it elsewhere">
         pet monitor{' '}

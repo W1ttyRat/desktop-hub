@@ -124,6 +124,7 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
             style === 'live2d' && isLive2dCharacter(character) && !strip
               ? drawLive2d(target, {
                   char: character,
+                  owner: controller,
                   inputs: s,
                   clip: cur.clip,
                   rate: pick.rate,

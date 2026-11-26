@@ -9,6 +9,7 @@ import { initialMascot, type MascotInputs } from '@shared/mascot'
 import type { Facing, Pose } from '@shared/pose'
 import { forcedPoseWins } from '@shared/desktop'
 import { ZapFx } from '@shared/zap'
+import { applyTest, type TestAnim } from '@shared/testAnim'
 import type { ZapSource } from './mascot/zapPaint'
 
 /** Same pixels as the pet window; its own controller, fed by the HUD over IPC. */
@@ -44,7 +45,13 @@ function Pet(): React.JSX.Element {
     let waveTimer = 0
     // Phase 34: main forces a body pose (perch, dangle, tossed, land, laydown, dance, arrive, leave); null = the pet's own.
     let forced: { pose: Pose | null; facing: Facing | null } = { pose: null, facing: null }
+    // Phase 60: a test animation from the Mascot page beats every other pose.
+    let test: TestAnim | null = null
     const render = (): void => {
+      if (test) {
+        petController.set(applyTest({ ...lastIn, facing: 1 }, test))
+        return
+      }
       if (forced.pose && forcedPoseWins(forced.pose, walking)) {
         petController.set({ ...lastIn, pose: forced.pose, facing: forced.facing ?? facing })
         return
@@ -58,6 +65,10 @@ function Pet(): React.JSX.Element {
     })
     const offPose = window.hub.pet.onPose((p) => {
       forced = p
+      render()
+    })
+    const offTest = window.hub.pet.onTest((anim) => {
+      test = anim
       render()
     })
     const offRoam = window.hub.pet.onRoam((on) => (roam = on))
@@ -138,6 +149,7 @@ function Pet(): React.JSX.Element {
       offInputs()
       offRoam()
       offPose()
+      offTest()
       offWalking()
       offZap()
       window.clearTimeout(strollTimer)

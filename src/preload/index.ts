@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 import { IPC, type HubApi, type Project, type SessionEvent } from '@shared/ipc'
 import type { MascotInputs } from '@shared/mascot'
 import type { Pose } from '@shared/pose'
+import type { TestAnim } from '@shared/testAnim'
 import type { VoiceEvent } from '@shared/voice'
 import type { TermEvent } from '@shared/terminal'
 import type { BrowserState } from '@shared/browser'
@@ -162,6 +163,12 @@ const api: HubApi = {
     setCompanion: (c) => ipcRenderer.send(IPC.petCompanion, c),
     setOptions: (o) => ipcRenderer.send(IPC.petOptions, o),
     displays: () => ipcRenderer.invoke(IPC.petDisplays),
+    test: (anim) => ipcRenderer.send(IPC.petTest, anim),
+    onTest: (cb) => {
+      const listener = (_e: Electron.IpcRendererEvent, anim: TestAnim | null): void => cb(anim)
+      ipcRenderer.on(IPC.petTest, listener)
+      return () => ipcRenderer.removeListener(IPC.petTest, listener)
+    },
     onPose: (cb) => {
       const listener = (_e: Electron.IpcRendererEvent, p: { pose: Pose | null; facing: 1 | -1 | null }): void => cb(p)
       ipcRenderer.on(IPC.petPose, listener)

@@ -1,10 +1,10 @@
 import { useState, useSyncExternalStore } from 'react'
 import { Feat } from '../hud/Feat'
-import { MASCOT_EMOTIONS, MASCOT_STATES, type MascotToggles } from '@shared/mascot'
+import { MASCOT_EMOTIONS, MASCOT_STATES } from '@shared/mascot'
 import { mascotDirector } from './director'
 import { REACTION_LEVELS, type ReactionLevel } from '@shared/reactions'
 import { BREAK_MODES, type BreakMode } from '@shared/breaks'
-import { loadBreakMode, saveBreakMode, loadLevel, loadPersonaSettings, saveLevel, personaSpeaker, savePersonaSettings, saveToggle } from './useMascotHost'
+import { loadBreakMode, saveBreakMode, loadLevel, loadPersonaSettings, saveLevel, personaSpeaker, savePersonaSettings } from './useMascotHost'
 import { SpeechBubble } from './SpeechBubble'
 import { CHATTINESS, type Chattiness } from '@shared/ask'
 import { askGate, saveChattiness } from './roamSettings'
@@ -15,27 +15,21 @@ import { CHARACTER_LABELS, MASCOT_CHARACTERS, type MascotCharacter } from './pic
 import { MOVE_STYLES, type MoveStyle } from '@shared/zap'
 import { companionSettings, moveSettings, saveCompanion, saveMoveStyle } from './roamSettings'
 import { NAP_MINUTES_RANGE } from '@shared/desktop'
+import { AnimationTestControls } from './AnimationTestControls'
+import { useAnimationTest } from './useAnimationTest'
+import { ControlGroup } from './ControlGroup'
+import { ReactionToggles } from './ReactionToggles'
 
-const TOGGLES: [keyof MascotToggles, string][] = [
-  ['activity', '6a Claude activity'],
-  ['interactions', '6b interactions'],
-  ['idle', '6c idle life'],
-  ['system', '6d system events'],
-  ['petHover', 'pet: hover'],
-  ['petClick', 'pet: click'],
-  ['petWake', 'pet: wake-up'],
-  ['praise', 'praise'],
-  ['roam', 'roams the HUD']
-]
 import { mascotController, useMascotInputs } from './MascotController'
 import { Mascot } from './Mascot'
 import { getArtStyle, setArtStyle, stylesOf, subscribeArtStyle } from './artStyle'
 import { live2dStatus, subscribeLive2d } from './live2d/live2dPlayer'
 import { isLive2dCharacter, type MascotStyle } from '@shared/live2d'
 
-/** Mascot preview plus a button for every state, emotion and trigger. */
+/** The Mascot page: preview, settings grouped under headings, and test controls. */
 export function MascotDebugPanel(): React.JSX.Element {
   const m = useMascotInputs()
+  const test = useAnimationTest()
   const d = mascotController.dispatch
   const [persona, setPersona] = useState(() => ({ ...personaSpeaker.settings, ...loadPersonaSettings() }))
   const character = useSyncExternalStore(subscribeCharacter, getCharacter)
@@ -52,58 +46,14 @@ export function MascotDebugPanel(): React.JSX.Element {
     <section className="panel mascot-panel">
       <h1 className="panel-title">Mascot</h1>
       <div className="mascot-row">
-        <Mascot />
+        <Mascot controller={test.preview} />
         <SpeechBubble />
         <div className="mascot-controls">
-          <div className="row" data-testid="mascot-states">
-            {MASCOT_STATES.map((state) => (
-              <button
-                key={state}
-                className={`btn${m.state === state ? ' primary' : ''}`}
-                onClick={() => d({ type: 'setState', state })}
-              >
-                {state}
-              </button>
-            ))}
-          </div>
-          <div className="row">
-            {MASCOT_EMOTIONS.map((emotion) => (
-              <button
-                key={emotion}
-                className={`btn${m.emotion === emotion ? ' primary' : ''}`}
-                onClick={() => d({ type: 'setEmotion', emotion })}
-              >
-                {emotion}
-              </button>
-            ))}
-          </div>
-          <div className="row">
-            <button className="btn" onClick={() => d({ type: 'blink' })}>
-              blink
-            </button>
-            <button className="btn" onClick={() => d({ type: 'poke' })}>
-              poke
-            </button>
-            <button className="btn" onClick={() => d({ type: 'setTalking', value: !m.isTalking })}>
-              isTalking: {String(m.isTalking)}
-            </button>
-          </div>
-          <div className="row" data-testid="mascot-toggles">
-            {TOGGLES.map(([key, label]) => (
-              <label key={key} className="dim">
-                <input
-                  type="checkbox"
-                  checked={toggles[key]}
-                  onChange={(e) => {
-                    saveToggle(key, e.target.checked)
-                    setToggles({ ...mascotDirector.toggles })
-                  }}
-                />{' '}
-                {label}
-              </label>
-            ))}
+          <ControlGroup title="Reactions">
+            <ReactionToggles toggles={toggles} onChange={() => setToggles({ ...mascotDirector.toggles })} />
+            <div className="row">
             <label className="dim">
-              reactions{' '}
+              reaction strength{' '}
               <select
                 value={level}
                 onChange={(e) => {
@@ -117,6 +67,13 @@ export function MascotDebugPanel(): React.JSX.Element {
                 ))}
               </select>
             </label>
+            <button className="btn primary" data-testid="praise-btn" disabled={!toggles.praise} onClick={() => mascotDirector.praise()}>
+              Praise the mascot
+            </button>
+            </div>
+          </ControlGroup>
+          <ControlGroup title="Look and movement">
+            <div className="row">
             <label className="dim">
               character{' '}
               <select data-testid="mascot-character" value={character} onChange={(e) => setCharacter(e.target.value as MascotCharacter)}>
@@ -139,7 +96,7 @@ export function MascotDebugPanel(): React.JSX.Element {
               {live2dFailed && <span data-testid="mascot-live2d-failed"> Live2D did not load, showing Illustrated</span>}
             </label>
             <label className="dim">
-              movement{' '}
+              movement style{' '}
               <select
                 data-testid="move-style"
                 value={move.style}
@@ -153,6 +110,14 @@ export function MascotDebugPanel(): React.JSX.Element {
                 ))}
               </select>
             </label>
+            </div>
+          </ControlGroup>
+          <ControlGroup title="Size and desktop pet">
+            <SizeControls />
+            <PetControls />
+          </ControlGroup>
+          <ControlGroup title="On the desktop">
+            <div className="row">
             <label className="dim" title="She sits on the top edge of your other windows (only window positions are read; titles never are)">
               <input
                 type="checkbox"
@@ -204,63 +169,9 @@ export function MascotDebugPanel(): React.JSX.Element {
               />{' '}
               dance when music plays
             </label>
-            <label className="dim">
-              chattiness{' '}
-              <select
-                data-testid="chattiness"
-                value={chat}
-                onChange={(e) => {
-                  const c = e.target.value as Chattiness
-                  saveChattiness(c)
-                  setChat(c)
-                }}
-              >
-                {CHATTINESS.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </select>
-            </label>
-            <button className="btn" onClick={() => mascotDirector.onSystem({ type: 'notification' })}>
-              fake notification
-            </button>
-          </div>
-          <SizeControls />
-          <PetControls />
-          <div className="row" data-testid="mascot-care">
-            <button className="btn primary" data-testid="praise-btn" disabled={!toggles.praise} onClick={() => mascotDirector.praise()}>
-              Praise the mascot
-            </button>
-            <label className="dim">
-              break reminders{' '}
-              <select
-                data-testid="break-mode"
-                value={breakMode}
-                onChange={(e) => {
-                  const m = e.target.value as BreakMode
-                  saveBreakMode(m)
-                  setBreakMode(m)
-                }}
-              >
-                {BREAK_MODES.map((m) => (
-                  <option key={m} value={m}>
-                    {m === 'off' ? 'off' : m === 'normal' ? 'normal (every ~60 min)' : 'often (every ~30 min)'}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              className="btn"
-              onClick={() => {
-                mascotDirector.snoozeBreaks()
-                setSnoozed(true)
-              }}
-            >
-              {snoozed ? 'Snoozed (30 min)' : 'Snooze 30 min'}
-            </button>
-            <button className="btn" data-testid="break-now" title="Debug: show a break reminder now" onClick={() => mascotDirector.triggerBreak()}>
-              remind me now
-            </button>
-          </div>
+            </div>
+          </ControlGroup>
+          <ControlGroup title="Speech and breaks">
           <div className="row" data-testid="persona-settings">
             <label className="dim">
               <input
@@ -288,9 +199,102 @@ export function MascotDebugPanel(): React.JSX.Element {
               <Feat id="persona-fresh">fresh lines from Claude</Feat>
             </label>
           </div>
-          <p className="dim">
-            state={m.state} emotion={m.emotion} look=({m.lookX.toFixed(2)}, {m.lookY.toFixed(2)}) viseme={m.visemeIndex}
-          </p>
+            <div className="row" data-testid="mascot-care">
+            <label className="dim">
+              how often it asks you things{' '}
+              <select
+                data-testid="chattiness"
+                value={chat}
+                onChange={(e) => {
+                  const c = e.target.value as Chattiness
+                  saveChattiness(c)
+                  setChat(c)
+                }}
+              >
+                {CHATTINESS.map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </select>
+            </label>
+            <label className="dim">
+              break reminders{' '}
+              <select
+                data-testid="break-mode"
+                value={breakMode}
+                onChange={(e) => {
+                  const m = e.target.value as BreakMode
+                  saveBreakMode(m)
+                  setBreakMode(m)
+                }}
+              >
+                {BREAK_MODES.map((m) => (
+                  <option key={m} value={m}>
+                    {m === 'off' ? 'off' : m === 'normal' ? 'normal (every ~60 min)' : 'often (every ~30 min)'}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              className="btn"
+              onClick={() => {
+                mascotDirector.snoozeBreaks()
+                setSnoozed(true)
+              }}
+            >
+              {snoozed ? 'Snoozed (30 min)' : 'Snooze 30 min'}
+            </button>
+            </div>
+          </ControlGroup>
+          <ControlGroup title="Test animations">
+            <AnimationTestControls test={test} />
+          </ControlGroup>
+          <ControlGroup title="Test mood and events">
+            <p className="dim">These change the mascot until it next reacts to something.</p>
+          <div className="row" data-testid="mascot-states">
+            {MASCOT_STATES.map((state) => (
+              <button
+                key={state}
+                className={`btn${m.state === state ? ' primary' : ''}`}
+                onClick={() => d({ type: 'setState', state })}
+              >
+                {state}
+              </button>
+            ))}
+          </div>
+          <div className="row">
+            {MASCOT_EMOTIONS.map((emotion) => (
+              <button
+                key={emotion}
+                className={`btn${m.emotion === emotion ? ' primary' : ''}`}
+                onClick={() => d({ type: 'setEmotion', emotion })}
+              >
+                {emotion}
+              </button>
+            ))}
+          </div>
+          <div className="row">
+            <button className="btn" onClick={() => d({ type: 'blink' })}>
+              blink
+            </button>
+            <button className="btn" onClick={() => d({ type: 'poke' })}>
+              poke
+            </button>
+            <button className="btn" onClick={() => d({ type: 'setTalking', value: !m.isTalking })}>
+              talking: {m.isTalking ? 'on' : 'off'}
+            </button>
+          </div>
+          <div className="row">
+              <button className="btn" onClick={() => mascotDirector.onSystem({ type: 'notification' })}>
+                test notification
+              </button>
+              <button className="btn" data-testid="break-now" onClick={() => mascotDirector.triggerBreak()}>
+                test break reminder
+              </button>
+            </div>
+            <p className="dim">
+              state: {m.state}, mood: {m.emotion}, looking at ({m.lookX.toFixed(2)}, {m.lookY.toFixed(2)}), mouth shape {m.visemeIndex}
+            </p>
+          </ControlGroup>
         </div>
       </div>
     </section>

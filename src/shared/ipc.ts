@@ -7,6 +7,7 @@ import type { Layout, LayoutPreset } from './layout'
 import type { ShellPrefs } from './shell'
 // IPC contracts shared by main, preload and renderer. Keep every channel typed here.
 import type { MascotInputs } from './mascot'
+import type { TestAnim } from './testAnim'
 import type { MoveStyle } from './zap'
 import type { CompanionSettings } from './desktop'
 import type { Pose } from './pose'
@@ -227,6 +228,10 @@ export interface HubApi {
     setOptions(o: PetOptions): void
     /** HUD side (phase 58): the monitors the pet can be tied to. */
     displays(): Promise<PetDisplay[]>
+    /** HUD → pet (phase 60): show the pet and force a test animation; null = back to normal. */
+    test(anim: TestAnim | null): void
+    /** Pet side (phase 60): the forced test animation; it beats every other pose. */
+    onTest(cb: (anim: TestAnim | null) => void): () => void
     /** Pet side (phase 34): main forces a body pose (perch, dangle, tossed, land, laydown, dance, arrive, leave); null = normal. */
     onPose(cb: (p: { pose: Pose | null; facing: 1 | -1 | null }) => void): () => void
   }
@@ -523,6 +528,7 @@ export const IPC = {
   petOptions: 'pet:options',
   petDisplays: 'pet:displays',
   petPose: 'pet:pose',
+  petTest: 'pet:test',
   voiceWarm: 'voice:warm',
   voiceListenStart: 'voice:listen-start',
   voiceListenStop: 'voice:listen-stop',

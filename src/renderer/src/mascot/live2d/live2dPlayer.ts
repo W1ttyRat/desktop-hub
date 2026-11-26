@@ -49,8 +49,9 @@ interface Actor {
   params: Record<string, number>
 }
 const figures = new Map<Live2dModelId, Figure>()
-const actors = new Map<Live2dCharacter, Actor>()
+const actors = new WeakMap<object, Map<Live2dCharacter, Actor>>()
 const listeners = new Set<() => void>()
+const SHARED = {}
 const emit = (): void => listeners.forEach((l) => l())
 
 /** Status of the standing model: the one whose failure means the style is off. */
@@ -123,17 +124,21 @@ function figure(id: Live2dModelId): Figure {
   return f
 }
 
-function actor(char: Live2dCharacter): Actor {
-  let a = actors.get(char)
+function actor(owner: object, char: Live2dCharacter): Actor {
+  let byChar = actors.get(owner)
+  if (!byChar) actors.set(owner, (byChar = new Map()))
+  let a = byChar.get(char)
   if (!a) {
     a = { motion: new Live2dMotion(char), last: 0, win: { x: window.screenX, y: window.screenY }, params: {} }
-    actors.set(char, a)
+    byChar.set(char, a)
   }
   return a
 }
 
 export interface Live2dDraw {
   char: Live2dCharacter
+  /** Canvases with the same owner (an inputs controller) share the moving state; others must not pull it their way. */
+  owner?: object
   inputs: MascotInputs
   clip: ClipName
   /** The clip's playback rate (running is a faster walk). */
@@ -179,7 +184,7 @@ export function drawLive2d(ctx: CanvasRenderingContext2D, d: Live2dDraw): Live2d
     const h = Math.ceil(d.size * d.dpr)
     // The canvas only grows, so differently sized mascots in one window do not resize it every frame.
     if (v.canvas.width < full || v.canvas.height < h) v.resize(Math.max(full, v.canvas.width), Math.max(h, v.canvas.height))
-    const a = actor(d.char)
+    const a = actor(d.owner ?? SHARED, d.char)
     const id = own ? wanted : d.char
     const dt = d.now - a.last
     if (dt >= STEP_MIN_S) {
@@ -227,7 +232,7 @@ export function drawLive2d(ctx: CanvasRenderingContext2D, d: Live2dDraw): Live2d
     fail(f, e)
     if (f === base) return null
     // A broken walking or seated model leaves the standing one, drawn at once with its own motion step.
-    actor(d.char).last = 0
+    actor(d.owner ?? SHARED, d.char).last = 0
     return drawLive2d(ctx, d)
   }
 }
