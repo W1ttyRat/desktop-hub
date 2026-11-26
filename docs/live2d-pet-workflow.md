@@ -17,6 +17,15 @@ art-src/ai/<name>-sheet.jpg (magenta #FF00FF background, front + 3/4 view)
 Reference implementation: `art-src/volt-layers/split_volt_v2.py`, `volt-pet/`. For a new character also read the
 "Shard" and "Second pass" sections below: they replace parts of steps 1-4.
 
+## Local-only files (back them up separately)
+`art-src/` is in `.gitignore`. Only the `split_*.py` scripts are tracked, so they cannot run from a fresh clone. They use
+paths relative to the repo root, so run them from there. Not in git:
+- Script inputs in `art-src/ai/`: `shard-sheet-v2.jpg` (`split_shard.py`, `split_shard_walk.py`), `ai-perch.jpg`
+  (`split_shard_sit.py`), `volt-sheet-d.jpg` (`split_volt.py`, `split_volt_v2.py`).
+- Cubism projects with the hand-made rigging, which the scripts cannot recreate. Current: `shard-layers/shard_front0.cmo3`,
+  `shard_walk.cmo3`, `shard_sit.cmo3` (same folder) and `volt-layers/volt2.cmo3`. Older iterations sit next to them.
+- The `.psd` files those projects were imported from (same two folders).
+
 ## Tools and access
 - **Krita (x64)** and **Live2D Cubism Editor 5.3** are native apps. `request_access` names: `"Krita (x64)"`,
   `"Live2D Cubism Editor 5.3"`. Cubism's window is owned by a bundled `java.exe`; also grant `"Java"` /
