@@ -21,6 +21,7 @@ import { useVoiceReplies } from './hud/useVoiceReplies'
 import { CommandPalette } from './hud/CommandPalette'
 import { TasksDrawer } from './hud/TasksDrawer'
 import { RoamLayer } from './mascot/RoamLayer'
+import { HudBreakCard } from './mascot/HudBreakCard'
 import { mascotDirector } from './mascot/director'
 import { dayKey } from '@shared/usage'
 import { emitWatch, roamGoTo } from './mascot/watchBus'
@@ -318,6 +319,7 @@ export function App(): React.JSX.Element {
           }}
         />
       )}
+      <HudBreakCard />
       {signedIn && <RoamLayer onAction={(a) => void onMascotAction(a)} />}
     </div>
   )

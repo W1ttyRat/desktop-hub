@@ -16,6 +16,7 @@ export const PERSONA_EVENTS = [
   'wake',
   'praise',
   'break',
+  'breakover',
   'todo',
   'dirty',
   'remark',
@@ -86,6 +87,7 @@ export const LINE_BANK: Record<PersonaEvent, readonly string[]> = {
     'Break! Walk around. Your chair will still be here.',
     'Roll your shoulders. Yes, now. I am watching.'
   ],
+  breakover: ['Break is over. Welcome back.', 'Time is up. The code missed you.', 'That was the break. Ready when you are.'],
   todo: ['A new todo. Ambitious.', 'Added to the list. Doing it is a separate step.', 'Noted. I will pretend it is urgent.'],
   dirty: ['Lots of uncommitted changes over here.', 'That working tree is looking busy.', 'Unsaved work in git. Just saying.'],
   remark: ['Nice view from up here.', 'Just patrolling.', 'All quiet on the panel front.', 'I live here now. Hope that is fine.'],
@@ -122,7 +124,7 @@ export interface RateLimits {
 export const defaultRateLimits: RateLimits = { bubbleGapMs: 6000, freshGapMs: 45_000, freshPerHour: 20 }
 
 /** Events that matter enough to bypass the bubble gap (still never faster than `minUrgentGapMs`). */
-const URGENT: ReadonlySet<PersonaEvent> = new Set(['permission', 'error', 'praise', 'break'])
+const URGENT: ReadonlySet<PersonaEvent> = new Set(['permission', 'error', 'praise', 'break', 'breakover'])
 const minUrgentGapMs = 1500
 
 export class PersonaRateLimiter {

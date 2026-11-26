@@ -84,6 +84,10 @@ The full per-phase history is in git (`git log -p docs/DECISIONS.md`).
   all-caps tracked labels. State is never shown by colour alone.
 - Fonts are bundled locally (CSP): Chakra Petch, IBM Plex Sans, JetBrains Mono.
 - `hud/switcherList.ts` has that name because `sessionSwitcher.ts` clashes with `SessionSwitcher.tsx` on Windows.
+- Break timer (phase 62): the HUD's mascot director owns the offer / countdown; the pet only shows it and sends button
+  presses back. Main times the countdown's end and wakes the HUD, because a minimized HUD's timers are slowed
+  (`backgroundThrottling` stays on: the roaming layer relies on the page being hidden). It is a card of its own, not part
+  of the speech bubble, so it works with bubbles off and on every page.
 
 ## Voice
 - Windows `System.Speech` (offline, free, gives visemes). Audio and mic stay in main; text is passed only as base64.

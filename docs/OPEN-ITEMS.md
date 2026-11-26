@@ -70,3 +70,6 @@ Live2D items are in the phase files (40, 42-48).
   roaming layer, and grabbing the pet by hair that swings past its body.
 - Phase 60: by eye, the test buttons with Shard and Volt and with a strip style; minimize the app while a desktop pet test
   runs (the pet must carry on normally) and check the clips shorter than a second (land, appear, disappear, wake up).
+- Phase 62: on the signed-in Mascot page, the break fields (switch, work time, break length) and "Remind me now". With a
+  real mouse, the pet's break card buttons through the click-through window, also at the smallest pet size. A reminder
+  that comes due by itself (work time 1 min) while the app is minimized.

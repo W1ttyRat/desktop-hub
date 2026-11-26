@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { BREAK_INTERVAL, BREAK_RESET_GAP, BreakTracker } from './breaks'
+import {
+  BREAK_RESET_GAP,
+  BreakTracker,
+  DEFAULT_BREAK_SETTINGS,
+  formatCountdown,
+  isBreakAction,
+  isBreakState,
+  readBreakSettings,
+  sanitizeBreakSettings
+} from './breaks'
 
 const MIN = 60_000
 function setup(): { tr: BreakTracker; adv: (ms: number) => void } {
@@ -16,19 +25,19 @@ const work = (s: ReturnType<typeof setup>, mins: number): void => {
 }
 
 describe('BreakTracker', () => {
-  it('is due after the interval of continuous activity (normal = 60 min)', () => {
+  it('is due after the work time of continuous activity (default 60 min)', () => {
     const s = setup()
     work(s, 59)
     expect(s.tr.due(false)).toBe(false)
     work(s, 2)
     expect(s.tr.due(false)).toBe(true)
   })
-  it('often = 30 min, off never fires', () => {
+  it('follows the work time; disabled never fires', () => {
     const s = setup()
-    s.tr.mode = 'often'
-    work(s, 31)
+    s.tr.workMs = 20 * MIN
+    work(s, 21)
     expect(s.tr.due(false)).toBe(true)
-    s.tr.mode = 'off'
+    s.tr.enabled = false
     expect(s.tr.due(false)).toBe(false)
   })
   it('a long pause counts as a break and restarts the clock', () => {
@@ -44,7 +53,7 @@ describe('BreakTracker', () => {
     expect(s.tr.due(true)).toBe(false)
     expect(s.tr.due(false)).toBe(true)
   })
-  it('fired() waits another full interval; snooze delays', () => {
+  it('fired() waits another full stretch; snooze delays', () => {
     const s = setup()
     work(s, 65)
     s.tr.fired()
@@ -57,10 +66,58 @@ describe('BreakTracker', () => {
     work(s, 11)
     expect(s.tr.due(false)).toBe(true)
   })
-  it('force() makes it due right away', () => {
+  it.each([1, 60])('postpone() brings a reminder back after the snooze time (work time %i min)', (mins) => {
     const s = setup()
-    s.tr.force()
+    s.tr.workMs = mins * MIN
+    work(s, mins + 1)
+    s.tr.fired()
+    s.tr.postpone(30 * MIN)
+    work(s, 29)
+    expect(s.tr.due(false)).toBe(false)
+    work(s, 1)
     expect(s.tr.due(false)).toBe(true)
   })
-  it('exposes the intervals', () => expect(BREAK_INTERVAL.normal).toBe(60 * MIN))
+  it('reset() starts the clock over', () => {
+    const s = setup()
+    work(s, 65)
+    s.tr.reset()
+    expect(s.tr.due(false)).toBe(false)
+    expect(s.tr.activeFor()).toBe(0)
+  })
+})
+
+describe('break settings', () => {
+  it('migrates the old off / normal / often value', () => {
+    expect(readBreakSettings(null, 'off')).toEqual({ ...DEFAULT_BREAK_SETTINGS, enabled: false })
+    expect(readBreakSettings(null, 'often').workMinutes).toBe(30)
+    expect(readBreakSettings(null, 'normal')).toEqual(DEFAULT_BREAK_SETTINGS)
+    expect(readBreakSettings(null, null)).toEqual(DEFAULT_BREAK_SETTINGS)
+    expect(DEFAULT_BREAK_SETTINGS.breakMinutes).toBe(5)
+  })
+  it('prefers the new value and survives a broken one', () => {
+    const saved = JSON.stringify({ enabled: true, workMinutes: 45, breakMinutes: 10 })
+    expect(readBreakSettings(saved, 'off')).toEqual({ enabled: true, workMinutes: 45, breakMinutes: 10 })
+    expect(readBreakSettings('{', 'off')).toEqual(DEFAULT_BREAK_SETTINGS)
+  })
+  it('clamps minutes into range', () => {
+    expect(sanitizeBreakSettings({ workMinutes: 0, breakMinutes: 999 })).toMatchObject({ workMinutes: 1, breakMinutes: 60 })
+    expect(sanitizeBreakSettings({ workMinutes: 'x' }).workMinutes).toBe(60)
+  })
+})
+
+describe('break messages', () => {
+  it('formats the time left', () => {
+    expect(formatCountdown(5 * MIN)).toBe('5:00')
+    expect(formatCountdown(59_001)).toBe('1:00')
+    expect(formatCountdown(500)).toBe('0:01')
+    expect(formatCountdown(-10)).toBe('0:00')
+  })
+  it('validates states and actions', () => {
+    expect(isBreakState({ phase: 'running', endsAt: 1 })).toBe(true)
+    expect(isBreakState({ phase: 'running' })).toBe(false)
+    expect(isBreakState({ phase: 'offer' })).toBe(true)
+    expect(isBreakState(null)).toBe(false)
+    expect(isBreakAction('start')).toBe(true)
+    expect(isBreakAction('alarm')).toBe(false)
+  })
 })

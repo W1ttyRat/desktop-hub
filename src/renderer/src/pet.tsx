@@ -1,4 +1,4 @@
-import { StrictMode, useEffect } from 'react'
+import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './theme/themes.css'
 import { applyTheme } from './theme/themes'
@@ -10,6 +10,8 @@ import type { Facing, Pose } from '@shared/pose'
 import { forcedPoseWins } from '@shared/desktop'
 import { ZapFx } from '@shared/zap'
 import { applyTest, type TestAnim } from '@shared/testAnim'
+import { NO_BREAK, type BreakState } from '@shared/breaks'
+import { BreakCard } from './mascot/BreakCard'
 import type { ZapSource } from './mascot/zapPaint'
 
 /** Same pixels as the pet window; its own controller, fed by the HUD over IPC. */
@@ -33,6 +35,7 @@ const zapSource: ZapSource & { calm: boolean } = {
 const zapping = (): boolean => fx.view !== null
 
 function Pet(): React.JSX.Element {
+  const [breakState, setBreakState] = useState<BreakState>(NO_BREAK)
   useEffect(() => {
     const syncTheme = (): void => void window.hub.theme.get().then(applyTheme)
     syncTheme()
@@ -71,6 +74,12 @@ function Pet(): React.JSX.Element {
       test = anim
       render()
     })
+    // Phase 62: no strolls while the break card is up, so its buttons hold still.
+    let breakShown = false
+    const offBreak = window.hub.pet.onBreakState((s) => {
+      breakShown = s.phase !== 'none'
+      setBreakState(s)
+    })
     const offRoam = window.hub.pet.onRoam((on) => (roam = on))
     const offWalking = window.hub.pet.onWalking((w) => {
       walking = w.moving
@@ -92,7 +101,7 @@ function Pet(): React.JSX.Element {
       strollTimer = window.setTimeout(
         () => {
           const calm = lastIn.state === 'idle' || lastIn.state === 'happy'
-          if (roam && calm && !walking && !press && !interactive && document.visibilityState === 'visible') window.hub.pet.walk()
+          if (roam && calm && !breakShown && !walking && !press && !interactive && document.visibilityState === 'visible') window.hub.pet.walk()
           scheduleStroll()
         },
         7000 + Math.random() * 9000
@@ -120,6 +129,7 @@ function Pet(): React.JSX.Element {
     /** The window is a square that follows the pet size, so the live window width is its edge. */
     const over = (e: MouseEvent): boolean =>
       !zapping() && isOverMascot(e.clientX, e.clientY, window.innerWidth, lastIn.sizes.pet, petController.getInputs().facing)
+    const overCard = (e: MouseEvent): boolean => e.target instanceof Element && e.target.closest('.break-card') !== null
     const onMove = (e: MouseEvent): void => {
       if (press) {
         if (!press.dragging && Math.hypot(e.screenX - press.x, e.screenY - press.y) > DRAG_PX) {
@@ -129,10 +139,10 @@ function Pet(): React.JSX.Element {
         if (press.dragging) window.hub.pet.dragMove()
         return
       }
-      setInteractive(over(e))
+      setInteractive((!zapping() && overCard(e)) || over(e))
     }
     const onDown = (e: MouseEvent): void => {
-      if (e.button === 0 && over(e)) press = { x: e.screenX, y: e.screenY, dragging: false }
+      if (e.button === 0 && !overCard(e) && over(e)) press = { x: e.screenX, y: e.screenY, dragging: false }
     }
     const onUp = (e: MouseEvent): void => {
       const p = press
@@ -150,6 +160,7 @@ function Pet(): React.JSX.Element {
       offRoam()
       offPose()
       offTest()
+      offBreak()
       offWalking()
       offZap()
       window.clearTimeout(strollTimer)
@@ -161,7 +172,12 @@ function Pet(): React.JSX.Element {
     }
   }, [])
 
-  return <Mascot controller={petController} place="pet" pet fps={30} zap={zapSource} />
+  return (
+    <>
+      <Mascot controller={petController} place="pet" pet fps={30} zap={zapSource} />
+      <BreakCard state={breakState} onAction={(a) => window.hub.pet.breakAction(a)} />
+    </>
+  )
 }
 
 createRoot(document.getElementById('root')!).render(

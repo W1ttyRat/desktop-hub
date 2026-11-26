@@ -3,8 +3,8 @@ import { Feat } from '../hud/Feat'
 import { MASCOT_EMOTIONS, MASCOT_STATES } from '@shared/mascot'
 import { mascotDirector } from './director'
 import { REACTION_LEVELS, type ReactionLevel } from '@shared/reactions'
-import { BREAK_MODES, type BreakMode } from '@shared/breaks'
-import { loadBreakMode, saveBreakMode, loadLevel, loadPersonaSettings, saveLevel, personaSpeaker, savePersonaSettings } from './useMascotHost'
+import { BreakControls } from './BreakControls'
+import { loadLevel, loadPersonaSettings, saveLevel, personaSpeaker, savePersonaSettings } from './useMascotHost'
 import { SpeechBubble } from './SpeechBubble'
 import { CHATTINESS, type Chattiness } from '@shared/ask'
 import { askGate, saveChattiness } from './roamSettings'
@@ -36,8 +36,6 @@ export function MascotDebugPanel(): React.JSX.Element {
   const artStyle = useSyncExternalStore(subscribeArtStyle, () => getArtStyle(character))
   const live2dFailed = useSyncExternalStore(subscribeLive2d, () => artStyle === 'live2d' && isLive2dCharacter(character) && live2dStatus(character) === 'failed')
   const [level, setLevel] = useState<ReactionLevel>(loadLevel)
-  const [breakMode, setBreakMode] = useState<BreakMode>(loadBreakMode)
-  const [snoozed, setSnoozed] = useState(() => mascotDirector.breaksSnoozed)
   const [chat, setChat] = useState<Chattiness>(askGate.level)
   const [move, setMove] = useState(() => ({ ...moveSettings }))
   const [comp, setComp] = useState(() => ({ ...companionSettings }))
@@ -216,34 +214,8 @@ export function MascotDebugPanel(): React.JSX.Element {
                 ))}
               </select>
             </label>
-            <label className="dim">
-              break reminders{' '}
-              <select
-                data-testid="break-mode"
-                value={breakMode}
-                onChange={(e) => {
-                  const m = e.target.value as BreakMode
-                  saveBreakMode(m)
-                  setBreakMode(m)
-                }}
-              >
-                {BREAK_MODES.map((m) => (
-                  <option key={m} value={m}>
-                    {m === 'off' ? 'off' : m === 'normal' ? 'normal (every ~60 min)' : 'often (every ~30 min)'}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              className="btn"
-              onClick={() => {
-                mascotDirector.snoozeBreaks()
-                setSnoozed(true)
-              }}
-            >
-              {snoozed ? 'Snoozed (30 min)' : 'Snooze 30 min'}
-            </button>
             </div>
+            <BreakControls />
           </ControlGroup>
           <ControlGroup title="Test animations">
             <AnimationTestControls test={test} />
@@ -286,9 +258,6 @@ export function MascotDebugPanel(): React.JSX.Element {
           <div className="row">
               <button className="btn" onClick={() => mascotDirector.onSystem({ type: 'notification' })}>
                 test notification
-              </button>
-              <button className="btn" data-testid="break-now" onClick={() => mascotDirector.triggerBreak()}>
-                test break reminder
               </button>
             </div>
             <p className="dim">

@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { IPC, type HubApi, type Project, type SessionEvent } from '@shared/ipc'
 import type { MascotInputs } from '@shared/mascot'
+import type { BreakAction, BreakState } from '@shared/breaks'
 import type { Pose } from '@shared/pose'
 import type { TestAnim } from '@shared/testAnim'
 import type { VoiceEvent } from '@shared/voice'
@@ -168,6 +169,18 @@ const api: HubApi = {
       const listener = (_e: Electron.IpcRendererEvent, anim: TestAnim | null): void => cb(anim)
       ipcRenderer.on(IPC.petTest, listener)
       return () => ipcRenderer.removeListener(IPC.petTest, listener)
+    },
+    setBreak: (state) => ipcRenderer.send(IPC.petBreakState, state),
+    onBreakState: (cb) => {
+      const listener = (_e: Electron.IpcRendererEvent, s: BreakState): void => cb(s)
+      ipcRenderer.on(IPC.petBreakState, listener)
+      return () => ipcRenderer.removeListener(IPC.petBreakState, listener)
+    },
+    breakAction: (action) => ipcRenderer.send(IPC.petBreakAction, action),
+    onBreakEvent: (cb) => {
+      const listener = (_e: Electron.IpcRendererEvent, ev: BreakAction | 'alarm'): void => cb(ev)
+      ipcRenderer.on(IPC.petBreakAction, listener)
+      return () => ipcRenderer.removeListener(IPC.petBreakAction, listener)
     },
     onPose: (cb) => {
       const listener = (_e: Electron.IpcRendererEvent, p: { pose: Pose | null; facing: 1 | -1 | null }): void => cb(p)

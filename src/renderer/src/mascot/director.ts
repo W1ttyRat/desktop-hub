@@ -2,7 +2,7 @@ import type { SessionEvent } from '@shared/ipc'
 import type { Task, TaskState } from '@shared/tasks'
 import { defaultToggles, type MascotState, type MascotSystemEvent, type MascotToggles } from '@shared/mascot'
 import type { PersonaEvent } from '@shared/persona'
-import { BreakTracker, type BreakMode } from '@shared/breaks'
+import { BreakTracker, NO_BREAK, sanitizeBreakSettings, type BreakAction, type BreakSettings, type BreakState } from '@shared/breaks'
 import { ReactionGate, type ReactionLevel, type ReactionSpec } from '@shared/reactions'
 import { MascotController, mascotController } from './MascotController'
 
@@ -50,6 +50,7 @@ const SPECS: Record<PersonaEvent, ReactionSpec> = {
   wake: { cooldown: 15_000, priority: 'normal' },
   praise: { cooldown: 3000, priority: 'important' },
   break: { cooldown: 0, priority: 'normal' },
+  breakover: { cooldown: 0, priority: 'important' },
   todo: { cooldown: 20_000, priority: 'normal' },
   dirty: { cooldown: 120_000, priority: 'normal' },
   remark: { cooldown: 60_000, priority: 'normal' },
@@ -104,6 +105,9 @@ export class MascotDirector {
   private hoverArmed = true
   private gate: ReactionGate
   private breaks: BreakTracker
+  private breakSettingsValue: BreakSettings = sanitizeBreakSettings(null)
+  private breakStateValue: BreakState = NO_BREAK
+  private breakListeners = new Set<() => void>()
 
   constructor(
     private c: MascotController = mascotController,
@@ -150,35 +154,89 @@ export class MascotDirector {
     return true
   }
 
-  setBreakMode(m: BreakMode): void {
-    this.breaks.mode = m
+  configureBreaks(s: BreakSettings): void {
+    this.breakSettingsValue = sanitizeBreakSettings(s)
+    this.breaks.enabled = this.breakSettingsValue.enabled
+    this.breaks.workMs = this.breakSettingsValue.workMinutes * 60_000
+    if (!this.breaks.enabled && this.breakState.phase === 'offer') this.setBreakState(NO_BREAK)
   }
 
-  get breakMode(): BreakMode {
-    return this.breaks.mode
+  get breakSettings(): BreakSettings {
+    return this.breakSettingsValue
+  }
+
+  /** Offer / countdown / over. The same object until it changes (for useSyncExternalStore). */
+  get breakState(): BreakState {
+    return this.breakStateValue
+  }
+
+  readonly getBreakState = (): BreakState => this.breakStateValue
+
+  readonly subscribeBreak = (l: () => void): (() => void) => {
+    this.breakListeners.add(l)
+    return () => this.breakListeners.delete(l)
+  }
+
+  private setBreakState(s: BreakState): void {
+    this.breakStateValue = s
+    for (const l of this.breakListeners) l()
+  }
+
+  /** A button on the break card (HUD or desktop pet). One that does not fit the current phase is ignored. */
+  breakAction(a: BreakAction): void {
+    const phase = this.breakState.phase
+    if (a === 'start' && phase === 'offer') {
+      this.setBreakState({ phase: 'running', endsAt: this.now() + this.breakSettings.breakMinutes * 60_000 })
+    } else if (a === 'snooze' && phase === 'offer') {
+      this.breaks.postpone()
+      this.setBreakState(NO_BREAK)
+    } else if (a === 'cancel' && phase === 'running') {
+      this.breaks.fired() // the next reminder comes after another full stretch of work
+      this.setBreakState(NO_BREAK)
+    } else if (a === 'dismiss' && phase === 'over') {
+      this.setBreakState(NO_BREAK)
+    }
   }
 
   /** Hold reminders back for a while ("snooze"). */
   snoozeBreaks(): void {
-    this.breaks.snooze()
+    if (this.breakState.phase === 'offer') this.breakAction('snooze')
+    else this.breaks.snooze()
   }
 
   get breaksSnoozed(): boolean {
     return this.breaks.snoozed
   }
 
-  /** Debug trigger: make a reminder due right away. */
+  /** "Remind me now": the same offer a due reminder makes, even when reminders are off or snoozed. */
   triggerBreak(): void {
-    this.breaks.force()
-    this.checkBreak()
+    if (this.breakState.phase !== 'running') this.offerBreak()
+  }
+
+  private offerBreak(): void {
+    this.breaks.fired()
+    this.setBreakState({ phase: 'offer' })
+    this.speak?.('break')
   }
 
   private checkBreak(): void {
-    if (!this.breaks.due(this.permissionPending())) return
+    const s = this.breakState
+    if (s.phase === 'running') {
+      if (this.now() >= s.endsAt) this.finishBreak()
+      return
+    }
+    if (s.phase === 'offer' || !this.breaks.due(this.permissionPending())) return
     // Goes through the gate like every bubble; if it is refused the reminder stays due and is retried next tick.
-    if (!this.gate.allow('break')) return
-    this.breaks.fired()
-    this.speak?.('break')
+    if (this.gate.allow('break')) this.offerBreak()
+  }
+
+  private finishBreak(): void {
+    this.touch() // wakes the mascot up for the announcement
+    this.breaks.reset()
+    this.setBreakState({ phase: 'over' })
+    this.c.dispatch({ type: 'poke' })
+    this.interactHold = { state: 'happy', until: this.now() + T.happyHold }
+    this.speak?.('breakover')
   }
 
   private permissionPending(): boolean {

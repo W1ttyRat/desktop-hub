@@ -400,35 +400,28 @@ describe('phase 26 praise + break reminders', () => {
     expect(said.filter((s) => s === 'break')).toHaveLength(1)
   })
 
-  it('"often" fires at ~30 min, "off" never', () => {
-    d.setBreakMode('often')
+  it('follows the work time setting; switched off never fires', () => {
+    d.configureBreaks({ enabled: true, workMinutes: 30, breakMinutes: 5 })
     work(32)
     expect(said).toContain('break')
+    d.configureBreaks({ enabled: false, workMinutes: 30, breakMinutes: 5 })
+    expect(d.breakState.phase).toBe('none') // switching off drops the open offer
     said.length = 0
-    d.setBreakMode('off')
     work(70)
     expect(said).not.toContain('break')
   })
 
   it('never during a permission prompt; fires once it is resolved', () => {
-    work(62)
-    said.length = 0
-    d.setBreakMode('off')
-    d.setBreakMode('normal')
-    advance(3000) // clear the gate's global gap after the last bubble
-    d.triggerBreak() // due now
-    expect(said).toEqual(['break'])
-    said.length = 0
     d.onSession(ev({ kind: 'permission_request', requestId: 'r', toolName: 'Bash', input: '', canAlwaysAllow: false }))
     work(62)
-    expect(said.filter((s) => s === 'break')).toHaveLength(0)
+    expect(said).not.toContain('break')
     d.onSession(ev({ kind: 'permission_resolved', requestId: 'r' }))
     d.onSession(ev({ kind: 'result', costUsd: 0, isError: false }))
     advance(3000)
     expect(said).toContain('break')
   })
 
-  it('snooze holds reminders back; the debug trigger overrides it', () => {
+  it('snooze holds reminders back; "remind me now" overrides it, even when switched off', () => {
     work(40)
     d.snoozeBreaks() // 30 min
     work(25) // 65 min of activity, still snoozed
@@ -436,9 +429,57 @@ describe('phase 26 praise + break reminders', () => {
     work(8)
     expect(said).toContain('break')
     said.length = 0
-    d.snoozeBreaks()
-    advance(3000)
-    d.triggerBreak() // the debug trigger overrides a snooze
+    d.snoozeBreaks() // snoozes the open offer
+    expect(d.breakState.phase).toBe('none')
+    d.configureBreaks({ enabled: false, workMinutes: 60, breakMinutes: 5 })
+    d.triggerBreak()
+    expect(said).toEqual(['break'])
+    expect(d.breakState.phase).toBe('offer')
+  })
+
+  it('the countdown starts only on request, then announces its end', () => {
+    d.configureBreaks({ enabled: true, workMinutes: 60, breakMinutes: 1 })
+    d.triggerBreak()
+    advance(5 * MIN)
+    expect(d.breakState.phase).toBe('offer') // never by itself
+    said.length = 0
+    d.breakAction('start')
+    advance(MIN - 1000)
+    expect(d.breakState.phase).toBe('running')
+    expect(said).not.toContain('breakover')
+    advance(1000)
+    expect(d.breakState.phase).toBe('over')
+    expect(said).toContain('breakover')
+    expect(c.getInputs().state).toBe('happy')
+    d.breakAction('dismiss')
+    expect(d.breakState.phase).toBe('none')
+  })
+
+  it('cancel stops the countdown without an announcement; stray actions are ignored', () => {
+    let changes = 0
+    d.subscribeBreak(() => changes++)
+    d.breakAction('start')
+    expect(changes).toBe(0)
+    d.triggerBreak()
+    d.breakAction('start')
+    d.triggerBreak() // ignored while running
+    d.breakAction('snooze')
+    expect(d.breakState.phase).toBe('running')
+    said.length = 0
+    d.breakAction('cancel')
+    advance(10 * MIN)
+    expect(d.breakState.phase).toBe('none')
+    expect(said).not.toContain('breakover')
+    expect(changes).toBe(3)
+  })
+
+  it('a snoozed offer comes back after 30 more minutes of work', () => {
+    work(62)
+    d.breakAction('snooze')
+    said.length = 0
+    work(28)
+    expect(said).not.toContain('break')
+    work(4)
     expect(said).toContain('break')
   })
 })

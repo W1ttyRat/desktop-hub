@@ -9,6 +9,7 @@ import { gazeFromCursor, quantizeGaze, sameGaze, type Gaze } from '@shared/gaze'
 import { MOVE_STYLES, clampToArea, isMoveStyle, timingFor, type MoveStyle } from '@shared/zap'
 import { clampPetPosition, defaultPetPosition, reanchorPet, strollTarget } from './petPosition'
 import { Companion } from './companion'
+import { createPetBreak } from './petBreak'
 import { specOf } from '@shared/sprites'
 import { isTestAnim, type TestAnim } from '@shared/testAnim'
 
@@ -101,6 +102,15 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
   const toPet = (ch: string, payload: unknown): void => {
     if (win && !win.isDestroyed()) win.webContents.send(ch, payload)
   }
+  const petBreak = createPetBreak({
+    fromHud: (e) => e.sender === getHud()?.webContents,
+    fromPet: (e) => own(e),
+    toHud: (ev) => {
+      const hud = getHud()
+      if (hud && !hud.isDestroyed()) hud.webContents.send(IPC.petBreakAction, ev)
+    },
+    toPet: (state) => toPet(IPC.petBreakState, state)
+  })
   // Phase 34: perch / toss / nap / dance. Created here so the zap helpers below can be handed to it.
   let fsHidden = false
   const companion: Companion = new Companion({
@@ -349,6 +359,7 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
       if (lastInputs) w.webContents.send(IPC.petInputs, lastInputs)
       w.webContents.send(IPC.petRoam, roam)
       if (testing) w.webContents.send(IPC.petTest, testing)
+      w.webContents.send(IPC.petBreakState, petBreak.state())
     })
     w.on('closed', () => {
       if (win === w) win = null
@@ -440,6 +451,7 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
     },
     destroy() {
       companion.destroy()
+      petBreak.destroy()
       if (beamTimer) clearTimeout(beamTimer)
       stopPolling()
       stopWalk()

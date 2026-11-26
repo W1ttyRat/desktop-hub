@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { defaultToggles, type MascotToggles } from '@shared/mascot'
-import { isBreakMode, type BreakMode } from '@shared/breaks'
+import { readBreakSettings, type BreakSettings } from '@shared/breaks'
 import { REACTION_LEVELS, type ReactionLevel } from '@shared/reactions'
 import { mascotDirector } from './director'
 import { mascotController } from './MascotController'
@@ -59,21 +59,22 @@ export function saveLevel(l: ReactionLevel): void {
   }
 }
 
-const BREAK_KEY = 'mascot.breaks'
+const BREAK_KEY = 'mascot.breakSettings'
+/** Before phase 62: 'off' | 'normal' | 'often'. Only read to migrate it. */
+const LEGACY_BREAK_KEY = 'mascot.breaks'
 
-export function loadBreakMode(): BreakMode {
+export function loadBreakSettings(): BreakSettings {
   try {
-    const v = localStorage.getItem(BREAK_KEY)
-    return isBreakMode(v) ? v : 'normal'
+    return readBreakSettings(localStorage.getItem(BREAK_KEY), localStorage.getItem(LEGACY_BREAK_KEY))
   } catch {
-    return 'normal'
+    return readBreakSettings(null, null)
   }
 }
 
-export function saveBreakMode(m: BreakMode): void {
-  mascotDirector.setBreakMode(m)
+export function saveBreakSettings(s: BreakSettings): void {
+  mascotDirector.configureBreaks(s)
   try {
-    localStorage.setItem(BREAK_KEY, m)
+    localStorage.setItem(BREAK_KEY, JSON.stringify(mascotDirector.breakSettings))
   } catch {
     /* applies for this run only */
   }
@@ -113,7 +114,7 @@ export function useMascotHost(): void {
     for (const k of Object.keys(saved) as (keyof MascotToggles)[]) mascotDirector.setToggle(k, saved[k])
     mascotDirector.setLevel(loadLevel())
     window.hub.pet.setRoam(saved.roam)
-    mascotDirector.setBreakMode(loadBreakMode())
+    mascotDirector.configureBreaks(loadBreakSettings())
     personaSpeaker.configure(loadPersonaSettings())
     if (!navigator.onLine) mascotDirector.onSystem({ type: 'online', value: false })
 
@@ -136,7 +137,14 @@ export function useMascotHost(): void {
     const push = (): void => window.hub.pet.pushInputs(mascotController.getInputs())
     push()
     const unsubPet = mascotController.subscribe(push)
+    // Phase 62: the pet shows the same break card and sends its buttons back.
+    const pushBreak = (): void => window.hub.pet.setBreak(mascotDirector.breakState)
+    pushBreak()
+    const unsubBreak = mascotDirector.subscribeBreak(pushBreak)
+    const unsubBreakEvent = window.hub.pet.onBreakEvent((e) => (e === 'alarm' ? mascotDirector.tick() : mascotDirector.breakAction(e)))
     return () => {
+      unsubBreak()
+      unsubBreakEvent()
       unsubPet()
       unsubCursor()
       unsubClick()

@@ -7,6 +7,7 @@ import type { Layout, LayoutPreset } from './layout'
 import type { ShellPrefs } from './shell'
 // IPC contracts shared by main, preload and renderer. Keep every channel typed here.
 import type { MascotInputs } from './mascot'
+import type { BreakAction, BreakState } from './breaks'
 import type { TestAnim } from './testAnim'
 import type { MoveStyle } from './zap'
 import type { CompanionSettings } from './desktop'
@@ -232,6 +233,14 @@ export interface HubApi {
     test(anim: TestAnim | null): void
     /** Pet side (phase 60): the forced test animation; it beats every other pose. */
     onTest(cb: (anim: TestAnim | null) => void): () => void
+    /** HUD → pet (phase 62): the break offer / countdown. Main also times its end, as a minimized HUD's timers are slowed. */
+    setBreak(state: BreakState): void
+    /** Pet side (phase 62): the break state to show. */
+    onBreakState(cb: (state: BreakState) => void): () => void
+    /** Pet side (phase 62): a button on the pet's break card. */
+    breakAction(action: BreakAction): void
+    /** HUD side (phase 62): a button pressed on the pet, or `alarm` when the countdown has run out. */
+    onBreakEvent(cb: (e: BreakAction | 'alarm') => void): () => void
     /** Pet side (phase 34): main forces a body pose (perch, dangle, tossed, land, laydown, dance, arrive, leave); null = normal. */
     onPose(cb: (p: { pose: Pose | null; facing: 1 | -1 | null }) => void): () => void
   }
@@ -529,6 +538,8 @@ export const IPC = {
   petDisplays: 'pet:displays',
   petPose: 'pet:pose',
   petTest: 'pet:test',
+  petBreakState: 'pet:break-state',
+  petBreakAction: 'pet:break-action',
   voiceWarm: 'voice:warm',
   voiceListenStart: 'voice:listen-start',
   voiceListenStop: 'voice:listen-stop',

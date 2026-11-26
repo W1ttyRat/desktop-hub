@@ -1,0 +1,52 @@
+/* Phase 62: the break card. Its own sheet because the pet window does not load the HUD styles. */
+.break-card {
+  position: fixed;
+  left: 50%;
+  bottom: 4px;
+  transform: translateX(-50%);
+  z-index: 41;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  max-width: calc(100% - 8px);
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border: 1px solid var(--primary);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bg) 90%, var(--primary));
+  color: var(--text);
+  font: 12px/1.3 system-ui, sans-serif;
+}
+.break-card.hud {
+  left: auto;
+  right: 16px;
+  bottom: 16px;
+  transform: none;
+  font-size: var(--chat-size, 14px);
+}
+.break-time {
+  font-size: 1.5em;
+  font-variant-numeric: tabular-nums;
+}
+.break-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+.break-card button {
+  padding: 2px 8px;
+  border: 1px solid var(--primary);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.break-card button.primary,
+.break-card button:hover {
+  background: color-mix(in srgb, var(--primary) 30%, transparent);
+}
