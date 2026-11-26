@@ -865,6 +865,71 @@ input.search:focus {
   padding-right: 6px;
 }
 
+/* Phase 54: list controls and the inactive group. */
+.project-controls {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: center;
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+.project-controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-dim);
+}
+.project-controls select,
+.project-controls input {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--primary) 45%, transparent);
+  border-radius: 3px;
+  padding: 3px 6px;
+  font: inherit;
+}
+.project-controls input.days {
+  width: 62px;
+}
+.chip-set {
+  display: inline-flex;
+  gap: 4px;
+}
+button.chip.toggle {
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+button.chip.toggle:hover {
+  color: var(--text);
+}
+button.chip.toggle[aria-pressed='true'] {
+  border-color: var(--secondary);
+  color: var(--secondary);
+}
+.project-group-head {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+  color: var(--text-dim);
+  font: inherit;
+  text-align: left;
+  padding: 8px 2px 2px;
+  cursor: pointer;
+}
+.project-group-head:hover {
+  color: var(--text);
+}
+.project-card.reorder {
+  cursor: grab;
+}
+
 /* Persona bubble: lives in the mascot row, in flow, so it never overlaps the chat. */
 .speech-slot {
   flex: none;

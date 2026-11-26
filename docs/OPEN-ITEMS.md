@@ -28,6 +28,9 @@ Live2D items are in the phase files (40, 42-48).
   disabled Refresh when no session is open; API-key mode says "does not apply"; a throwing usage call shows "partial";
   `rejected` strip and composer note. Re-check the unit of `rate_limit_event.utilization`.
 
+- Project list (phase 54): drag a card with the real mouse in manual sort; keep the pointer on the list while git
+  activity arrives (cards must not move; only the unit test covers it).
+
 ## Mascot and pet
 - Every character x style in the Mascot panel: idle / walk / perch / sleep / dance without a jump.
 - Gaze in Shard Illustrated: only the pupils move.

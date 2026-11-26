@@ -4,6 +4,7 @@ import { displayName, emptyOrg } from '@shared/sessionOrg'
 import { useRunningScripts } from './termRuns'
 import { useProjectTasks } from './tasksStore'
 import { Sparkline } from '../charts'
+import { afterHalf, allowDrop, altArrow, dragEnd, dragStart, dragging, refocus } from './dnd'
 import { cardState, hasActivity } from './homeBrief'
 import { useCardInfo } from './useCardInfo'
 
@@ -14,9 +15,14 @@ interface Props {
   onHide: (on: boolean) => void
   onRemove: () => void
   onOpen: (resumeSessionId?: string) => void
+  /** Set in manual sort: the card can be dragged, or moved with Alt+arrows. */
+  reorder?: {
+    onDrop: (draggedPath: string, after: boolean) => void
+    onStep: (step: -1 | 1) => void
+  }
 }
 
-export function ProjectGridCard({ project: p, onPage, onPin, onHide, onRemove, onOpen }: Props): React.JSX.Element {
+export function ProjectGridCard({ project: p, onPage, onPin, onHide, onRemove, onOpen, reorder }: Props): React.JSX.Element {
   const [past, setPast] = useState<SessionIndexEntry[] | null>(null)
   const running = useRunningScripts(p.path)
   const tasks = useProjectTasks(p.path)
@@ -39,7 +45,31 @@ export function ProjectGridCard({ project: p, onPage, onPin, onHide, onRemove, o
   }
 
   return (
-    <article className={cls} title={p.path}>
+    <article
+      className={reorder ? `${cls} reorder` : cls}
+      title={p.path}
+      data-project-path={p.path}
+      tabIndex={reorder ? 0 : undefined}
+      aria-label={reorder ? `${p.name}. Alt and arrow keys move this card.` : undefined}
+      draggable={!!reorder}
+      onDragStart={(e) => reorder && dragStart(e, 'project', p.path)}
+      onDragEnd={dragEnd}
+      onDragOver={(e) => reorder && allowDrop(e, 'project')}
+      onDrop={(e) => {
+        const id = dragging('project')
+        if (!reorder || !id) return
+        e.preventDefault()
+        reorder.onDrop(id, afterHalf(e, 'x'))
+        dragEnd()
+      }}
+      onKeyDown={(e) => {
+        const step = reorder ? altArrow(e, 'x') || altArrow(e, 'y') : 0
+        if (!reorder || !step) return
+        e.preventDefault()
+        reorder.onStep(step)
+        refocus('data-project-path', p.path)
+      }}
+    >
       <header className="project-card-head">
         <span className={`light ${state.kind}`} aria-hidden />
         <h2 className="project-name">

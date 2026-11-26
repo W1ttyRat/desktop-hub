@@ -1,7 +1,7 @@
 // Native HTML5 drag and drop helpers (no library). The dragged item lives in module state, not only in
 // dataTransfer: dataTransfer is unreadable during dragover, and this also keeps synthetic drags testable.
 
-export type DragKind = 'tab' | 'session' | 'group'
+export type DragKind = 'tab' | 'session' | 'group' | 'project'
 
 let current: { kind: DragKind; id: string } | null = null
 

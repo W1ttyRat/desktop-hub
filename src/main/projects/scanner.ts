@@ -111,11 +111,11 @@ export async function scanFolders(
   return out
 }
 
-/** Applies pin/hide prefs and sorts: pinned first, then by name. */
+/** Applies pin/hide prefs and sorts: pinned first, then by name. The service adds activity and the saved order. */
 export function toProjects(folders: readonly ScannedFolder[], prefs: ProjectPrefs): Project[] {
   const pinned = new Set(prefs.pinned.map((p) => pathKey(p)))
   const hidden = new Set(prefs.hidden.map((p) => pathKey(p)))
   return folders
-    .map((f) => ({ ...f, pinned: pinned.has(pathKey(f.path)), hidden: hidden.has(pathKey(f.path)) }))
+    .map((f) => ({ ...f, pinned: pinned.has(pathKey(f.path)), hidden: hidden.has(pathKey(f.path)), activity: null }))
     .sort((a, b) => Number(b.pinned) - Number(a.pinned) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
 }

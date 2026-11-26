@@ -3,6 +3,7 @@ import type { SessionIndexEntry } from '@shared/ipc'
 import { pathKey } from '../projects/scanner'
 
 export interface SessionIndex {
+  all(): SessionIndexEntry[]
   list(cwd: string): SessionIndexEntry[]
   get(sessionId: string): SessionIndexEntry | undefined
   upsert(entry: SessionIndexEntry): void
@@ -21,6 +22,7 @@ export const MAX_ENTRIES = 200
  */
 export function createSessionIndexOn(kv: SessionIndexKv, keep: () => Set<string> = () => new Set()): SessionIndex {
   return {
+    all: () => kv.get(),
     list: (cwd) =>
       kv
         .get()

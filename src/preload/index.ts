@@ -37,6 +37,8 @@ const api: HubApi = {
     setPinned: (path, pinned) => ipcRenderer.invoke(IPC.projectsSetPinned, path, pinned),
     setHidden: (path, hidden) => ipcRenderer.invoke(IPC.projectsSetHidden, path, hidden),
     gitInfo: (path) => ipcRenderer.invoke(IPC.projectsGitInfo, path),
+    listSettings: () => ipcRenderer.invoke(IPC.projectsListSettings),
+    setListSettings: (settings) => ipcRenderer.invoke(IPC.projectsSetListSettings, settings),
     onChanged: (cb) => {
       const listener = (_e: Electron.IpcRendererEvent, projects: Project[]): void => cb(projects)
       ipcRenderer.on(IPC.projectsChanged, listener)

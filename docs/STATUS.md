@@ -1,6 +1,6 @@
 # Status
 
-**Next up:** phases 54-58 below, one phase per session. The by-hand items of phases 42-53 stay open.
+**Next up:** phases 55-58 below, one phase per session. The by-hand items of phases 42-53 stay open.
 
 Phases 0-39 are built (old phase files are in git history). Their unchecked by-hand tests are in
 [OPEN-ITEMS.md](OPEN-ITEMS.md).
@@ -27,7 +27,8 @@ Base: the `live2d` style from [phase 40](phases/phase-40-live2d-style.md) (Shard
   (pet window, roaming layer) and packaged build made (2026-11-26); by-eye check on screen and the packaged run open
 
 ## Projects and UI freedom (phases 54-58, independent of Nyx)
-- [ ] [54 Project list sorting and filters by activity](phases/phase-54-project-list-activity.md)
+- [x] [54 Project list sorting and filters by activity](phases/phase-54-project-list-activity.md): checked over CDP with the
+  real project list (2026-11-26); by-hand mouse checks in OPEN-ITEMS
 - [ ] [55 UI scale, appearance, window memory](phases/phase-55-ui-scale-appearance.md)
 - [ ] [56 Resizable and rearrangeable shell](phases/phase-56-resizable-layout.md) (after 55)
 - [ ] [57 Customizable panels and project cards](phases/phase-57-custom-panels-cards.md) (after 54 and 55)

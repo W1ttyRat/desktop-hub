@@ -1,3 +1,4 @@
+import type { ProjectActivity, ProjectListSettings } from './projectList'
 import type { NoteDoc } from './notes'
 import type { SessionOrg } from './sessionOrg'
 import type { Layout } from './layout'
@@ -55,6 +56,8 @@ export interface Project {
   missing: boolean
   pinned: boolean
   hidden: boolean
+  /** null until git was read once; the list arrives first and activity follows as an update. */
+  activity: ProjectActivity | null
 }
 
 /** Read-only git state of a project folder. */
@@ -171,6 +174,9 @@ export interface HubApi {
     setHidden(path: string, hidden: boolean): Promise<Project[]>
     /** Read-only git branch / dirty state for a listed project. */
     gitInfo(path: string): Promise<GitInfo>
+    /** Saved sort, filters, inactive threshold and manual order; the list arrives already ordered by them. */
+    listSettings(): Promise<ProjectListSettings>
+    setListSettings(settings: ProjectListSettings): Promise<ProjectListSettings>
     /** Fires when the folder watcher sees a change. Returns an unsubscribe function. */
     onChanged(cb: (projects: Project[]) => void): () => void
   }
@@ -430,6 +436,8 @@ export const IPC = {
   projectsSetPinned: 'projects:set-pinned',
   projectsSetHidden: 'projects:set-hidden',
   projectsGitInfo: 'projects:git-info',
+  projectsListSettings: 'projects:list-settings',
+  projectsSetListSettings: 'projects:set-list-settings',
   projectsChanged: 'projects:changed',
   commandsGet: 'commands:get',
   commandsSet: 'commands:set',

@@ -6,7 +6,7 @@ import type { Project } from '@shared/ipc'
 import { runGitBriefing } from './gitBriefing'
 
 // Uses this repo itself (always a git repo with history) plus an empty non-repo folder.
-const proj = (name: string, path: string): Project => ({ name, path, source: 'manual', missing: false, pinned: false, hidden: false })
+const proj = (name: string, path: string): Project => ({ name, path, source: 'manual', missing: false, pinned: false, hidden: false, activity: null })
 
 describe('runGitBriefing', () => {
   it('finds commits in a real repo and ignores non-repos', async () => {

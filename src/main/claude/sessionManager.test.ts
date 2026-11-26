@@ -73,6 +73,7 @@ function setup(over: { exists?: boolean; known?: SessionIndexEntry; trusted?: bo
     executablePath: () => 'claude.exe',
     emit: (e) => events.push(e),
     index: {
+      all: () => [],
       list: () => stored,
       get: (id) => stored.find((s) => s.sessionId === id),
       upsert: (e) => {

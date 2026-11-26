@@ -2,7 +2,10 @@
 import { BrowserWindow, app, dialog, ipcMain } from 'electron'
 import { join, resolve } from 'node:path'
 import { IPC, type GitInfo, type Project } from '@shared/ipc'
-import { projectStore, type ProjectStore } from '../store/projects'
+import { buildActivity, orderProjects, sanitizeListSettings, type ProjectListSettings } from '@shared/projectList'
+import { projectStore } from '../store/projects'
+import { createSessionIndex } from '../store/sessions'
+import { createActivityCache } from './activity'
 import { pathKey, scanFolders, toProjects } from './scanner'
 import { readGitInfo } from './gitInfo'
 import { watchProjectRoots, type ProjectWatcher } from './watcher'
@@ -16,10 +19,45 @@ let current: Project[] = []
  */
 const documentsDirs = (): string[] => [join(app.getPath('home'), 'Documents')]
 
+const activity = createActivityCache({
+  get: () => projectStore().get('gitActivity'),
+  set: (v) => projectStore().set('gitActivity', v)
+})
+
+const listSettings = (): ProjectListSettings => sanitizeListSettings(projectStore().get('list'))
+
+/** Adds activity (hub sessions + cached git) and puts the list in the saved order. */
+function decorate(projects: readonly Project[]): Project[] {
+  const now = Date.now()
+  const sessions = new Map<string, number[]>()
+  for (const s of createSessionIndex().all()) {
+    const key = pathKey(s.cwd)
+    sessions.set(key, [...(sessions.get(key) ?? []), s.lastUsed])
+  }
+  const withActivity = projects.map((p) => {
+    const key = pathKey(p.path)
+    const git = activity.get(key)
+    return { ...p, activity: git ? buildActivity(sessions.get(key) ?? [], git, now) : null }
+  })
+  return orderProjects(withActivity, listSettings(), now)
+}
+
+/** Background git read; the windows get the list again only if something changed. */
+function refreshActivity(): void {
+  const targets = current.filter((p) => !p.missing).map((p) => ({ key: pathKey(p.path), path: p.path }))
+  activity
+    .refresh(targets)
+    .then((changed) => {
+      if (changed) broadcast((current = decorate(current)))
+    })
+    .catch((e: unknown) => console.warn('[projects] activity refresh failed:', e instanceof Error ? e.message : e))
+}
+
 async function rescan(): Promise<Project[]> {
   const s = projectStore()
   const folders = await scanFolders({ documentsDirs: documentsDirs(), manualDirs: s.get('manualFolders') })
-  current = toProjects(folders, { pinned: s.get('pinned'), hidden: s.get('hidden') })
+  current = decorate(toProjects(folders, { pinned: s.get('pinned'), hidden: s.get('hidden') }))
+  refreshActivity()
   return current
 }
 
@@ -45,7 +83,7 @@ function knownPath(raw: unknown): Project {
   return p
 }
 
-function toggle(list: keyof Omit<ProjectStore, 'manualFolders'>, path: string, on: boolean): void {
+function toggle(list: 'pinned' | 'hidden', path: string, on: boolean): void {
   const s = projectStore()
   const key = pathKey(path)
   const rest = s.get(list).filter((x) => pathKey(x) !== key)
@@ -101,6 +139,15 @@ export function registerProjectIpc(): void {
     const p = knownPath(raw)
     if (p.missing) return { isRepo: false, branch: null, dirtyCount: 0, ahead: 0, behind: 0, lastCommit: null }
     return readGitInfo(p.path)
+  })
+
+  ipcMain.handle(IPC.projectsListSettings, () => listSettings())
+
+  ipcMain.handle(IPC.projectsSetListSettings, (_e, raw: unknown) => {
+    const next = sanitizeListSettings(raw)
+    projectStore().set('list', next)
+    broadcast((current = decorate(current)))
+    return next
   })
 
   rescan()

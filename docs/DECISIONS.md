@@ -135,3 +135,6 @@ The full per-phase history is in git (`git log -p docs/DECISIONS.md`).
   split rebuilds the twin tails where the drawn ledge hid them.
 - A Live2D character without a seated model perches with the Illustrated strip; without a walking model, it walks
   with the standing one (phase 50).
+- Project list order (phase 54) is applied in main, so the grid, picker, palette and quick window share it. Git activity
+  is cached in `projects.json`: the list never waits for git and starts in a settled order after a restart. Activity that
+  was never read counts as active. While the pointer is on the grid only background updates are held back.

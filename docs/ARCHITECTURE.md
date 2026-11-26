@@ -4,6 +4,7 @@
 ```
 main (Node)
   projects/scanner.ts       Documents top level + manual list; chokidar depth: 0
+  projects/activity.ts      cached git activity; order and groups come from shared/projectList.ts
   claude/sdkPaths.ts        where the SDK's spawned executable lives (dev vs. packaged/asar-unpacked)
   claude/auth.ts            auth mode (a/b), safeStorage key, ALLOW_LOCAL_LOGIN flag
   claude/sessionManager.ts  per tab: message queue → AsyncIterable prompt → query(); events → IPC;
