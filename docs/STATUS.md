@@ -1,6 +1,6 @@
 # Status
 
-**Next up:** [phase 61](phases/phase-61-session-terminal.md). The by-hand items of phases 42-53 and
+**Next up:** [phase 62](phases/phase-62-break-timer.md). The by-hand items of phases 42-53 and
 [OPEN-ITEMS.md](OPEN-ITEMS.md) stay open.
 
 Phases 0-39 are built (old phase files are in git history). Their unchecked by-hand tests are in
@@ -44,7 +44,8 @@ Base: the `live2d` style from [phase 40](phases/phase-40-live2d-style.md) (Shard
   built app (2026-11-26); real music stop and by-eye checks in OPEN-ITEMS
 - [x] [60 Mascot page test controls and wording](phases/phase-60-mascot-test-controls.md): every button captured over CDP in
   dev on both targets (Nyx Live2D, 2026-11-26); by-eye checks in OPEN-ITEMS
-- [ ] [61 Terminal in a project session](phases/phase-61-session-terminal.md)
+- [x] [61 Terminal in a project session](phases/phase-61-session-terminal.md): checked over CDP in dev with two project
+  sessions (2026-11-26)
 - [ ] [62 Break timer](phases/phase-62-break-timer.md)
 - [ ] [63 Watching video and listening to music](phases/phase-63-watch-and-listen.md)
 - [ ] [64 Better happy and worried animations](phases/phase-64-mood-animations.md)
