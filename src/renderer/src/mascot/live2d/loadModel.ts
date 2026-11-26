@@ -3,7 +3,7 @@
  * `@pixi/unsafe-eval` replaces pixi's `new Function` uniform code, so the CSP stays without `unsafe-eval`.
  */
 import type { Renderer as PixiRenderer } from '@pixi/core'
-import type { Live2dCharacter } from '@shared/live2d'
+import type { Live2dModelId } from '@shared/live2d'
 
 const coreUrls = import.meta.glob('../../../../../resources/live2d/core/*.js', { query: '?url', import: 'default' }) as Record<string, () => Promise<string>>
 const files = import.meta.glob('../../../../../resources/live2d/*/*.{moc3,png}', { query: '?url', import: 'default' }) as Record<string, () => Promise<string>>
@@ -46,14 +46,14 @@ export interface ModelView {
 /** One per window: the Cubism shaders are a singleton of the library and only work in the context that made them. */
 let shared: PixiRenderer | null = null
 
-export async function loadModel(char: Live2dCharacter, onLost: () => void): Promise<ModelView> {
+export async function loadModel(id: Live2dModelId, onLost: () => void): Promise<ModelView> {
   await loadCore()
   const [{ Renderer, ShaderSystem }, { install }, { Live2DModel }, moc, texture] = await Promise.all([
     import('@pixi/core'),
     import('@pixi/unsafe-eval'),
     import('pixi-live2d-display/cubism4'),
-    urlOf(`/live2d/${char}/${char}.moc3`),
-    urlOf(`/live2d/${char}/texture_00.png`)
+    urlOf(`/live2d/${id}/${id}.moc3`),
+    urlOf(`/live2d/${id}/texture_00.png`)
   ])
   install({ ShaderSystem })
   // Settings are built here: Vite renames the files, so the relative paths of a model3.json would not resolve.

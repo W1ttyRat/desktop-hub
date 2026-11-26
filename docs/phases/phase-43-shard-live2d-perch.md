@@ -11,8 +11,7 @@ sheet). Do not count on new AI art (Gemini refused or failed before).
 - [ ] Layer split for the seated pose; hidden areas filled
 - [ ] Rig: face parameters as in the standing model (same ids), hair, breath, a leg swing parameter
 - [ ] Export to `resources/live2d/shard-sit/` (sibling folder: the glob in `loadModel.ts` is one level deep)
-- [ ] Code: choose the model by character + pose (`loadModel` hardcodes `<char>/<char>.moc3`, `figures` is keyed by
-  character); the shared WebGL renderer stays
+- [ ] Code: add the seated model to the model-per-pose loader built in phase 42 (`modelFor` in `live2d.ts`)
 - [ ] Anchor the seated model's seat on `PERCH_SEAT_FRAC` (`placeFigure` only places feet on `GROUND`)
 - [ ] `usesStrip` becomes per character: Shard stops using the `perch` strip; Volt still uses it. `perch_music` has no
   strip (today: standing model with `clipMotion`), so point it at the seated model too

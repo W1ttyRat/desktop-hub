@@ -1,11 +1,23 @@
 /**
- * Phase 40: one Live2D figure per character and window, shared by all mascot canvases of that window. Draws it into a
- * 2D canvas where the sprite would go and keeps a small alpha grid for the pixel hit-test.
+ * Phase 40: one Live2D figure per model and window, shared by all mascot canvases of that window. Draws it into a
+ * 2D canvas where the sprite would go and keeps a small alpha grid for the pixel hit-test. Phase 42: a character can
+ * have more than one model (standing, walking); they share one motion state.
  */
-import { figureBox, Live2dMotion, placeFigure, windowDrag, type FigureBox, type Live2dCharacter } from '@shared/live2d'
+import {
+  figureBox,
+  Live2dMotion,
+  modelFor,
+  placeFigure,
+  strideMotion,
+  WALK_MODELS,
+  windowDrag,
+  type FigureBox,
+  type Live2dCharacter,
+  type Live2dModelId
+} from '@shared/live2d'
 import type { MascotInputs } from '@shared/mascot'
 import { GROUND, MASCOT_ASPECT } from '@shared/rig'
-import { SHARD_AXIS_FRAC, type BodyMotion } from '@shared/sprites'
+import { SHARD_AXIS_FRAC, type BodyMotion, type ClipName } from '@shared/sprites'
 import type { ModelView } from './loadModel'
 
 export type Live2dStatus = 'idle' | 'loading' | 'ready' | 'failed'
@@ -22,17 +34,22 @@ interface Figure {
   status: Live2dStatus
   view: ModelView | null
   box: FigureBox | null
+  hit: Uint8ClampedArray | null
+  hitAt: number
+}
+/** Moving state of one character, shared by its models so gaze, springs and blink carry over a model swap. */
+interface Actor {
   motion: Live2dMotion
   last: number
   win: { x: number; y: number }
   params: Record<string, number>
-  hit: Uint8ClampedArray | null
-  hitAt: number
 }
-const figures = new Map<Live2dCharacter, Figure>()
+const figures = new Map<Live2dModelId, Figure>()
+const actors = new Map<Live2dCharacter, Actor>()
 const listeners = new Set<() => void>()
 const emit = (): void => listeners.forEach((l) => l())
 
+/** Status of the standing model: the one whose failure means the style is off. */
 export const live2dStatus = (c: Live2dCharacter): Live2dStatus => figures.get(c)?.status ?? 'idle'
 export function subscribeLive2d(l: () => void): () => void {
   listeners.add(l)
@@ -50,7 +67,7 @@ function context(w: number, h: number): CanvasRenderingContext2D {
 
 function fail(f: Figure, why: unknown): void {
   if (f.status === 'failed') return
-  console.warn('[mascot] Live2D is off, Illustrated is shown instead:', why)
+  console.warn('[mascot] a Live2D model is off, its fallback is shown instead:', why)
   f.status = 'failed'
   const v = f.view
   f.view = null
@@ -74,25 +91,16 @@ function measure(v: ModelView): FigureBox {
   return { left: b.left / s, right: b.right / s, top: b.top / s, bottom: b.bottom / s, feetX: b.feetX / s }
 }
 
-function figure(char: Live2dCharacter): Figure {
-  const known = figures.get(char)
+/** Returns the model's figure, starting the load on first use. */
+function figure(id: Live2dModelId): Figure {
+  const known = figures.get(id)
   if (known) return known
-  const f: Figure = {
-    status: 'loading',
-    view: null,
-    box: null,
-    motion: new Live2dMotion(char),
-    last: 0,
-    win: { x: window.screenX, y: window.screenY },
-    params: {},
-    hit: null,
-    hitAt: 0
-  }
-  figures.set(char, f)
+  const f: Figure = { status: 'loading', view: null, box: null, hit: null, hitAt: 0 }
+  figures.set(id, f)
   void (async () => {
     try {
       const { loadModel } = await import('./loadModel')
-      f.view = await loadModel(char, () => fail(f, 'WebGL context lost'))
+      f.view = await loadModel(id, () => fail(f, 'WebGL context lost'))
       f.box = measure(f.view)
       f.status = 'ready'
       emit()
@@ -103,9 +111,22 @@ function figure(char: Live2dCharacter): Figure {
   return f
 }
 
+function actor(char: Live2dCharacter): Actor {
+  let a = actors.get(char)
+  if (!a) {
+    a = { motion: new Live2dMotion(char), last: 0, win: { x: window.screenX, y: window.screenY }, params: {} }
+    actors.set(char, a)
+  }
+  return a
+}
+
 export interface Live2dDraw {
   char: Live2dCharacter
   inputs: MascotInputs
+  clip: ClipName
+  /** The clip's playback rate (running is a faster walk). */
+  rate: number
+  /** Body motion of the clip, for a model that cannot make the movement itself. */
   motion: BodyMotion
   /** Canvas size in CSS px. */
   width: number
@@ -116,32 +137,46 @@ export interface Live2dDraw {
   jumping: boolean
 }
 
-/** The last Live2D frame drawn; null when a strip was drawn instead. */
-let lastDraw: { f: Figure; d: Live2dDraw } | null = null
+/** The last Live2D frame drawn, with the body motion it used; null when a strip was drawn instead. */
+let lastDraw: { f: Figure; d: Live2dDraw; m: BodyMotion } | null = null
 let hitCtx: CanvasRenderingContext2D | null = null
 
-/** Draws the figure. False = draw the fallback strip instead. While the model loads nothing is drawn. */
-export function drawLive2d(ctx: CanvasRenderingContext2D, d: Live2dDraw): boolean {
-  const f = figure(d.char)
-  if (f.status === 'failed') return false
+/** What `drawLive2d` did: the model it drew, 'loading' (nothing yet) or null (draw the fallback strip instead). */
+export type Live2dDrawn = Live2dModelId | 'loading' | null
+
+/** Draws the figure. While the standing model loads nothing is drawn; a clip's own model falls back to it. */
+export function drawLive2d(ctx: CanvasRenderingContext2D, d: Live2dDraw): Live2dDrawn {
+  const base = figure(d.char)
+  if (base.status === 'failed') return null
   lastDraw = null
-  if (!f.view || !f.box) return true
+  if (!base.view) return 'loading'
+  // Load the walking model early, so the first step does not wait for it.
+  const walkId = WALK_MODELS[d.char]
+  if (walkId) figure(walkId)
+  const wanted = modelFor(d.char, d.clip)
+  const ownFigure = wanted === d.char ? null : figure(wanted)
+  const own = ownFigure?.status === 'ready'
+  const f = ownFigure && own ? ownFigure : base
+  if (!f.view || !f.box) return 'loading'
   try {
     const v = f.view
     const w = Math.ceil(d.width * d.dpr)
     const h = Math.ceil(d.size * d.dpr)
     // The canvas only grows, so differently sized mascots in one window do not resize it every frame.
     if (v.canvas.width < w || v.canvas.height < h) v.resize(Math.max(w, v.canvas.width), Math.max(h, v.canvas.height))
-    const dt = d.now - f.last
+    const a = actor(d.char)
+    const dt = d.now - a.last
     if (dt >= STEP_MIN_S) {
       const x = window.screenX
       const y = window.screenY
-      f.params = f.motion.step({ inputs: d.inputs, ...windowDrag(f.win, { x, y }, dt, d.jumping) }, dt)
-      f.win = { x, y }
-      f.last = d.now
+      const walk = d.clip === 'walk' ? d.rate : 0
+      a.params = a.motion.step({ inputs: d.inputs, walk, ...windowDrag(a.win, { x, y }, dt, d.jumping) }, dt)
+      a.win = { x, y }
+      a.last = d.now
     }
-    v.render(f.params, placeFigure(f.box, w, h), Math.min(50, dt * 1000))
-    const m = d.motion
+    v.render(a.params, placeFigure(f.box, w, h), Math.min(50, dt * 1000))
+    // A model with moving legs only bobs; the standing model keeps the clip's whole-body walk motion.
+    const m = own && d.clip === 'walk' ? strideMotion(a.motion.stride) : d.motion
     const fx = d.width * SHARD_AXIS_FRAC
     const fy = d.size * GROUND
     ctx.save()
@@ -159,11 +194,12 @@ export function drawLive2d(ctx: CanvasRenderingContext2D, d: Live2dDraw): boolea
       hitCtx.drawImage(v.canvas, 0, 0, w, h, 0, 0, HIT_W, HIT_H)
       f.hit = hitCtx.getImageData(0, 0, HIT_W, HIT_H).data
     }
-    lastDraw = { f, d }
-    return true
+    lastDraw = { f, d, m }
+    return own ? wanted : d.char
   } catch (e) {
     fail(f, e)
-    return false
+    // A broken walking model leaves the standing one, which takes over from the next frame.
+    return f === base ? null : 'loading'
   }
 }
 
@@ -176,8 +212,7 @@ export function clearLive2dHit(): void {
 export function live2dHit(x: number, y: number): boolean | null {
   const hit = lastDraw?.f.hit
   if (!lastDraw || !hit) return null
-  const { d } = lastDraw
-  const m = d.motion
+  const { d, m } = lastDraw
   // Undo the body motion (it turns and scales about the feet).
   const fx = d.width * SHARD_AXIS_FRAC
   const fy = d.size * GROUND

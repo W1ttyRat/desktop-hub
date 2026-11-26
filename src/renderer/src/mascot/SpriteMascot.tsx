@@ -59,6 +59,7 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
     let colors = readColors()
     const look = { x: 0, y: 0 }
     const playback = new ClipPlayback()
+    let lastModel = ''
     let lastPoke = controller.getInputs().poke
     let last = performance.now()
     let frame = 0
@@ -119,11 +120,26 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
           const strip =
             style === 'live2d' && usesStrip(cur.clip, isPacked(character, cur.clip)) && stripSet(character, LIVE2D_FALLBACK).get(cur.clip, t) !== null
           const live =
-            style === 'live2d' &&
-            isLive2dCharacter(character) &&
-            !strip &&
-            drawLive2d(target, { char: character, inputs: s, motion: clipMotion(cur.clip, t), width, size, dpr, now: t, jumping: zv !== null })
+            style === 'live2d' && isLive2dCharacter(character) && !strip
+              ? drawLive2d(target, {
+                  char: character,
+                  inputs: s,
+                  clip: cur.clip,
+                  rate: pick.rate,
+                  motion: clipMotion(cur.clip, t),
+                  width,
+                  size,
+                  dpr,
+                  now: t,
+                  jumping: zv !== null
+                })
+              : null
           if (live) {
+            if (live !== 'loading' && live !== lastModel) {
+              // A glitch covers the swap between a character's standing and walking model.
+              if (lastModel) glitch.trigger(0.8)
+              lastModel = live
+            }
             target.restore()
             return
           }
