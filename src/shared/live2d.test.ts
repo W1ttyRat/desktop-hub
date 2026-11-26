@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
+  BEAT_HZ,
+  extraModels,
   figureBox,
   isLive2dCharacter,
   Live2dMotion,
   modelFor,
   placeFigure,
+  placeModel,
   strideMotion,
   usesStrip,
   windowDrag,
@@ -12,7 +15,7 @@ import {
 } from './live2d'
 import { initialMascot } from './mascot'
 import { GROUND } from './rig'
-import { SHARD_AXIS_FRAC } from './sprites'
+import { PERCH_SEAT_FRAC, SHARD_AXIS_FRAC } from './sprites'
 
 const frame = (p: Partial<Live2dFrame['inputs']> = {}, walk = 0): Live2dFrame => ({
   inputs: { ...initialMascot, ...p },
@@ -54,10 +57,53 @@ describe('rules', () => {
     expect(['shard', 'volt', 'nyx'].map(isLive2dCharacter)).toEqual([true, true, false])
   })
   it('uses the strip for seated, lying and sleeping clips that have art', () => {
-    expect(usesStrip('perch', true)).toBe(true)
-    expect(usesStrip('sleep', true)).toBe(true)
-    expect(usesStrip('perch_music', false)).toBe(false)
-    expect(usesStrip('walk', true)).toBe(false)
+    expect(usesStrip('volt', 'perch', true, true)).toBe(true)
+    expect(usesStrip('shard', 'sleep', true, true)).toBe(true)
+    expect(usesStrip('volt', 'perch_music', false, true)).toBe(false)
+    expect(usesStrip('shard', 'walk', true, false)).toBe(false)
+  })
+  it('keeps the perch strip for Shard only until the seated model is ready', () => {
+    expect(usesStrip('shard', 'perch', true, false)).toBe(true)
+    expect(usesStrip('shard', 'perch', true, true)).toBe(false)
+  })
+})
+
+describe('sitting', () => {
+  it("draws both perch clips with Shard's seated model, and nothing new for Volt", () => {
+    expect(modelFor('shard', 'perch')).toBe('shard-sit')
+    expect(modelFor('shard', 'perch_music')).toBe('shard-sit')
+    expect(modelFor('volt', 'perch')).toBe('volt')
+    expect(extraModels('shard')).toEqual(['shard-walk', 'shard-sit'])
+    expect(extraModels('volt')).toEqual([])
+  })
+  it('puts the seat on the perch line without growing the shorter figure', () => {
+    const box = { left: 10, right: 550, top: 40, bottom: 1290, feetX: 308 }
+    const p = placeModel('shard-sit', box, 200, 310)
+    expect(871 * p.scale + p.y).toBeCloseTo(310 * PERCH_SEAT_FRAC)
+    expect(308 * p.scale + p.x).toBeCloseTo(200 * SHARD_AXIS_FRAC)
+    expect((box.bottom - box.top) * p.scale).toBeLessThan(310 * 0.8)
+    expect(box.top * p.scale + p.y).toBeGreaterThanOrEqual(0)
+    expect(box.bottom * p.scale + p.y).toBeLessThanOrEqual(310)
+    expect(placeModel('shard', box, 200, 310)).toEqual(placeFigure(box, 200, 310))
+  })
+  it('swings the legs gently, fully with music, and not at all when not sitting', () => {
+    const peak = (sit?: 'perch' | 'perch_music'): number => {
+      const m = new Live2dMotion('shard', () => 1)
+      return Math.max(...Array.from({ length: 400 }, () => Math.abs(m.step({ ...frame(), sit }, 1 / 60).ParamLegSwing)))
+    }
+    expect(peak()).toBe(0)
+    expect(peak('perch')).toBeCloseTo(0.45, 1)
+    expect(peak('perch_music')).toBeGreaterThan(0.98)
+  })
+  it('dips the head and kicks the other leg on every beat', () => {
+    const m = new Live2dMotion('shard', () => 1)
+    const beatFrame = { ...frame(), sit: 'perch_music' as const }
+    const dt = 1 / BEAT_HZ / 20
+    const out = Array.from({ length: 40 }, () => m.step(beatFrame, dt))
+    // Steps 20 and 40 are whole beats, step 10 lies between two.
+    expect(out[19].ParamLegSwing).toBeCloseTo(-1)
+    expect(out[39].ParamLegSwing).toBeCloseTo(1)
+    expect(out[19].ParamAngleY).toBeLessThan(out[9].ParamAngleY - 10)
   })
 })
 

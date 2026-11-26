@@ -1,17 +1,21 @@
 /** Phase 40: Live2D style. Pure and tested: which clips it draws itself, where the figure stands, and the model parameters per frame. */
 import type { MascotInputs } from './mascot'
 import { GROUND } from './rig'
-import { SHARD_AXIS_FRAC, type ArtStyle, type BodyMotion, type ClipName } from './sprites'
+import { PERCH_SEAT_FRAC, SHARD_AXIS_FRAC, type ArtStyle, type BodyMotion, type ClipName } from './sprites'
 
 export const LIVE2D_CHARACTERS = ['shard', 'volt'] as const
 export type Live2dCharacter = (typeof LIVE2D_CHARACTERS)[number]
 export const isLive2dCharacter = (c: string): c is Live2dCharacter => (LIVE2D_CHARACTERS as readonly string[]).includes(c)
 
 /** A model on disk: the standing one is named after the character; poses it cannot make have their own (phase 42). */
-export type Live2dModelId = Live2dCharacter | 'shard-walk'
-export const WALK_MODELS: Partial<Record<Live2dCharacter, Live2dModelId>> = { shard: 'shard-walk' }
-/** The model that draws this clip. Without a walk model the standing one does everything. */
-export const modelFor = (char: Live2dCharacter, clip: ClipName): Live2dModelId => (clip === 'walk' ? (WALK_MODELS[char] ?? char) : char)
+export type Live2dModelId = Live2dCharacter | 'shard-walk' | 'shard-sit'
+const CLIP_MODELS: Partial<Record<Live2dCharacter, Partial<Record<ClipName, Live2dModelId>>>> = {
+  shard: { walk: 'shard-walk', perch: 'shard-sit', perch_music: 'shard-sit' }
+}
+/** The model that draws this clip. A character without a model for it uses the standing one. */
+export const modelFor = (char: Live2dCharacter, clip: ClipName): Live2dModelId => CLIP_MODELS[char]?.[clip] ?? char
+/** The character's models besides the standing one. */
+export const extraModels = (char: Live2dCharacter): Live2dModelId[] => [...new Set(Object.values(CLIP_MODELS[char] ?? {}))]
 
 /** Strides (both legs) per second at walking speed; running multiplies it by the clip rate. */
 const STRIDE_HZ = 1.4
@@ -34,8 +38,21 @@ export type MascotStyle = ArtStyle | 'live2d'
 export const LIVE2D_FALLBACK: ArtStyle = 'illustrated'
 
 const STRIP_CLIPS: readonly ClipName[] = ['perch', 'perch_music', 'laydown', 'laydown_sleep', 'sleep']
-/** The model only stands: seated, lying and sleeping clips use the fallback strip when the character has that art. */
-export const usesStrip = (clip: ClipName, packed: boolean): boolean => packed && STRIP_CLIPS.includes(clip)
+/**
+ * The standing model only stands: seated, lying and sleeping clips use the fallback strip when the character has that
+ * art, unless its own model for the clip is ready to be drawn.
+ */
+export const usesStrip = (char: Live2dCharacter, clip: ClipName, packed: boolean, ownReady: boolean): boolean =>
+  packed && STRIP_CLIPS.includes(clip) && (modelFor(char, clip) === char || !ownReady)
+
+/** The row of a seated model's art that rests on the edge, in model px (`LEDGE_TOP` in `split_shard_sit.py`). */
+const SEAT_Y: Partial<Record<Live2dModelId, number>> = { 'shard-sit': 871 }
+export const isSeatedModel = (id: Live2dModelId): boolean => SEAT_Y[id] !== undefined
+/**
+ * Hair top to boot soles of a seated figure as a fraction of the canvas height. As large as the room below the seat
+ * allows; the head is still about a fifth smaller than the standing model's.
+ */
+const SEATED_HEIGHT = 0.79
 
 /** Top of the figure as a fraction of the canvas height; like the strips, with headroom for looking up. */
 const TOP_FRAC = 0.045
@@ -59,6 +76,15 @@ export function placeFigure(box: FigureBox, width: number, height: number): { sc
   const byRight = (width * RIGHT_FRAC - axis) / Math.max(1, box.right - box.feetX)
   const scale = Math.min(byHeight, byLeft, byRight)
   return { scale, x: axis - box.feetX * scale, y: height * GROUND - box.bottom * scale }
+}
+
+/** Where a model goes in the canvas: a standing one has its feet on the ground, a seated one its seat on the edge. */
+export function placeModel(id: Live2dModelId, box: FigureBox, width: number, height: number): { scale: number; x: number; y: number } {
+  const seatY = SEAT_Y[id]
+  if (seatY === undefined) return placeFigure(box, width, height)
+  // Not fitted to the canvas height like a standing figure: the shorter seated one would grow.
+  const scale = (height * SEATED_HEIGHT) / Math.max(1, box.bottom - box.top)
+  return { scale, x: width * SHARD_AXIS_FRAC - box.feetX * scale, y: height * PERCH_SEAT_FRAC - seatY * scale }
 }
 
 /** Bounds of the opaque pixels of an RGBA image, or null when it is empty. */
@@ -97,6 +123,10 @@ interface Gains {
   bodyZ: number
   bodySway: number
 }
+/** Head dip and tilt on the beat, parameter degrees. */
+const BEAT_NOD = 14
+const BEAT_TILT = 8
+
 /** Same values as `shard-pet` / `volt-pet`; Volt's rig shows gaps beyond these angles. */
 const GAINS: Record<Live2dCharacter, Gains> = {
   shard: { angleX: 24, angleY: 18, angleZ: 6, sway: 3, bodyZ: 3, bodySway: 2 },
@@ -144,7 +174,15 @@ export interface Live2dFrame {
   dragY: number
   /** Playback rate of the walk clip (1 walk, 1.7 run); 0 when not walking. */
   walk: number
+  /** Which seated clip is playing, if any. */
+  sit?: 'perch' | 'perch_music'
 }
+
+/** Beats per second while music plays. The media host only says that something plays, so the tempo is fixed. */
+export const BEAT_HZ = 1.7
+/** Idle leg swing while sitting: cycles per second and size. */
+const IDLE_SWING_HZ = 0.3
+const IDLE_SWING = 0.45
 
 /** Keeps the moving state of one character (shared by its models) and gives the parameter values per frame. */
 export class Live2dMotion {
@@ -229,14 +267,21 @@ export class Live2dMotion {
     const brow = clamp(this.brow + Math.sin(t * 0.5) * 0.15 + ly * 0.3, -1, 1)
 
     // Shard's front hair bobs with nods; Volt's front locks swing with turns.
+    // Sitting: the legs swing lazily; with music one leg kicks out on every beat and the head dips with it.
+    const music = f.sit === 'perch_music'
+    const beat = Math.cos(t * BEAT_HZ * Math.PI)
+    const legSwing = music ? beat : f.sit ? Math.sin(t * IDLE_SWING_HZ * 2 * Math.PI) * IDLE_SWING : 0
+    const nod = music ? beat ** 4 : 0
+
     const frontTo = this.char === 'shard' ? dy * 0.8 + lift + Math.sin(t * 1.3) * 0.3 : push * 0.7 + Math.sin(t * 1.3) * 0.2
     return {
       // Swing is -1..1 (which leg is forward); step lifts the leg on its way forward. Models without legs ignore both.
       ParamWalk: Math.sin(this.stride) * (f.walk > 1 ? 1 : WALK_SWING),
       ParamStep: f.walk > 0 ? Math.cos(this.stride) : 0,
+      ParamLegSwing: legSwing,
       ParamAngleX: lx * g.angleX,
-      ParamAngleY: ly * g.angleY,
-      ParamAngleZ: -lx * g.angleZ + Math.sin(t * 0.9) * g.sway,
+      ParamAngleY: ly * g.angleY - nod * BEAT_NOD,
+      ParamAngleZ: -lx * g.angleZ + (music ? beat * BEAT_TILT : Math.sin(t * 0.9) * g.sway),
       ParamEyeBallX: lx * 0.7,
       ParamEyeBallY: ly * 0.7,
       ParamBreath: (Math.sin(t * 1.6) + 1) / 2,
