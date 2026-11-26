@@ -3,6 +3,7 @@ import gazeJson from '../../../../resources/mascot/illustrated/gaze.json'
 import type { FrameEyes } from '@shared/aigaze'
 import { recolorPixel, recolorSmooth, themeId, type ThemeKeys } from '@shared/recolor'
 import { CELL, LAZY_RELEASE_S, drawScale, type ArtStyle, type BodyMotion, clipDef, CLIP_SPECS, type ClipDef, type ClipName, type PaletteEntry } from '@shared/sprites'
+import { frameBounds, type Bounds } from '@shared/signature'
 import type { MascotCharacter } from './pictureLayout'
 
 /**
@@ -170,6 +171,8 @@ interface HitState {
   dy: number
   k: number
 }
+/** The whole-body motion of a frame that borrows another clip's drawing. */
+let lastMotion: BodyMotion | null = null
 let lastHit: HitState | null = null
 
 /** Is canvas point (x, y) over an opaque pixel of the last drawn sprite frame? Null = nothing drawn yet. */
@@ -181,6 +184,21 @@ export function spriteHit(x: number, y: number): boolean | null {
   const sy = (y - h.dy) / h.k
   if (sx < 0 || sy < 0 || sx >= cell.w || sy >= cell.h) return false
   return h.c.hit[h.frame * h.c.hitW * h.c.hitH + Math.floor(sy / HIT_DIV) * h.c.hitW + Math.floor(sx / HIT_DIV)] === 1
+}
+
+const bounds = new WeakMap<Uint8Array, Map<number, Bounds | null>>()
+
+/** Phase 65: where the last body frame's figure is, for effects (canvas px, before mirroring and body motion). */
+export function spriteFigure(): (Bounds & { motion: BodyMotion | null }) | null {
+  const h = lastHit
+  if (!h) return null
+  let byFrame = bounds.get(h.c.hit)
+  if (!byFrame) bounds.set(h.c.hit, (byFrame = new Map()))
+  let b = byFrame.get(h.frame)
+  if (b === undefined) byFrame.set(h.frame, (b = frameBounds(h.c.hit, h.c.hitW, h.c.hitH, h.frame)))
+  if (!b) return null
+  const px = HIT_DIV * h.k
+  return { left: h.dx + b.left * px, right: h.dx + b.right * px, top: h.dy + b.top * px, bottom: h.dy + b.bottom * px, headX: h.dx + b.headX * px, motion: lastMotion }
 }
 
 export interface SpriteDraw {
@@ -260,11 +278,13 @@ export function drawSprite(ctx: CanvasRenderingContext2D, d: SpriteDraw, axisFra
     ctx.drawImage(set.canvas(body, d.theme), frame * cell.w, 0, cell.w, cell.h, dx, dy, cell.w * k, cell.h * k)
     if (gaze) drawGaze(ctx, set, body, 'idle', frame, d, dx, dy, k)
     ctx.restore()
+    lastMotion = m
     lastHit = { c: body, char: d.char, style: d.style, frame, dx, dy, k }
     return true
   }
   ctx.drawImage(set.canvas(body, d.theme), frame * cell.w, 0, cell.w, cell.h, dx, dy, cell.w * k, cell.h * k)
   if (gaze) drawGaze(ctx, set, body, body.def.name, frame, d, dx, dy, k)
+  lastMotion = null
   lastHit = { c: body, char: d.char, style: d.style, frame, dx, dy, k }
   return true
 }

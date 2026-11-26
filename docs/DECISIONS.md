@@ -183,3 +183,8 @@ The full per-phase history is in git (`git log -p docs/DECISIONS.md`).
 - Phase 64: moods are timed gestures in `shared/mood.ts`, two variants each, added on top of the Live2D parameters
   within each rig's angle limits. Packed strips play their own frames and only get the effects. Quiet follows the
   app's calm switch only, not the Windows reduced-motion setting, which is on on this PC and would hide the effects.
+- Phase 65: signature effects (user's choice: Shard crystals, Volt arcs, Nyx halo glow) are drawn in code over any art
+  style, anchored on the figure just drawn and inside its body motion. Live2D finds Nyx's halo as the highest art mesh;
+  styles without a halo get the glow above the head. They keep fixed art colours (not the theme's), have their own off
+  switch on the Mascot page and show a still picture in calm mode. Strength follows mood; a poke, praise or turning
+  happy (a finished task) boosts it for a few seconds.

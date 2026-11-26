@@ -13,7 +13,7 @@ import { PetControls } from './PetControls'
 import { getCharacter, setCharacter, subscribeCharacter } from './characters'
 import { CHARACTER_LABELS, MASCOT_CHARACTERS, type MascotCharacter } from './pictureLayout'
 import { MOVE_STYLES, type MoveStyle } from '@shared/zap'
-import { companionSettings, moveSettings, saveCompanion, saveMoveStyle } from './roamSettings'
+import { companionSettings, loadSignatureFx, moveSettings, saveCompanion, saveMoveStyle, saveSignatureFx } from './roamSettings'
 import { NAP_MINUTES_RANGE } from '@shared/desktop'
 import { AnimationTestControls } from './AnimationTestControls'
 import { useAnimationTest } from './useAnimationTest'
@@ -38,6 +38,7 @@ export function MascotDebugPanel(): React.JSX.Element {
   const [level, setLevel] = useState<ReactionLevel>(loadLevel)
   const [chat, setChat] = useState<Chattiness>(askGate.level)
   const [move, setMove] = useState(() => ({ ...moveSettings }))
+  const [signatureFx, setSignatureFx] = useState(loadSignatureFx)
   const [comp, setComp] = useState(() => ({ ...companionSettings }))
   const [toggles, setToggles] = useState(() => ({ ...mascotDirector.toggles }))
   return (
@@ -107,6 +108,18 @@ export function MascotDebugPanel(): React.JSX.Element {
                   <option key={c}>{c}</option>
                 ))}
               </select>
+            </label>
+            <label className="dim" title="Shard's floating crystals, Volt's electric arcs and the glow of Nyx's halo. Stronger with her mood and events; still in calm mode">
+              <input
+                type="checkbox"
+                data-testid="signature-fx"
+                checked={signatureFx}
+                onChange={(e) => {
+                  saveSignatureFx(e.target.checked)
+                  setSignatureFx(e.target.checked)
+                }}
+              />{' '}
+              signature effects
             </label>
             </div>
           </ControlGroup>

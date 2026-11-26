@@ -29,3 +29,10 @@ Body clips (see `CLIP_SPECS`): `perch` / `perch_music` (seated, legs dangling; t
 
 ## Moods (phase 64)
 `happy`, `worried`, `sad` and `think` have two variants each in `src/shared/mood.ts` (tested), alternating on every repeat. `moodFrame` gives the face and head offsets (Live2D), a small whole-body motion (Live2D and drawn clips without art; packed strips play their own frames) and the effect shapes (`effects.ts`). Calm mode keeps only a weaker face.
+
+## Signature effects (phase 65)
+
+Shard: crystals around the shoulders. Volt: electric arcs on the ribbons and coat seams. Nyx: a glow around the halo.
+`src/shared/signature.ts` (tested) holds the strength per mood, the event boost and the shapes; `signaturePaint.ts`
+draws them after the figure, anchored on it and inside its body motion. The hit-tests read the figure alone, so effects
+never take clicks. Off switch on the Mascot page; calm mode shows a still picture.

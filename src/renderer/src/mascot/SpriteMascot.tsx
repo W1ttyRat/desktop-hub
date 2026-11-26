@@ -1,19 +1,21 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { mascotController, MascotController, useFakeVisemes } from './MascotController'
 import { usePointerInteractions } from './usePointerInteractions'
-import { clearLive2dHit, drawLive2d, live2dClipReady } from './live2d/live2dPlayer'
-import { drawSprite, isPacked, stripSet } from './spritePlayer'
+import { clearLive2dHit, drawLive2d, live2dAnchor, live2dClipReady } from './live2d/live2dPlayer'
+import { drawSprite, isPacked, spriteFigure, stripSet } from './spritePlayer'
 import { getArtStyle } from './artStyle'
 import { getCharacter } from './characters'
 import { Glitch } from './glitch'
 import { GlitchPainter } from './glitchPaint'
 import { presentMedia } from '@shared/media'
 import { drawMediaFx, drawMoodFx } from './effects'
-import { loadCalm } from './roamSettings'
+import { loadCalm, loadSignatureFx } from './roamSettings'
+import { paintSignature, type FigureAnchor } from './signaturePaint'
+import { Signature, signatureMood, stillFrame } from '@shared/signature'
 import { isMood, moodFrame, type MoodFrame } from '@shared/mood'
 import { nowPlaying } from './mediaState'
 import { themeKeys } from '@shared/recolor'
-import { isLive2dCharacter, LIVE2D_FALLBACK, usesStrip } from '@shared/live2d'
+import { isLive2dCharacter, isSeatedModel, LIVE2D_FALLBACK, usesStrip } from '@shared/live2d'
 import { ClipPlayback, clipFor, clipMotion } from '@shared/sprites'
 import { SHARD_AXIS_FRAC } from '@shared/sprites'
 import { GROUND, MASCOT_ASPECT, canvasBleed, type MascotPlace } from '@shared/rig'
@@ -67,6 +69,8 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
     let lastMood = ''
     let colors = readColors()
     let calmMood = loadCalm()
+    let signatureOn = loadSignatureFx()
+    const signature = new Signature()
     const look = { x: 0, y: 0 }
     const playback = (playbackRef.current ??= new ClipPlayback())
     let lastModel = ''
@@ -89,6 +93,7 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
       if (frame++ % 60 === 0) {
         colors = readColors()
         calmMood = loadCalm()
+        signatureOn = loadSignatureFx()
       }
       if (s.poke !== lastPoke) {
         lastPoke = s.poke
@@ -110,6 +115,9 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
       const look2 = zv ? zapLook(zv, calm) : null
       const feetY = size * GROUND
       let playing: MoodFrame | null = null
+      // Calm mode shows a still picture of the effect.
+      const moving = signature.step(s, dt)
+      const effect = !signatureOn ? null : calmMood ? stillFrame(signatureMood(s)) : moving
       const drawPosed = (target: CanvasRenderingContext2D): void => {
         target.save()
         if (look2 && look2.sx !== 1) {
@@ -154,6 +162,8 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
                 })
               : null
           if (live) {
+            const anchor = live === 'loading' ? null : live2dAnchor()
+            if (effect && anchor && live !== 'loading') paintSignature(target, character, anchor, effect, isSeatedModel(live))
             if (live !== 'loading' && live !== lastModel) {
               // A glitch covers the swap between a character's models (standing, walking, seated).
               if (lastModel) glitch.trigger(0.8)
@@ -163,7 +173,7 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
             return
           }
           clearLive2dHit()
-          drawSprite(
+          const drawn = drawSprite(
             target,
             {
               char: character,
@@ -181,6 +191,21 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
             SHARD_AXIS_FRAC,
             GROUND
           )
+          const fig = effect && drawn ? spriteFigure() : null
+          if (effect && fig) {
+            const anchor: FigureAnchor = {
+              x: width * SHARD_AXIS_FRAC,
+              headX: fig.headX,
+              top: fig.top,
+              bottom: fig.bottom,
+              motion: fig.motion ?? { dx: 0, dy: 0, rot: 0, sx: 1, sy: 1 },
+              pivotY: feetY,
+              size,
+              lie: 0
+            }
+            const seated = (cur.clip === 'perch' || cur.clip === 'perch_music') && isPacked(character, cur.clip)
+            paintSignature(target, character, anchor, effect, seated)
+          }
         }
         target.restore()
       }

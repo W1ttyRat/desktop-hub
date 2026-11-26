@@ -22,6 +22,7 @@ import type { MascotInputs } from '@shared/mascot'
 import type { MoodFace } from '@shared/mood'
 import { CANVAS_BLEED, GROUND, MASCOT_ASPECT } from '@shared/rig'
 import { SHARD_AXIS_FRAC, type BodyMotion, type ClipName } from '@shared/sprites'
+import type { FigureAnchor } from '../signaturePaint'
 import type { ModelView } from './loadModel'
 
 export type Live2dStatus = 'idle' | 'loading' | 'ready' | 'failed'
@@ -39,6 +40,8 @@ interface Figure {
   status: Live2dStatus
   view: ModelView | null
   box: FigureBox | null
+  /** The halo's art mesh (it floats above everything else), for a character that has one. */
+  halo: number | null
   hit: Uint8ClampedArray | null
   hitAt: number
 }
@@ -109,13 +112,15 @@ function measure(v: ModelView): FigureBox {
 function figure(id: Live2dModelId): Figure {
   const known = figures.get(id)
   if (known) return known
-  const f: Figure = { status: 'loading', view: null, box: null, hit: null, hitAt: 0 }
+  const f: Figure = { status: 'loading', view: null, box: null, halo: null, hit: null, hitAt: 0 }
   figures.set(id, f)
   void (async () => {
     try {
       const { loadModel } = await import('./loadModel')
       f.view = await loadModel(id, () => fail(f, 'WebGL context lost'))
       f.box = measure(f.view)
+      // Asked right after the neutral measuring frame. Every Nyx model has the halo.
+      if (id.startsWith('nyx')) f.halo = f.view.topPart()
       f.status = 'ready'
       emit()
     } catch (e) {
@@ -158,6 +163,10 @@ export interface Live2dDraw {
   /** A zap is running: the window teleports, which must not swing the hair. */
   jumping: boolean
 }
+
+/** Phase 65: where the last drawn figure is, for effects. */
+let lastAnchor: FigureAnchor | null = null
+export const live2dAnchor = (): FigureAnchor | null => lastAnchor
 
 /** The last Live2D frame drawn, with the body motion it used; null when a strip was drawn instead. */
 let lastDraw: { f: Figure; d: Live2dDraw; m: BodyMotion } | null = null
@@ -230,6 +239,15 @@ export function drawLive2d(ctx: CanvasRenderingContext2D, d: Live2dDraw): Live2d
       ctx.restore()
     }
     lastDraw = { f, d, m }
+    // Model px to canvas CSS px, as the picture is drawn above.
+    const cssX = (x: number): number => -d.bleed + ((at.x + pad + x * at.scale) * (d.width + 2 * d.bleed)) / full
+    const cssY = (y: number): number => ((at.y + y * at.scale) * d.size) / h
+    let halo: FigureAnchor['halo']
+    if (f.halo !== null) {
+      const b = v.partBounds(f.halo)
+      halo = { x: cssX((b.left + b.right) / 2), y: cssY((b.top + b.bottom) / 2), rx: (cssX(b.right) - cssX(b.left)) / 2, ry: (cssY(b.bottom) - cssY(b.top)) / 2 }
+    }
+    lastAnchor = { x: fx, headX: fx, top: cssY(f.box.top), bottom: cssY(f.box.bottom), halo, motion: m, pivotY: fy, size: d.size, lie }
     return id
   } catch (e) {
     fail(f, e)

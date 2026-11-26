@@ -81,6 +81,25 @@ export function saveCalm(c: boolean): void {
   pushMove()
 }
 
+// Phase 65: the characters' signature effects. The pet window reads the same storage.
+const SIGNATURE_KEY = 'mascot.signatureFx'
+
+export function loadSignatureFx(): boolean {
+  try {
+    return localStorage.getItem(SIGNATURE_KEY) !== '0'
+  } catch {
+    return true
+  }
+}
+
+export function saveSignatureFx(on: boolean): void {
+  try {
+    localStorage.setItem(SIGNATURE_KEY, on ? '1' : '0')
+  } catch {
+    /* the default stays for this run */
+  }
+}
+
 // Phase 34: perch on windows / nap when away / dance to music. Main owns the behaviour; this is the saved choice.
 const COMPANION_KEY = 'mascot.companion'
 

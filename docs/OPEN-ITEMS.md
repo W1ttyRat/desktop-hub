@@ -76,5 +76,8 @@ Live2D items are in the phase files (40, 42-48).
 - Phase 63: real music paused and stopped (Spotify or the Windows player): the dance and notes end within a few seconds.
   A YouTube video by eye in the app and on the pet, also while perched; in-app reaction with the roaming mascot. A full-screen
   video with "stay during full-screen video" off (pet hides) and on (pet stays on top).
+- Phase 65: signature effects by eye in motion (strength in idle, the boost after praise, a finished task and a poke), on
+  the desktop pet (also facing left, roaming, perched on a window, clicks next to the crystals and halo pass through) and
+  in calm mode. In the packaged app, idle CPU about 2-3% and RAM about 250 MB.
 - Phase 64: by eye in motion, happy, worried, sad and think with all three characters (timing, both variants, effect
   places), also on the desktop pet, in a drawn style and facing left; calm mode (still body, no effects, weaker face).

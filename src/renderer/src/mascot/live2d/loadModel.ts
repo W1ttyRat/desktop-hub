@@ -40,6 +40,10 @@ export interface ModelView {
   /** Draws the model with these parameters; `scale`, `x`, `y` are in canvas px. */
   render(params: Record<string, number>, at: { scale: number; x: number; y: number }, dtMs: number): void
   resize(w: number, h: number): void
+  /** The part (art mesh) that reaches highest in the pose last rendered. */
+  topPart(): number
+  /** A part's bounds in model px, in the pose last rendered. */
+  partBounds(index: number): { left: number; right: number; top: number; bottom: number }
   destroy(): void
 }
 
@@ -69,8 +73,25 @@ export async function loadModel(id: Live2dModelId, onLost: () => void): Promise<
   model.internalModel.on('beforeModelUpdate', () => {
     for (const [id, v] of Object.entries(params)) core.setParameterValueById(id, v)
   })
+  const partBounds: ModelView['partBounds'] = (index) => {
+    const v = model.internalModel.getDrawableVertices(index)
+    const out = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity }
+    for (let i = 0; i < v.length; i += 2) {
+      out.left = Math.min(out.left, v[i])
+      out.right = Math.max(out.right, v[i])
+      out.top = Math.min(out.top, v[i + 1])
+      out.bottom = Math.max(out.bottom, v[i + 1])
+    }
+    return out
+  }
   return {
     canvas,
+    partBounds,
+    topPart() {
+      const ids = (model.internalModel as unknown as { getDrawableIDs(): string[] }).getDrawableIDs()
+      const tops = ids.map((_, i) => partBounds(i).top)
+      return tops.indexOf(Math.min(...tops))
+    },
     modelW: model.internalModel.width,
     modelH: model.internalModel.height,
     render(p, at, dtMs) {
