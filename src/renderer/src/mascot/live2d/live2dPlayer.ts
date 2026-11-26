@@ -190,14 +190,6 @@ export function drawLive2d(ctx: CanvasRenderingContext2D, d: Live2dDraw): Live2d
     const m = isSeatedModel(id) ? STILL : own && d.clip === 'walk' ? strideMotion(a.motion.stride) : d.motion
     const fx = d.width * SHARD_AXIS_FRAC
     const fy = d.size * GROUND
-    ctx.save()
-    ctx.imageSmoothingEnabled = true
-    ctx.translate(fx + m.dx * d.size, fy + m.dy * d.size)
-    ctx.rotate(m.rot)
-    ctx.scale(m.sx, m.sy)
-    ctx.translate(-fx, -fy)
-    ctx.drawImage(v.canvas, 0, 0, w, h, 0, 0, d.width, d.size)
-    ctx.restore()
     if (!f.hit || d.now - f.hitAt > HIT_EVERY_S) {
       f.hitAt = d.now
       hitCtx ??= context(HIT_W, HIT_H)
@@ -205,12 +197,25 @@ export function drawLive2d(ctx: CanvasRenderingContext2D, d: Live2dDraw): Live2d
       hitCtx.drawImage(v.canvas, 0, 0, w, h, 0, 0, HIT_W, HIT_H)
       f.hit = hitCtx.getImageData(0, 0, HIT_W, HIT_H).data
     }
+    ctx.save()
+    try {
+      ctx.imageSmoothingEnabled = true
+      ctx.translate(fx + m.dx * d.size, fy + m.dy * d.size)
+      ctx.rotate(m.rot)
+      ctx.scale(m.sx, m.sy)
+      ctx.translate(-fx, -fy)
+      ctx.drawImage(v.canvas, 0, 0, w, h, 0, 0, d.width, d.size)
+    } finally {
+      ctx.restore()
+    }
     lastDraw = { f, d, m }
     return id
   } catch (e) {
     fail(f, e)
-    // A broken walking or seated model leaves the standing one, which takes over from the next frame.
-    return f === base ? null : 'loading'
+    if (f === base) return null
+    // A broken walking or seated model leaves the standing one, drawn at once with its own motion step.
+    actor(d.char).last = 0
+    return drawLive2d(ctx, d)
   }
 }
 

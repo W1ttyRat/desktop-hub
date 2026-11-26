@@ -1,13 +1,18 @@
-/** Phases 42-43: Shard's standing model keeps being drawn when the walking or seated model cannot load. */
+/** Phases 42-43: Shard's standing model keeps being drawn when the walking or seated model cannot load or draw. */
 import { Live2dMotion } from '@shared/live2d'
 import { initialMascot } from '@shared/mascot'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import { drawLive2d, live2dStatus, type Live2dDraw } from './live2dPlayer'
 
+/** Which models load, and which one throws when drawn with parameters (measuring draws with none). */
+const models = vi.hoisted(() => ({ load: ['shard', 'volt'], broken: '' }))
 vi.mock('./loadModel', () => ({
   loadModel: async (id: string) => {
-    if (id !== 'shard' && id !== 'volt') throw new Error(`missing ${id}`)
-    return { canvas: { width: 0, height: 0 }, modelW: 100, modelH: 200, render() {}, resize() {}, destroy() {} }
+    if (!models.load.includes(id)) throw new Error(`missing ${id}`)
+    const render = (params: object): void => {
+      if (id === models.broken && Object.keys(params).length > 0) throw new Error(`broken ${id}`)
+    }
+    return { canvas: { width: 0, height: 0 }, modelW: 100, modelH: 200, render, resize() {}, destroy() {} }
   }
 }))
 
@@ -69,5 +74,39 @@ describe('drawLive2d', () => {
         expect(step.mock.calls[0][0].sit).toBeUndefined()
       }
     }
+  })
+
+  it.each([
+    ['walk', 'shard-walk', 'render'],
+    ['perch', 'shard-sit', 'render'],
+    ['walk', 'shard-walk', 'drawImage']
+  ] as const)('draws the standing model at once when the %s model %s throws in %s', async (clip, id, where) => {
+    vi.resetModules()
+    models.load = ['shard', id]
+    const player = await import('./live2dPlayer')
+    const { Live2dMotion: Motion } = await import('@shared/live2d')
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const step = vi.spyOn(Motion.prototype, 'step')
+    let depth = 0
+    let breakDraw = false
+    const target = {
+      ...ctx,
+      save: () => void depth++,
+      restore: () => void depth--,
+      drawImage: () => {
+        if (!breakDraw) return
+        breakDraw = false
+        throw new Error('drawImage')
+      }
+    } as unknown as CanvasRenderingContext2D
+    let now = 1
+    const next = (): Live2dDraw => ({ ...draw((now += 0.016)), clip })
+    await vi.waitFor(() => expect(player.drawLive2d(target, next())).toBe(id))
+    if (where === 'render') models.broken = id
+    else breakDraw = true
+    expect(player.drawLive2d(target, next())).toBe('shard')
+    expect(step.mock.lastCall?.[0].sit).toBeUndefined()
+    expect(depth).toBe(0)
+    models.broken = ''
   })
 })
