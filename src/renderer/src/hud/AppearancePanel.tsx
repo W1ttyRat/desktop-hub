@@ -10,6 +10,7 @@ import { THEME_LABELS } from '../theme/themes'
 import { moveSettings, saveCalm } from '../mascot/roamSettings'
 import { LayoutPicker } from '../mascot/page/LayoutPicker'
 import { loadPageLayout, savePageLayout } from '../mascot/page/pageLayout'
+import { Field, SectionCard, SelectField, SubPage, Toggle } from '../ui/controls'
 
 interface Props {
   theme: ThemeId | null
@@ -35,25 +36,27 @@ function Slider({ id, label, unit, range, step = 1, value, onCommit }: SliderPro
     setDraft(null)
   }
   return (
-    <label className="appearance-row">
-      <span>{label}</span>
-      <input
-        type="range"
-        data-testid={id}
-        min={range.min}
-        max={range.max}
-        step={step}
-        value={draft ?? value}
-        onChange={(e) => setDraft(Number(e.target.value))}
-        onPointerUp={commit}
-        onKeyUp={commit}
-        onBlur={commit}
-      />
-      <output>
-        {draft ?? value}
-        {unit}
-      </output>
-    </label>
+    <Field label={label} htmlFor={id}>
+      <span className="ui-slider">
+        <input
+          id={id}
+          type="range"
+          data-testid={id}
+          min={range.min}
+          max={range.max}
+          step={step}
+          value={draft ?? value}
+          onChange={(e) => setDraft(Number(e.target.value))}
+          onPointerUp={commit}
+          onKeyUp={commit}
+          onBlur={commit}
+        />
+        <output>
+          {draft ?? value}
+          {unit}
+        </output>
+      </span>
+    </Field>
   )
 }
 
@@ -77,107 +80,77 @@ export function AppearancePanel({ theme, onTheme }: Props): React.JSX.Element {
     return () => cancelAnimationFrame(frame)
   }, [a, theme])
 
-  if (!a) return <section className="panel" />
+  if (!a) return <SubPage title="Appearance">{null}</SubPage>
   const set = (patch: Partial<Appearance>): void => void window.hub.appearance.set({ ...a, ...patch }).then(setA)
   const panel = getComputedStyle(document.documentElement).getPropertyValue('--panel2').trim()
   const adjusted = a.accent !== null && panel !== '' && readableAccent(a.accent, panel) !== a.accent
 
   return (
-    <section className="panel appearance" data-testid="appearance-panel">
-      <h1 className="panel-title">Appearance</h1>
-      <div className="appearance-row">
-        <span>Theme</span>
-        <div className="theme-switcher" role="radiogroup" aria-label="Theme">
-          {THEMES.map((t) => (
-            <button
-              key={t}
-              role="radio"
-              aria-checked={theme === t}
-              aria-label={THEME_LABELS[t]}
-              title={THEME_LABELS[t]}
-              className={`swatch swatch-${t}${theme === t ? ' active' : ''}`}
-              onClick={() => onTheme(t)}
-            />
-          ))}
-        </div>
-        <output>{theme ? THEME_LABELS[theme] : ''}</output>
-      </div>
-      <label className="row check" title="Fewer, slower flashes: never more than about 3 per second. Also stops HUD animations">
-        <input
-          type="checkbox"
-          data-testid="move-calm"
+    <SubPage title="Appearance" columns testId="appearance-panel">
+      <SectionCard title="Theme and motion">
+        <Field label="Theme" help={theme ? THEME_LABELS[theme] : undefined}>
+          <div className="theme-switcher" role="radiogroup" aria-label="Theme">
+            {THEMES.map((t) => (
+              <button
+                key={t}
+                role="radio"
+                aria-checked={theme === t}
+                aria-label={THEME_LABELS[t]}
+                title={THEME_LABELS[t]}
+                className={`swatch swatch-${t}${theme === t ? ' active' : ''}`}
+                onClick={() => onTheme(t)}
+              />
+            ))}
+          </div>
+        </Field>
+        <Toggle
+          label="Calm motion"
+          help="Fewer, slower flashes: never more than about 3 per second. Also stops HUD animations."
+          testId="move-calm"
           checked={calm}
-          onChange={(e) => {
-            saveCalm(e.target.checked)
-            setCalm(e.target.checked)
+          onChange={(v) => {
+            saveCalm(v)
+            setCalm(v)
           }}
         />
-        Calm motion
-      </label>
+        <Field label="Mascot page design">
+          <LayoutPicker
+            value={pageLayout}
+            onChange={(next) => {
+              savePageLayout(next)
+              setPageLayout(next)
+            }}
+          />
+        </Field>
+      </SectionCard>
 
-      <div className="appearance-row">
-        <span>Mascot page design</span>
-        <LayoutPicker
-          value={pageLayout}
-          onChange={(next) => {
-            savePageLayout(next)
-            setPageLayout(next)
-          }}
-        />
-      </div>
+      <SectionCard title="Size" sub="Ctrl+plus and Ctrl+minus change the scale, Ctrl+0 sets 100%. Ctrl+Shift+0 restores the appearance defaults.">
+        <Slider id="ui-scale" label="Interface scale" unit="%" range={UI_SCALE} step={UI_SCALE.step} value={a.uiScale} onCommit={(uiScale) => set({ uiScale })} />
+        <Slider id="chat-size" label="Chat text" unit=" px" range={CHAT_SIZE} value={a.chatSize} onCommit={(chatSize) => set({ chatSize })} />
+        <Slider id="code-size" label="Terminal and code text" unit=" px" range={CODE_SIZE} value={a.codeSize} onCommit={(codeSize) => set({ codeSize })} />
+        <SelectField label="Density" testId="density" value={a.density} options={DENSITIES.map((d) => ({ value: d, label: d }))} onChange={(v) => set({ density: v as Density })} />
+      </SectionCard>
 
-      <h2 className="panel-title">Size</h2>
-      <Slider id="ui-scale" label="Interface scale" unit="%" range={UI_SCALE} step={UI_SCALE.step} value={a.uiScale} onCommit={(uiScale) => set({ uiScale })} />
-      <p className="dim small">Ctrl+plus and Ctrl+minus change the scale, Ctrl+0 sets 100%. Ctrl+Shift+0 restores every default below.</p>
-      <Slider id="chat-size" label="Chat text" unit=" px" range={CHAT_SIZE} value={a.chatSize} onCommit={(chatSize) => set({ chatSize })} />
-      <Slider id="code-size" label="Terminal and code text" unit=" px" range={CODE_SIZE} value={a.codeSize} onCommit={(codeSize) => set({ codeSize })} />
-      <label className="appearance-row">
-        <span>Density</span>
-        <select className="select" data-testid="density" value={a.density} onChange={(e) => set({ density: e.target.value as Density })}>
-          {DENSITIES.map((d) => (
-            <option key={d}>{d}</option>
-          ))}
-        </select>
-      </label>
-
-      <h2 className="panel-title">Fonts and colour</h2>
-      <label className="appearance-row">
-        <span>Interface font</span>
-        <select className="select" data-testid="ui-font" value={a.uiFont} onChange={(e) => set({ uiFont: e.target.value as UiFontId })}>
-          {UI_FONTS.map((f) => (
-            <option key={f.id} value={f.id}>
-              {f.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="appearance-row">
-        <span>Code font</span>
-        <select className="select" data-testid="code-font" value={a.codeFont} onChange={(e) => set({ codeFont: e.target.value as CodeFontId })}>
-          {CODE_FONTS.map((f) => (
-            <option key={f.id} value={f.id}>
-              {f.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="appearance-row">
-        <span>Accent colour</span>
-        <input type="color" data-testid="accent" aria-label="Accent colour" value={a.accent ?? accentShown} onChange={(e) => set({ accent: e.target.value })} />
-        <button className="btn small" disabled={a.accent === null} onClick={() => set({ accent: null })}>
-          Theme colour
-        </button>
-      </div>
-      {adjusted && <p className="dim small">That colour is hard to read on this theme, so the {accentShown} shade of it is used.</p>}
-
-      <div className="row">
-        <button className="btn" data-testid="appearance-reset" onClick={() => void window.hub.appearance.reset().then(setA)}>
-          Reset appearance
-        </button>
-        <span className="dim small">Theme and calm motion stay as they are.</span>
-      </div>
+      <SectionCard title="Fonts and colour">
+        <SelectField label="Interface font" testId="ui-font" value={a.uiFont} options={UI_FONTS.map((f) => ({ value: f.id, label: f.label }))} onChange={(v) => set({ uiFont: v as UiFontId })} />
+        <SelectField label="Code font" testId="code-font" value={a.codeFont} options={CODE_FONTS.map((f) => ({ value: f.id, label: f.label }))} onChange={(v) => set({ codeFont: v as CodeFontId })} />
+        <Field label="Accent colour" help={adjusted ? `That colour is hard to read on this theme, so the ${accentShown} shade of it is used.` : undefined}>
+          <span className="ui-range">
+            <input type="color" data-testid="accent" aria-label="Accent colour" value={a.accent ?? accentShown} onChange={(e) => set({ accent: e.target.value })} />
+            <button className="btn small" disabled={a.accent === null} onClick={() => set({ accent: null })}>
+              Theme colour
+            </button>
+          </span>
+        </Field>
+        <div className="row">
+          <button className="btn" data-testid="appearance-reset" onClick={() => void window.hub.appearance.reset().then(setA)}>
+            Reset appearance
+          </button>
+          <span className="dim small">Theme and calm motion stay as they are.</span>
+        </div>
+      </SectionCard>
 
       <LayoutSettings />
-    </section>
+    </SubPage>
   )
 }

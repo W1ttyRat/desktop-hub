@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { PanelIntro } from './Feat'
 import { EVENT_KINDS, type PhoneEventKind, type PhoneSettings, type PhoneState } from '@shared/phone'
+import { Field, TimeRangeField, Toggle } from '../ui/controls'
 
 const LABELS: Record<PhoneEventKind, string> = {
   permission: 'A session needs permission',
@@ -52,13 +53,11 @@ export function PhoneSettingsPanel(): React.JSX.Element {
         Sends a short message to your phone when you are away. Install the free ntfy app and subscribe to a hard-to-guess topic name; paste the same
         name here. Anyone who knows the topic can read the messages, so make it long.
       </PanelIntro>
-      <label className="row check">
-        <input type="checkbox" checked={s.enabled} onChange={(e) => save({ ...s, enabled: e.target.checked })} />
-        Send alerts to my phone
-      </label>
+      <Toggle label="Send alerts to my phone" checked={s.enabled} onChange={(enabled) => save({ ...s, enabled })} />
       <div className="row">
         <input
           type="password"
+          className="ui-input"
           autoComplete="off"
           aria-label="ntfy topic"
           placeholder={st.hasTopic ? 'Topic saved (hidden). Paste a new one to replace it' : 'Topic, e.g. hub-7f3k9x2m4q'}
@@ -76,61 +75,41 @@ export function PhoneSettingsPanel(): React.JSX.Element {
         </span>
       </div>
       {EVENT_KINDS.map((k) => (
-        <label className="row check" key={k}>
-          <input
-            type="checkbox"
-            disabled={off}
-            checked={s.events[k]}
-            onChange={(e) => save({ ...s, events: { ...s.events, [k]: e.target.checked } })}
-          />
-          {LABELS[k]}
-        </label>
+        <Toggle key={k} label={LABELS[k]} disabled={off} checked={s.events[k]} onChange={(v) => save({ ...s, events: { ...s.events, [k]: v } })} />
       ))}
-      <label className="row check">
-        <input type="checkbox" disabled={off} checked={s.hideNames} onChange={(e) => save({ ...s, hideNames: e.target.checked })} />
-        Hide project names in messages
-      </label>
-      <label className="row check">
-        <input type="checkbox" disabled={off} checked={s.onlyWhenAway} onChange={(e) => save({ ...s, onlyWhenAway: e.target.checked })} />
-        Only when the HUD is not focused or the PC is idle
-      </label>
-      <label className="row check">
+      <Toggle label="Hide project names in messages" disabled={off} checked={s.hideNames} onChange={(hideNames) => save({ ...s, hideNames })} />
+      <Toggle
+        label="Only when the HUD is not focused or the PC is idle"
+        disabled={off}
+        checked={s.onlyWhenAway}
+        onChange={(onlyWhenAway) => save({ ...s, onlyWhenAway })}
+      />
+      <Toggle
+        label="Quiet hours (no phone messages)"
+        disabled={off}
+        checked={s.quiet.enabled}
+        onChange={(enabled) => save({ ...s, quiet: { ...s.quiet, enabled } })}
+      />
+      <TimeRangeField
+        label="Quiet time"
+        name="Phone quiet"
+        disabled={off || !s.quiet.enabled}
+        from={s.quiet.from}
+        to={s.quiet.to}
+        onSave={(r) => save({ ...s, quiet: { ...s.quiet, ...r } })}
+      />
+      <Field label="Minimum seconds between messages" htmlFor="phone-gap">
         <input
-          type="checkbox"
-          disabled={off}
-          checked={s.quiet.enabled}
-          onChange={(e) => save({ ...s, quiet: { ...s.quiet, enabled: e.target.checked } })}
-        />
-        Quiet hours (no phone messages)
-      </label>
-      <div className="row">
-        <input
-          type="time"
-          aria-label="Phone quiet from"
-          disabled={off || !s.quiet.enabled}
-          value={s.quiet.from}
-          onChange={(e) => e.target.value && save({ ...s, quiet: { ...s.quiet, from: e.target.value } })}
-        />
-        <span className="dim">to</span>
-        <input
-          type="time"
-          aria-label="Phone quiet to"
-          disabled={off || !s.quiet.enabled}
-          value={s.quiet.to}
-          onChange={(e) => e.target.value && save({ ...s, quiet: { ...s.quiet, to: e.target.value } })}
-        />
-      </div>
-      <label className="row">
-        <span className="dim">Minimum seconds between messages</span>
-        <input
+          id="phone-gap"
           type="number"
+          className="ui-input ui-number"
           min={0}
           max={3600}
           disabled={off}
           value={s.minGapSec}
           onChange={(e) => save({ ...s, minGapSec: Number(e.target.value) || 0 })}
         />
-      </label>
+      </Field>
       <p className="dim">Messages are short text only: project name and what happened (no file contents, paths or keys). Permission requests ignore the minimum gap.</p>
     </div>
   )

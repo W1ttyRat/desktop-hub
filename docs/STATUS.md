@@ -1,6 +1,6 @@
 # Status
 
-**Next up:** [phase 68](phases/phase-68-design-rollout.md). The by-hand items of phases 42-53, 66 and 67 and
+**Next up:** no planned phase left. The by-hand items of phases 42-53, 66 and 67 and
 [OPEN-ITEMS.md](OPEN-ITEMS.md) stay open.
 
 Phases 0-39 are built (old phase files are in git history). Their unchecked by-hand tests are in
@@ -61,7 +61,8 @@ Base: the `live2d` style from [phase 40](phases/phase-40-live2d-style.md) (Shard
 - [x] [67 Subpage design and the Mascot page](phases/phase-67-design-mockups.md): all three designs built with a
   switch; no sideways overflow at 75-175% and settings save, checked over CDP in dev (2026-11-26); by-eye checks in
   OPEN-ITEMS
-- [ ] [68 Design for the other subpages](phases/phase-68-design-rollout.md)
+- [x] [68 Design for the other subpages](phases/phase-68-design-rollout.md): every subpage opened in all 3 themes, no
+  sideways overflow; layout edit, a preset and compact density checked over CDP in dev (2026-11-26)
 
 ## Standalone Live2D pets
 `shard-pet/` and `volt-pet/` run on their own; they are not part of the hub mascot system.

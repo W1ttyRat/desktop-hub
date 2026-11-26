@@ -3,6 +3,7 @@ import type { UsageData } from '@shared/ipc'
 import { PanelIntro } from './Feat'
 import { PlanLimitsPanel } from './LimitMeters'
 import { useStats } from './useStats'
+import { SectionCard, Segmented, type Option } from '../ui/controls'
 import { Donut, LineChart, fmtDay, fmtMoney } from '../charts'
 import { groupUsage, HUB_KEY, sessionsUsage, totalTokens, type GroupBy, type SessionSort } from '@shared/usage'
 
@@ -10,12 +11,7 @@ const money = (n: number): string => `$${n.toFixed(n >= 100 ? 0 : 2)}`
 const tok = (n: number): string => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : String(n))
 const leaf = (p: string): string => p.split(/[\\/]/).filter(Boolean).pop() ?? p
 
-const TABS: ReadonlyArray<readonly [GroupBy, string]> = [
-  ['project', 'Project'],
-  ['day', 'Day'],
-  ['week', 'Week'],
-  ['model', 'Model']
-]
+const TABS: Option<GroupBy>[] = (['project', 'day', 'week', 'model'] as const).map((id) => ({ value: id, label: `By ${id}`, testId: `usage-by-${id}` }))
 
 /** Where tokens and cost go: bars per project / day / week / model, plus a sortable list of sessions. */
 export function UsagePanel(): React.JSX.Element {
@@ -39,8 +35,8 @@ export function UsagePanel(): React.JSX.Element {
   const label = (key: string): string => (by === 'project' ? (key === HUB_KEY ? 'hub (one-shot calls)' : leaf(key)) : key)
   const max = Math.max(0.0001, ...groups.map((g) => g.costUsd))
   const charts = stats?.hasData ? (
+    <SectionCard title="Last 30 days">
     <div className="usage-charts" data-testid="usage-charts">
-      <h2 className="panel-title">Last 30 days</h2>
       <LineChart title="Cost per day" format={fmtMoney} points={stats.days.map((d) => ({ label: fmtDay(d.day), value: d.costUsd }))} />
       <Donut
         title="Cost by project"
@@ -48,6 +44,7 @@ export function UsagePanel(): React.JSX.Element {
         slices={stats.byProject.filter((s) => s.costUsd > 0).slice(0, 6).map((s) => ({ label: s.key === '' ? 'hub' : leaf(s.key), value: s.costUsd }))}
       />
     </div>
+    </SectionCard>
   ) : null
   const total = groups.reduce((a, g) => a + g.costUsd, 0)
 
@@ -58,24 +55,21 @@ export function UsagePanel(): React.JSX.Element {
 
   return (
     <div className="usage" data-testid="usage-panel">
-      <PanelIntro>
-        How many tokens and how much money your Claude sessions used, grouped by project, day, week or model. Numbers are estimates from
-        what the sessions report, saved on this PC.
-      </PanelIntro>
-      <PlanLimitsPanel />
-      <div className="row">
-        <span className="dim">
-          Total <strong data-testid="usage-total">{money(total)}</strong> across {data.entries.length} rows (estimates, not a bill)
-        </span>
-      </div>
-      <div className="subtabs" role="tablist">
-        {TABS.map(([id, name]) => (
-          <button key={id} role="tab" className={`btn small${by === id ? ' primary' : ''}`} data-testid={`usage-by-${id}`} onClick={() => setBy(id)}>
-            By {name.toLowerCase()}
-          </button>
-        ))}
-      </div>
+      <SectionCard title="Total">
+        <PanelIntro>
+          How many tokens and how much money your Claude sessions used, grouped by project, day, week or model. Numbers are estimates from
+          what the sessions report, saved on this PC.
+        </PanelIntro>
+        <PlanLimitsPanel />
+        <div className="row">
+          <span className="dim">
+            Total <strong data-testid="usage-total">{money(total)}</strong> across {data.entries.length} rows (estimates, not a bill)
+          </span>
+        </div>
+      </SectionCard>
       {charts}
+      <SectionCard title="Where it goes">
+        <Segmented label="Group usage" options={TABS} value={by} onChange={(v) => setBy(v)} />
       {groups.length === 0 ? (
         <p className="dim">Nothing recorded yet. Usage is saved when a session answers.</p>
       ) : (
@@ -91,8 +85,9 @@ export function UsagePanel(): React.JSX.Element {
           ))}
         </div>
       )}
+      </SectionCard>
 
-      <h2 className="panel-title">Sessions</h2>
+      <SectionCard title="Sessions">
       {sessions.length === 0 ? (
         <p className="dim">No sessions yet.</p>
       ) : (
@@ -142,6 +137,7 @@ export function UsagePanel(): React.JSX.Element {
         )}
         {note && <span className="dim">{note}</span>}
       </div>
+      </SectionCard>
     </div>
   )
 }

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { PERIODS, type StatsData, type StatsPeriod } from '@shared/stats'
 import { PanelIntro } from './Feat'
 import { useStats } from './useStats'
+import { SectionCard, Segmented } from '../ui/controls'
 import {
   BarChart, Donut, Heatmap, LineChart, Sparkline, StackedBars, StatTile,
   fmtDay, fmtDuration, fmtMoney, fmtTokens
@@ -28,15 +29,8 @@ const activityDays = (d: StatsData): Array<{ day: string; value: number; detail:
   }))
 
 export function PeriodSwitch({ value, onChange }: { value: StatsPeriod; onChange: (p: StatsPeriod) => void }): React.JSX.Element {
-  return (
-    <div className="subtabs" role="tablist" aria-label="Period">
-      {PERIODS.map((p) => (
-        <button key={p} role="tab" aria-selected={value === p} className={`btn small${value === p ? ' primary' : ''}`} data-testid={`stats-period-${p}`} onClick={() => onChange(p)}>
-          {p} days
-        </button>
-      ))}
-    </div>
-  )
+  const options = PERIODS.map((p) => ({ value: String(p), label: `${p} days`, testId: `stats-period-${p}` }))
+  return <Segmented label="Period" options={options} value={String(value)} onChange={(v) => onChange(Number(v) as StatsPeriod)} />
 }
 
 /** Home → Statistics: tiles and all the charts for 7 / 30 / 90 days. */
@@ -50,16 +44,14 @@ export function StatsPage(): React.JSX.Element {
   const labels = data.days.map((x) => fmtDay(x.day))
   const busiest = data.hours.indexOf(Math.max(...data.hours))
   return (
-    <div className="stats" data-testid="stats-page">
-      <PanelIntro>
-        How much you used Claude, committed and finished, as charts. Built from the usage list, your git history, your todos and a small
-        event log (time, kind and project only, no text) saved on this PC.
-      </PanelIntro>
-      <PeriodSwitch value={days} onChange={setDays} />
-      {!data.hasData ? (
-        empty
-      ) : (
-        <>
+    <div className="stats ui-stack" data-testid="stats-page">
+      <SectionCard>
+        <PanelIntro>
+          How much you used Claude, committed and finished, as charts. Built from the usage list, your git history, your todos and a small
+          event log (time, kind and project only, no text) saved on this PC.
+        </PanelIntro>
+        <PeriodSwitch value={days} onChange={setDays} />
+        {data.hasData && (
           <div className="stat-tiles" data-testid="stats-tiles">
             <StatTile testId="tile-cost" label="Cost" value={fmtMoney(t.costUsd)} hint={`${fmtTokens(t.tokens)} tokens`} />
             <StatTile testId="tile-sessions" label="Sessions" value={n0(t.sessions)} hint={t.runMs > 0 ? `~${fmtDuration(t.runMs)} of work` : undefined} />
@@ -67,37 +59,43 @@ export function StatsPage(): React.JSX.Element {
             <StatTile testId="tile-todos" label="Todos done" value={n0(t.todosDone)} hint={`${data.todo.open} open`} />
             <StatTile testId="tile-tasks" label="Tasks" value={`${t.tasksDone} / ${t.tasksFailed}`} hint="done / failed" />
           </div>
-          <h2 className="panel-title">Cost over time</h2>
-          <LineChart title="Cost per day" format={fmtMoney} points={data.days.map((d, i) => ({ label: labels[i], value: d.costUsd }))} />
+        )}
+      </SectionCard>
+      {!data.hasData ? (
+        empty
+      ) : (
+        <>
+          <SectionCard title="Cost over time">
+            <LineChart title="Cost per day" format={fmtMoney} points={data.days.map((d, i) => ({ label: labels[i], value: d.costUsd }))} />
+          </SectionCard>
           <div className="stats-cols">
-            <div>
-              <h2 className="panel-title">Usage by project</h2>
+            <SectionCard title="Usage by project">
               <Donut title="Cost by project" format={fmtMoney} slices={topSlices(data, 'byProject')} />
-            </div>
-            <div>
-              <h2 className="panel-title">Model split</h2>
+            </SectionCard>
+            <SectionCard title="Model split">
               <Donut title="Cost by model" format={fmtMoney} slices={topSlices(data, 'byModel')} />
-            </div>
+            </SectionCard>
           </div>
-          <h2 className="panel-title">Activity</h2>
-          <p className="dim small">Sessions plus commits per day.</p>
-          <Heatmap title="Activity per day" days={activityDays(data)} />
-          <h2 className="panel-title">Sessions and commits per day</h2>
-          <StackedBars
-            title="Sessions and commits per day"
-            format={n0} integer
-            labels={labels}
-            series={[
-              { name: 'Sessions', values: data.days.map((d) => d.sessions) },
-              { name: 'Commits', values: data.days.map((d) => d.commits) }
-            ]}
-          />
-          <h2 className="panel-title">Busiest hours</h2>
-          <p className="dim small">Turns you started, by hour of day{data.hours[busiest] > 0 ? ` (most at ${String(busiest).padStart(2, '0')}:00)` : ''}.</p>
-          <BarChart title="Turns by hour" format={n0} integer color={1} data={data.hours.map((v, h) => ({ label: String(h).padStart(2, '0'), value: v }))} />
-          <p className="dim small" data-testid="stats-extras">
-            {t.turns} turns · {t.tools} tool calls · {t.permissions} permission asks · {t.pokes} pokes · {t.praises} praises
-          </p>
+          <SectionCard title="Activity" sub="Sessions plus commits per day.">
+            <Heatmap title="Activity per day" days={activityDays(data)} />
+          </SectionCard>
+          <SectionCard title="Sessions and commits per day">
+            <StackedBars
+              title="Sessions and commits per day"
+              format={n0} integer
+              labels={labels}
+              series={[
+                { name: 'Sessions', values: data.days.map((d) => d.sessions) },
+                { name: 'Commits', values: data.days.map((d) => d.commits) }
+              ]}
+            />
+          </SectionCard>
+          <SectionCard title="Busiest hours" sub={`Turns you started, by hour of day${data.hours[busiest] > 0 ? ` (most at ${String(busiest).padStart(2, '0')}:00)` : ''}.`}>
+            <BarChart title="Turns by hour" format={n0} integer color={1} data={data.hours.map((v, h) => ({ label: String(h).padStart(2, '0'), value: v }))} />
+            <p className="dim small" data-testid="stats-extras">
+              {t.turns} turns · {t.tools} tool calls · {t.permissions} permission asks · {t.pokes} pokes · {t.praises} praises
+            </p>
+          </SectionCard>
         </>
       )}
       <div className="row">

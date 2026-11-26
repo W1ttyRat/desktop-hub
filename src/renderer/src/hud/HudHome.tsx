@@ -22,6 +22,7 @@ import { linksInBrowser, setLinksInBrowser } from './Markdown'
 import { PanelGrid } from './PanelGrid'
 import { useShell } from './shellStore'
 import { MascotDebugPanel } from '../mascot/MascotDebugPanel'
+import { SectionCard, SubPage, Toggle } from '../ui/controls'
 
 interface Props {
   auth: AuthState
@@ -42,6 +43,7 @@ export function HudHome({ auth, theme, onTheme, onResetAuth, onOpenSession, onOp
   const shell = useShell()
   const [ping, setPing] = useState<PingResult | null>(null)
   const [busy, setBusy] = useState(false)
+  const [linksInHub, setLinksInHub] = useState(linksInBrowser)
   /** Scratch item waiting for a project choice. */
   const [scratchDraft, setScratchDraft] = useState<string | null>(null)
   const [startError, setStartError] = useState<string | null>(null)
@@ -115,83 +117,86 @@ export function HudHome({ auth, theme, onTheme, onResetAuth, onOpenSession, onOp
           </>
         )}
         {section === 'scratch' && (
-          <section className="panel">
-            <h1 className="panel-title">Scratch list</h1>
-            <NotesTodo path={null} onStart={startFromScratch} />
-            {startError && <p className="error">{startError}</p>}
-            {picker}
-          </section>
+          <SubPage title="Scratch list">
+            <SectionCard>
+              <NotesTodo path={null} onStart={startFromScratch} />
+              {startError && <p className="error">{startError}</p>}
+              {picker}
+            </SectionCard>
+          </SubPage>
         )}
         {section === 'prompt' && (
-          <section className="panel">
-            <h1 className="panel-title">Quick prompt hotkey</h1>
-            <p className="dim">Ctrl+K opens the command palette inside the hub.</p>
-            <HotkeySettings />
-          </section>
+          <SubPage title="Quick prompt hotkey">
+            <SectionCard sub="Ctrl+K opens the command palette inside the hub.">
+              <HotkeySettings />
+            </SectionCard>
+          </SubPage>
         )}
         {section === 'alerts' && (
-          <section className="panel">
-            <h1 className="panel-title">Notifications</h1>
-            <NotifySettingsPanel />
-            <h2 className="panel-title">PC notifications</h2>
-            <PcNotifyPanel />
-            <h2 className="panel-title">Phone</h2>
-            <PhoneSettingsPanel />
-          </section>
+          <SubPage title="Notifications" columns>
+            <SectionCard title="Windows toasts">
+              <NotifySettingsPanel />
+            </SectionCard>
+            <SectionCard title="PC notifications">
+              <PcNotifyPanel />
+            </SectionCard>
+            <SectionCard title="Phone">
+              <PhoneSettingsPanel />
+            </SectionCard>
+          </SubPage>
         )}
         {section === 'report' && (
-          <section className="panel">
-            <h1 className="panel-title">Needs your attention</h1>
+          <SubPage title="Needs your attention">
             <ReportPanel onJump={jump} />
-          </section>
+          </SubPage>
         )}
         {section === 'usage' && (
-          <section className="panel">
-            <h1 className="panel-title">Usage</h1>
+          <SubPage title="Usage">
             <UsagePanel />
-          </section>
+          </SubPage>
         )}
         {section === 'stats' && (
-          <section className="panel">
-            <h1 className="panel-title">Statistics</h1>
+          <SubPage title="Statistics">
             <StatsPage />
-          </section>
+          </SubPage>
         )}
         {section === 'routines' && (
-          <section className="panel">
-            <h1 className="panel-title">Routines</h1>
+          <SubPage title="Routines">
             <RoutinesPanel />
-          </section>
+          </SubPage>
         )}
         {section === 'mascot' && <MascotDebugPanel />}
         {section === 'appearance' && <AppearancePanel theme={theme} onTheme={onTheme} />}
         {section === 'settings' && (
-          <section className="panel">
-            <h1 className="panel-title">Link status</h1>
-            <p>
-              Signed in with: <strong>{auth.mode === 'api-key' ? 'API key' : 'this PC\'s Claude Code login'}</strong>
-            </p>
-            <div className="row">
-              <button className="btn primary" disabled={busy} onClick={() => void test()}>
-                <Feat id="connection-test">{busy ? 'Pinging Claude…' : 'Test connection'}</Feat>
-              </button>
-              <button className="btn" onClick={onResetAuth}>
-                Change sign-in
-              </button>
-            </div>
-            <label className="row check">
-              <input
-                type="checkbox"
-                data-testid="links-in-browser"
-                defaultChecked={linksInBrowser()}
-                onChange={(e) => setLinksInBrowser(e.target.checked)}
+          <SubPage title="Link status">
+            <SectionCard title="Sign-in">
+              <p>
+                Signed in with: <strong>{auth.mode === 'api-key' ? 'API key' : 'this PC\'s Claude Code login'}</strong>
+              </p>
+              <div className="row">
+                <button className="btn primary" disabled={busy} onClick={() => void test()}>
+                  <Feat id="connection-test">{busy ? 'Pinging Claude…' : 'Test connection'}</Feat>
+                </button>
+                <button className="btn" onClick={onResetAuth}>
+                  Change sign-in
+                </button>
+              </div>
+              {ping && (
+                <p className={ping.ok ? 'ok' : 'error'}>{ping.ok ? `Claude says: ${ping.text}` : `Failed: ${ping.error}`}</p>
+              )}
+            </SectionCard>
+            <SectionCard title="Links">
+              <Toggle
+                label="Open links from Claude's replies in the hub's browser tab (instead of the system browser)"
+                testId="links-in-browser"
+                checked={linksInHub}
+                onChange={(v) => {
+                  setLinksInBrowser(v)
+                  setLinksInHub(v)
+                }}
               />
-              Open links from Claude's replies in the hub's browser tab (instead of the system browser)
-            </label>
-            {ping && (
-              <p className={ping.ok ? 'ok' : 'error'}>{ping.ok ? `Claude says: ${ping.text}` : `Failed: ${ping.error}`}</p>
-            )}
-          </section>
+            </SectionCard>
+          </SubPage>
         )}
       </div>
       {shell.sides.nav === 'right' && <HomeNav active={section} onSelect={select} />}

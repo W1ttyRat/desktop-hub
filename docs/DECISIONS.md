@@ -207,3 +207,5 @@ The full per-phase history is in git (`git log -p docs/DECISIONS.md`).
   (default), Bento wall and Anatomy scan (`docs/mockups/phase-67/`). Each setting is written once as a card
   (`mascot/page/cards.tsx`); the layouts only place cards. Shared controls live in `renderer/src/ui/` for phase 68.
   The choice is kept in localStorage. Short option lists became segmented buttons and the character a portrait picker.
+- Phase 68: the other Home subpages use `SubPage` + `SectionCard` and the shared controls. Inside a Dashboard grid
+  cell, cards lose their own frame. The Projects page keeps its own design.

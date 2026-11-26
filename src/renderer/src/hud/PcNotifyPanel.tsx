@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { PanelIntro } from './Feat'
 import type { PcNotifySettings, PcNotifyState, PcNotifyStatus } from '@shared/pcnotify'
+import { Toggle } from '../ui/controls'
 
 const STATUS: Record<PcNotifyStatus, string> = {
   off: 'Off',
@@ -24,10 +25,7 @@ export function PcNotifyPanel(): React.JSX.Element {
     void window.hub.pcNotify.set(settings).then(setS)
   }
   const box = (label: string, key: keyof PcNotifySettings, off = false): React.JSX.Element => (
-    <label className="row check">
-      <input type="checkbox" disabled={off} checked={s.settings[key]} onChange={(e) => save({ ...s.settings, [key]: e.target.checked })} />
-      {label}
-    </label>
+    <Toggle label={label} disabled={off} checked={s.settings[key]} onChange={(v) => save({ ...s.settings, [key]: v })} />
   )
 
   return (

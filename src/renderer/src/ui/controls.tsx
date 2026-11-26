@@ -12,6 +12,16 @@ export function SectionCard({ title, sub, className = '', children }: { title?: 
   )
 }
 
+/** A Home subpage: title, then cards in one column or flowing into two when there is room. */
+export function SubPage({ title, columns = false, testId, children }: { title: string; columns?: boolean; testId?: string; children: ReactNode }): React.JSX.Element {
+  return (
+    <div className="ui-page" data-testid={testId}>
+      <h1 className="panel-title">{title}</h1>
+      <div className={columns ? 'ui-cols' : 'ui-stack'}>{children}</div>
+    </div>
+  )
+}
+
 /** One setting: name and optional help on the left, the control on the right (wraps below when narrow). */
 export function Field({ label, help, htmlFor, children }: { label: ReactNode; help?: string; htmlFor?: string; children: ReactNode }): React.JSX.Element {
   return (
@@ -145,6 +155,28 @@ export function MinutesField({ label, value, range, disabled, testId, onSave }: 
           onBlur={() => setDraft(null)}
         />{' '}
         min
+      </span>
+    </Field>
+  )
+}
+
+interface TimeRangeProps {
+  label: string
+  /** Prefix of the two inputs' accessible names. */
+  name: string
+  from: string
+  to: string
+  disabled?: boolean
+  onSave(range: { from: string; to: string }): void
+}
+
+export function TimeRangeField({ label, name, from, to, disabled, onSave }: TimeRangeProps): React.JSX.Element {
+  return (
+    <Field label={label}>
+      <span className="ui-range">
+        <input type="time" className="ui-input" aria-label={`${name} from`} disabled={disabled} value={from} onChange={(e) => e.target.value && onSave({ from: e.target.value, to })} />
+        to
+        <input type="time" className="ui-input" aria-label={`${name} to`} disabled={disabled} value={to} onChange={(e) => e.target.value && onSave({ from, to: e.target.value })} />
       </span>
     </Field>
   )

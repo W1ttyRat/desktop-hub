@@ -1327,7 +1327,7 @@ button.chip.toggle[aria-pressed='true'] {
 .stat-label { font-size: 12px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em; }
 .stat-value { font-size: 22px; line-height: 1.1; color: var(--text); }
 .stat-hint { font-size: 12px; color: var(--text-dim); }
-.stats-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.stats-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
 .stat-files { list-style: none; margin: 0; padding: 0; font-size: 12px; }
 .stat-files li { display: flex; justify-content: space-between; gap: 10px; padding: 2px 4px; border-bottom: 1px solid color-mix(in srgb, var(--text-dim) 20%, transparent); }
 .stat-files li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1716,12 +1716,6 @@ pre {
 /* Phase 55: chat input follows the chat text size. */
 .chat .composer { font-size: var(--chat-size, 14px); }
 
-/* Appearance page */
-.appearance-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 10px 0; }
-.appearance-row > span:first-child { flex: 0 0 190px; }
-.appearance-row input[type='range'] { flex: 1; min-width: 160px; max-width: 420px; accent-color: var(--secondary); }
-.appearance-row .theme-switcher { margin: 0; }
-.appearance .row { flex-wrap: wrap; }
 
 /* Small or zoomed-in windows: the 12-button rail goes to two columns so its end stays reachable. */
 @media (max-height: 720px) {
@@ -1740,7 +1734,7 @@ pre {
 :root[data-density='compact'] body { line-height: 1.35; }
 :root[data-density='compact'] .hud-body { padding: 12px; }
 :root[data-density='compact'] .hud-body.chat-body { padding: 8px 12px; }
-:root[data-density='compact'] .panel { padding: 10px 12px; }
+:root[data-density='compact'] .ui-page .ui-card, :root[data-density='compact'] .panel { padding: 10px 12px; }
 :root[data-density='compact'] .home, :root[data-density='compact'] .home-page { gap: 12px; }
 :root[data-density='compact'] .home-nav { gap: 2px; padding: 5px; }
 :root[data-density='compact'] .btn { padding: 4px 10px; }
@@ -1750,7 +1744,7 @@ pre {
 :root[data-density='roomy'] body { line-height: 1.65; }
 :root[data-density='roomy'] .hud-body { padding: 32px; }
 :root[data-density='roomy'] .hud-body.chat-body { padding: 20px 32px; }
-:root[data-density='roomy'] .panel { padding: 24px 28px; }
+:root[data-density='roomy'] .ui-page .ui-card, :root[data-density='roomy'] .panel { padding: 24px 28px; }
 :root[data-density='roomy'] .home, :root[data-density='roomy'] .home-page { gap: 26px; }
 :root[data-density='roomy'] .btn { padding: 10px 18px; }
 :root[data-density='roomy'] .btn.small { padding: 6px 12px; }

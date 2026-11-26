@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { PanelIntro } from './Feat'
 import type { NotifySettings } from '@shared/tasks'
+import { TimeRangeField, Toggle } from '../ui/controls'
 
 /** Which task events show a Windows toast, plus quiet hours. Saved in main as soon as it changes. */
 export function NotifySettingsPanel(): React.JSX.Element {
@@ -15,10 +16,7 @@ export function NotifySettingsPanel(): React.JSX.Element {
     void window.hub.tasks.setSettings(next).then(setS)
   }
   const box = (label: string, key: 'enabled' | 'permission' | 'finished' | 'failed', off = false): React.JSX.Element => (
-    <label className="row check">
-      <input type="checkbox" disabled={off} checked={s[key]} onChange={(e) => save({ ...s, [key]: e.target.checked })} />
-      {label}
-    </label>
+    <Toggle label={label} disabled={off} checked={s[key]} onChange={(v) => save({ ...s, [key]: v })} />
   )
 
   return (
@@ -28,32 +26,20 @@ export function NotifySettingsPanel(): React.JSX.Element {
       {box('A session needs permission', 'permission', !s.enabled)}
       {box('A session or script finished', 'finished', !s.enabled)}
       {box('A session or script failed', 'failed', !s.enabled)}
-      <label className="row check">
-        <input
-          type="checkbox"
-          disabled={!s.enabled}
-          checked={s.quiet.enabled}
-          onChange={(e) => save({ ...s, quiet: { ...s.quiet, enabled: e.target.checked } })}
-        />
-        Quiet hours (no toasts)
-      </label>
-      <div className="row">
-        <input
-          type="time"
-          aria-label="Quiet from"
-          disabled={!s.enabled || !s.quiet.enabled}
-          value={s.quiet.from}
-          onChange={(e) => e.target.value && save({ ...s, quiet: { ...s.quiet, from: e.target.value } })}
-        />
-        <span className="dim">to</span>
-        <input
-          type="time"
-          aria-label="Quiet to"
-          disabled={!s.enabled || !s.quiet.enabled}
-          value={s.quiet.to}
-          onChange={(e) => e.target.value && save({ ...s, quiet: { ...s.quiet, to: e.target.value } })}
-        />
-      </div>
+      <Toggle
+        label="Quiet hours (no toasts)"
+        disabled={!s.enabled}
+        checked={s.quiet.enabled}
+        onChange={(enabled) => save({ ...s, quiet: { ...s.quiet, enabled } })}
+      />
+      <TimeRangeField
+        label="Quiet time"
+        name="Quiet"
+        disabled={!s.enabled || !s.quiet.enabled}
+        from={s.quiet.from}
+        to={s.quiet.to}
+        onSave={(r) => save({ ...s, quiet: { ...s.quiet, ...r } })}
+      />
       <p className="dim">The tray icon and the Tasks list keep updating during quiet hours. Toasts are skipped while the HUD is focused.</p>
     </div>
   )

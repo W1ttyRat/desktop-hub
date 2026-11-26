@@ -8,6 +8,7 @@ import {
   type Side,
   type SideKey
 } from '@shared/shell'
+import { SectionCard, SelectField, Toggle } from '../ui/controls'
 import { resetLayout, updateShell, useShell } from './shellStore'
 import { SECTION_LABELS } from './HomeNav'
 import { afterHalf, allowDrop, altArrow, dragEnd, dragging, dragStart, refocus } from './dnd'
@@ -38,39 +39,27 @@ export function LayoutSettings(): React.JSX.Element {
   }
 
   return (
-    <div className="layout-settings" data-testid="layout-settings">
-      <h2 className="panel-title">Layout</h2>
-      <p className="dim small">
-        Bars between areas and under tall boxes resize them: drag, or focus one and use the arrow keys; double-click resets it.
-      </p>
+    <SectionCard title="Layout" sub="Bars between areas and under tall boxes resize them: drag, or focus one and use the arrow keys; double-click resets it.">
+      <div className="layout-settings" data-testid="layout-settings">
       {SIDES.map((s) => (
-        <label key={s.key} className="appearance-row">
-          <span>{s.label}</span>
-          <select
-            className="select"
-            data-testid={`side-${s.key}`}
-            value={shell.sides[s.key]}
-            onChange={(e) => updateShell({ sides: { ...shell.sides, [s.key]: e.target.value as Side } })}
-          >
-            <option value="left">Left</option>
-            <option value="right">Right</option>
-          </select>
-        </label>
+        <SelectField
+          key={s.key}
+          label={s.label}
+          testId={`side-${s.key}`}
+          value={shell.sides[s.key]}
+          options={[{ value: 'left', label: 'Left' }, { value: 'right', label: 'Right' }]}
+          onChange={(v) => updateShell({ sides: { ...shell.sides, [s.key]: v as Side } })}
+        />
       ))}
-      <div className="appearance-row" role="group" aria-label="Shown areas">
-        <span>Show</span>
-        {AREAS.map((a) => (
-          <label key={a.key} className="check-inline">
-            <input
-              type="checkbox"
-              data-testid={`area-${a.key}`}
-              checked={!shell.collapsed[a.key]}
-              onChange={(e) => updateShell({ collapsed: { ...shell.collapsed, [a.key]: !e.target.checked } })}
-            />
-            {a.label}
-          </label>
-        ))}
-      </div>
+      {AREAS.map((a) => (
+        <Toggle
+          key={a.key}
+          label={`Show ${a.label.toLowerCase()}`}
+          testId={`area-${a.key}`}
+          checked={!shell.collapsed[a.key]}
+          onChange={(v) => updateShell({ collapsed: { ...shell.collapsed, [a.key]: !v } })}
+        />
+      ))}
 
       <h3 className="panel-title small">Home rail sections</h3>
       <p className="dim small">Drag to reorder, or focus a name and press Alt+Up or Alt+Down.</p>
@@ -123,6 +112,7 @@ export function LayoutSettings(): React.JSX.Element {
         </button>
         <span className="dim small">All sizes, sides, the rail and the dashboard and project panels (Ctrl+Shift+9).</span>
       </div>
-    </div>
+      </div>
+    </SectionCard>
   )
 }
