@@ -193,10 +193,9 @@ export function drawLive2d(ctx: CanvasRenderingContext2D, d: Live2dDraw): Live2d
     const upright = isSeatedModel(id) ? STILL : own && d.clip === 'walk' ? strideMotion(a.motion.stride) : d.motion
     const fx = d.width * SHARD_AXIS_FRAC
     const fy = d.size * GROUND
-    // Only Shard lies down; Volt behaves as before until phase 48.
     const css = (at.scale * d.size) / h
     const span = { left: (f.box.feetX - f.box.left) * css, right: (f.box.right - f.box.feetX) * css, height: (f.box.bottom - f.box.top) * css }
-    const lie = d.char === 'shard' && !isSeatedModel(id) ? a.motion.lie : 0
+    const lie = isSeatedModel(id) ? 0 : a.motion.lie
     const m = addMotion(lieMotion(lie, span, d.width, d.size, fx), upright)
     if (!f.hit || d.now - f.hitAt > HIT_EVERY_S) {
       f.hitAt = d.now

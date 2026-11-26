@@ -129,7 +129,7 @@ export function MascotDebugPanel(): React.JSX.Element {
                 ))}
               </select>
             </label>
-            <label className="dim" title="Per character. Illustrated is the AI art; Smooth is a cleaned-up copy of it; Pixel is the same art as pixel art. Clips without art yet reuse the idle drawing. Live2D (Shard, Volt) is a moving model; sitting, lying and sleeping use Illustrated">
+            <label className="dim" title="Per character. Illustrated is the AI art; Smooth is a cleaned-up copy of it; Pixel is the same art as pixel art. Clips without art yet reuse the idle drawing. Live2D (Shard, Volt) is a moving model; sitting uses Illustrated until the seated model loads">
               art style{' '}
               <select data-testid="mascot-art-style" value={artStyle} onChange={(e) => setArtStyle(character, e.target.value as MascotStyle)}>
                 {stylesOf(character).map((c) => (

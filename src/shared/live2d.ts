@@ -9,12 +9,11 @@ export const isLive2dCharacter = (c: string): c is Live2dCharacter => (LIVE2D_CH
 
 /** A model on disk: the standing one is named after the character; poses it cannot make have their own (phase 42). */
 export type Live2dModelId = Live2dCharacter | 'shard-walk' | 'shard-sit' | 'volt-walk' | 'volt-sit'
-/** An entry naming the standing model itself means it draws that clip, so no strip (phase 44). */
 const CLIP_MODELS: Partial<Record<Live2dCharacter, Partial<Record<ClipName, Live2dModelId>>>> = {
-  shard: { walk: 'shard-walk', perch: 'shard-sit', perch_music: 'shard-sit', sleep: 'shard', laydown: 'shard', laydown_sleep: 'shard' },
+  shard: { walk: 'shard-walk', perch: 'shard-sit', perch_music: 'shard-sit' },
   volt: { walk: 'volt-walk', perch: 'volt-sit', perch_music: 'volt-sit' }
 }
-/** The model that draws this clip. A character without a model for it uses the standing one. */
+/** The model that draws this clip. A clip without a model of its own uses the standing one, also asleep and lying. */
 export const modelFor = (char: Live2dCharacter, clip: ClipName): Live2dModelId => CLIP_MODELS[char]?.[clip] ?? char
 /** The character's models besides the standing one. */
 export const extraModels = (char: Live2dCharacter): Live2dModelId[] => [...new Set(Object.values(CLIP_MODELS[char] ?? {}))].filter((id) => id !== char)
@@ -85,14 +84,9 @@ export type MascotStyle = ArtStyle | 'live2d'
 /** Shown while the Live2D model is missing or failed, and for clips a character has no model for. */
 export const LIVE2D_FALLBACK: ArtStyle = 'illustrated'
 
-const STRIP_CLIPS: readonly ClipName[] = ['perch', 'perch_music', 'laydown', 'laydown_sleep', 'sleep']
-/**
- * Seated, lying and sleeping clips use the fallback strip when the character has that art and nothing to draw them
- * with: no table entry, or a model of their own that is not ready.
- */
+/** A seated clip uses the fallback strip, when the character has that art, until its seated model is ready. */
 export function usesStrip(char: Live2dCharacter, clip: ClipName, packed: boolean, ownReady: boolean): boolean {
-  const own = CLIP_MODELS[char]?.[clip]
-  return packed && STRIP_CLIPS.includes(clip) && own !== char && (own === undefined || !ownReady)
+  return packed && !ownReady && isSeatedModel(modelFor(char, clip))
 }
 
 /**
