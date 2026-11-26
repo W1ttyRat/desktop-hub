@@ -119,3 +119,9 @@ The full per-phase history is in git (`git log -p docs/DECISIONS.md`).
   The Illustrated strip only stands in for a seated model that is not ready.
 - Physics is damped springs in code, not `physics3.json` (evaluated too early by pixi-live2d-display).
 - Volt's split leftovers are removed from the exported texture by a script, which avoids a new split and re-rig.
+- Nyx's Live2D halo is its own floating layer, left out of the generated art (user's choice). Phase 50 cuts the ring
+  from `nyx-sheet.jpg` without its glow, or draws it.
+- Nyx's hair-tip pixel effect is dropped (user's choice): loose squares break the cutout.
+- Nyx's Live2D art is on green (magenta is too close to her purples) and the sheet is a single front view in 3:4
+  (1792x2400, figure about 2260 px). No 3/4 view: the rig does not use one. In the seated art the twin tails pass
+  behind the ledge, so the phase 52 split must fill that strip.

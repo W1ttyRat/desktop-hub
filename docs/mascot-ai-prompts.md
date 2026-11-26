@@ -22,6 +22,34 @@ front view and 3/4 view side by side, arms held a little away from the body, mou
 scanlines, no glitch squares, flat solid magenta (#FF00FF) background, no text
 ```
 See "Art checklist" in `live2d-pet-workflow.md` for size and the separate part images.
+`art-src/` is not in git (local only): back it up.
+
+### Nyx Live2D (worked 2026-11-26, attach `nyx-sheet.jpg`)
+A single front view in 3:4 downloads at 1792x2400, much taller than a two-view sheet. Green, not magenta.
+```
+Generate an image: Character sheet of the same original character as in the attached reference image (silver-white
+long twin tails fading to purple at the tips, half-lidded lilac eyes, pale skin, dark plum kimono-style jacket with
+very wide sleeves and glowing-color purple circuit lines drawn as flat paint, purple obi with a tied cord, black
+pleated skirt, black thigh-high socks, black platform sandals with purple straps). One single figure only: front
+view, neutral standing pose, full body, tall 3:4 portrait image, the figure filling the image height. Arms held well
+away from the body so both wide sleeves are clear of the torso and skirt, with visible background gaps between
+torso, sleeves and twin tails, and a gap between the two legs. Mouth closed. Twin tails are solid hair with smooth
+clean tips: no pixel effect, no loose squares. No halo, nothing floating above the head, no glow, no scanlines, no
+glitch squares. Clean thick dark outline, flat cel shading, light from the upper left. Flat solid bright green
+(#00FF00) background, no shadow, no text.
+```
+Seated, as a follow-up in the same chat:
+```
+Generate an image: the same character with exactly the same outfit, colors and art style as the image you just made,
+now sitting on a thin plain gray ledge, facing the viewer in front view, full body, one single figure. Both legs
+hang down over the front of the ledge, relaxed, with a visible background gap between them. Hands rest on the ledge
+beside the hips, wide sleeves clear of the torso and legs. The long twin tails fall behind and to the sides, not
+covering the legs, torso or face. Head upright, eyes open and half-lidded, mouth closed. Tall 3:4 portrait image,
+the figure filling most of the image height. The ledge is a simple straight horizontal bar. No halo, no glow, no
+pixel effect, no loose squares, no text, no shadow. Clean thick dark outline, flat cel shading, light from the upper
+left. Flat solid bright green (#00FF00) background.
+```
+Asking to move the twin tails in front of the ledge changed nothing visible; a short seat block request errored.
 
 ## 2. Clip strip template
 ```

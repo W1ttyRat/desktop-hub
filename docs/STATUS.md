@@ -17,7 +17,7 @@ Base: the `live2d` style from [phase 40](phases/phase-40-live2d-style.md) (Shard
 - [ ] 48 Volt lie down and sleep: built, still frames checked in dev (2026-11-26); real nap / wake, roaming nap and packaged nap open
 
 ## Nyx Live2D (phases 49-53, in order)
-- [ ] [49 Nyx art](phases/phase-49-nyx-live2d-art.md)
+- [x] [49 Nyx art](phases/phase-49-nyx-live2d-art.md)
 - [ ] [50 Nyx standing model](phases/phase-50-nyx-live2d-model.md)
 - [ ] [51 Nyx walk](phases/phase-51-nyx-live2d-walk.md)
 - [ ] [52 Nyx perch](phases/phase-52-nyx-live2d-perch.md)
