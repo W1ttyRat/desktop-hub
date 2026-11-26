@@ -2,7 +2,7 @@ import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { mascotController, MascotController, useFakeVisemes } from './MascotController'
 import { HologramLayer, type HoloColors } from './HologramLayer'
 import { usePointerInteractions } from './usePointerInteractions'
-import { clearLive2dHit, drawLive2d } from './live2d/live2dPlayer'
+import { clearLive2dHit, drawLive2d, live2dClipReady } from './live2d/live2dPlayer'
 import { drawSprite, isPacked, stripSet } from './spritePlayer'
 import { getArtStyle } from './artStyle'
 import { getHologram } from './holoSetting'
@@ -118,7 +118,10 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
           const style = getArtStyle(character)
           // The model stays up until the strip has loaded, so a switch to perch or sleep never shows an empty frame.
           const strip =
-            style === 'live2d' && usesStrip(cur.clip, isPacked(character, cur.clip)) && stripSet(character, LIVE2D_FALLBACK).get(cur.clip, t) !== null
+            style === 'live2d' &&
+            isLive2dCharacter(character) &&
+            usesStrip(character, cur.clip, isPacked(character, cur.clip), live2dClipReady(character, cur.clip)) &&
+            stripSet(character, LIVE2D_FALLBACK).get(cur.clip, t) !== null
           const live =
             style === 'live2d' && isLive2dCharacter(character) && !strip
               ? drawLive2d(target, {
@@ -136,7 +139,7 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
               : null
           if (live) {
             if (live !== 'loading' && live !== lastModel) {
-              // A glitch covers the swap between a character's standing and walking model.
+              // A glitch covers the swap between a character's models (standing, walking, seated).
               if (lastModel) glitch.trigger(0.8)
               lastModel = live
             }

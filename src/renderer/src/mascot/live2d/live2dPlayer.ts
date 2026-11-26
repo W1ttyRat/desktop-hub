@@ -1,15 +1,16 @@
 /**
  * Phase 40: one Live2D figure per model and window, shared by all mascot canvases of that window. Draws it into a
- * 2D canvas where the sprite would go and keeps a small alpha grid for the pixel hit-test. Phase 42: a character can
- * have more than one model (standing, walking); they share one motion state.
+ * 2D canvas where the sprite would go and keeps a small alpha grid for the pixel hit-test. Phases 42-43: a character can
+ * have more than one model (standing, walking, seated); they share one motion state.
  */
 import {
+  extraModels,
   figureBox,
+  isSeatedModel,
   Live2dMotion,
   modelFor,
-  placeFigure,
+  placeModel,
   strideMotion,
-  WALK_MODELS,
   windowDrag,
   type FigureBox,
   type Live2dCharacter,
@@ -55,6 +56,14 @@ export function subscribeLive2d(l: () => void): () => void {
   listeners.add(l)
   return () => listeners.delete(l)
 }
+
+/** Is the clip's own model loaded? Asking starts the load, also while a strip is drawn in its place. */
+export function live2dClipReady(c: Live2dCharacter, clip: ClipName): boolean {
+  return figure(modelFor(c, clip)).status === 'ready'
+}
+
+/** Body motion of a seated model: none, so the seat stays on the edge (the beat is in its parameters). */
+const STILL: BodyMotion = { dy: 0, dx: 0, rot: 0, sx: 1, sy: 1 }
 
 function context(w: number, h: number): CanvasRenderingContext2D {
   const c = document.createElement('canvas')
@@ -150,9 +159,8 @@ export function drawLive2d(ctx: CanvasRenderingContext2D, d: Live2dDraw): Live2d
   if (base.status === 'failed') return null
   lastDraw = null
   if (!base.view) return 'loading'
-  // Load the walking model early, so the first step does not wait for it.
-  const walkId = WALK_MODELS[d.char]
-  if (walkId) figure(walkId)
+  // Load the other models early, so the first step or sitting down does not wait for them.
+  extraModels(d.char).forEach(figure)
   const wanted = modelFor(d.char, d.clip)
   const ownFigure = wanted === d.char ? null : figure(wanted)
   const own = ownFigure?.status === 'ready'
@@ -170,13 +178,15 @@ export function drawLive2d(ctx: CanvasRenderingContext2D, d: Live2dDraw): Live2d
       const x = window.screenX
       const y = window.screenY
       const walk = d.clip === 'walk' ? d.rate : 0
-      a.params = a.motion.step({ inputs: d.inputs, walk, ...windowDrag(a.win, { x, y }, dt, d.jumping) }, dt)
+      const sit = d.clip === 'perch' || d.clip === 'perch_music' ? d.clip : undefined
+      a.params = a.motion.step({ inputs: d.inputs, walk, sit, ...windowDrag(a.win, { x, y }, dt, d.jumping) }, dt)
       a.win = { x, y }
       a.last = d.now
     }
-    v.render(a.params, placeFigure(f.box, w, h), Math.min(50, dt * 1000))
+    const id = own ? wanted : d.char
+    v.render(a.params, placeModel(id, f.box, w, h), Math.min(50, dt * 1000))
     // A model with moving legs only bobs; the standing model keeps the clip's whole-body walk motion.
-    const m = own && d.clip === 'walk' ? strideMotion(a.motion.stride) : d.motion
+    const m = isSeatedModel(id) ? STILL : own && d.clip === 'walk' ? strideMotion(a.motion.stride) : d.motion
     const fx = d.width * SHARD_AXIS_FRAC
     const fy = d.size * GROUND
     ctx.save()
@@ -195,10 +205,10 @@ export function drawLive2d(ctx: CanvasRenderingContext2D, d: Live2dDraw): Live2d
       f.hit = hitCtx.getImageData(0, 0, HIT_W, HIT_H).data
     }
     lastDraw = { f, d, m }
-    return own ? wanted : d.char
+    return id
   } catch (e) {
     fail(f, e)
-    // A broken walking model leaves the standing one, which takes over from the next frame.
+    // A broken walking or seated model leaves the standing one, which takes over from the next frame.
     return f === base ? null : 'loading'
   }
 }
