@@ -18,10 +18,10 @@ describe('sanitizeShell', () => {
   })
 
   it('clamps sizes and drops bad values', () => {
-    const s = sanitizeShell({ sizes: { aside: 5000, scripts: -1, terminal: 'big', gitDiff: 301.6 }, sides: { nav: 'right', aside: 'top' }, collapsed: { aside: true, band: 'yes' } })
-    expect(s.sizes).toMatchObject({ aside: SIZES.aside.max, scripts: SIZES.scripts.min, terminal: SIZES.terminal.def, gitDiff: 302 })
-    expect(s.sides).toMatchObject({ nav: 'right', aside: 'right' })
-    expect(s.collapsed).toEqual({ aside: true, scripts: false, band: false })
+    const s = sanitizeShell({ sizes: { drawer: 5000, scripts: -1, terminal: 'big', gitDiff: 301.6 }, sides: { nav: 'right', drawer: 'top' }, collapsed: { scripts: true, band: true } })
+    expect(s.sizes).toMatchObject({ drawer: SIZES.drawer.max, scripts: SIZES.scripts.min, terminal: SIZES.terminal.def, gitDiff: 302 })
+    expect(s.sides).toMatchObject({ nav: 'right', drawer: 'right' })
+    expect(s.collapsed).toEqual({ scripts: true })
   })
 
   it('keeps every section exactly once and places new ones after their default neighbour', () => {
@@ -54,17 +54,17 @@ describe('rail', () => {
 
 describe('splitter keys', () => {
   it('steps in the growing direction', () => {
-    expect(keySize('aside', 300, 'ArrowRight', 'x', 1, false)).toBe(316)
-    expect(keySize('aside', 300, 'ArrowRight', 'x', -1, false)).toBe(284)
+    expect(keySize('dialog', 640, 'ArrowRight', 'x', 1, false)).toBe(656)
+    expect(keySize('dialog', 640, 'ArrowRight', 'x', -1, false)).toBe(624)
     expect(keySize('terminal', 380, 'ArrowDown', 'y', 1, true)).toBe(444)
   })
 
   it('jumps to the ends, resets on Enter and ignores other keys', () => {
-    expect(keySize('aside', 300, 'Home', 'x', 1, false)).toBe(SIZES.aside.min)
-    expect(keySize('aside', 300, 'End', 'x', 1, false)).toBe(SIZES.aside.max)
-    expect(keySize('aside', 500, 'Enter', 'x', 1, false)).toBe(SIZES.aside.def)
-    expect(keySize('aside', 300, 'ArrowUp', 'x', 1, false)).toBeNull()
-    expect(clampSize('aside', NaN)).toBe(SIZES.aside.def)
+    expect(keySize('dialog', 300, 'Home', 'x', 1, false)).toBe(SIZES.dialog.min)
+    expect(keySize('dialog', 300, 'End', 'x', 1, false)).toBe(SIZES.dialog.max)
+    expect(keySize('dialog', 500, 'Enter', 'x', 1, false)).toBe(SIZES.dialog.def)
+    expect(keySize('dialog', 300, 'ArrowUp', 'x', 1, false)).toBeNull()
+    expect(clampSize('dialog', NaN)).toBe(SIZES.dialog.def)
   })
 
   it('matches only Ctrl+Shift+9 for the layout reset', () => {

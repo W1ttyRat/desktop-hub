@@ -14,14 +14,11 @@ import { afterHalf, allowDrop, altArrow, dragEnd, dragging, dragStart, refocus }
 
 const SIDES: { key: SideKey; label: string }[] = [
   { key: 'nav', label: 'Home rail' },
-  { key: 'aside', label: 'Side panel (mascot)' },
   { key: 'scripts', label: 'Terminal command list' },
   { key: 'drawer', label: 'Background tasks drawer' }
 ]
 
 const AREAS: { key: CollapseKey; label: string }[] = [
-  { key: 'band', label: 'Header band' },
-  { key: 'aside', label: 'Side panel' },
   { key: 'scripts', label: 'Terminal command list' }
 ]
 

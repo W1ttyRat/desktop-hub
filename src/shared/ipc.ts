@@ -2,7 +2,7 @@ import type { Appearance } from './appearance'
 import type { ProjectActivity, ProjectListSettings } from './projectList'
 import type { NoteDoc } from './notes'
 import type { SessionOrg } from './sessionOrg'
-import type { Layout } from './layout'
+import type { Layout, LayoutPreset } from './layout'
 import type { ShellPrefs } from './shell'
 // IPC contracts shared by main, preload and renderer. Keep every channel typed here.
 import type { MascotInputs } from './mascot'
@@ -253,10 +253,14 @@ export interface HubApi {
     set(path: string, org: SessionOrg): Promise<void>
   }
   layout: {
-    /** Saved panel layout of a page ('home', 'project'), or null for the default. */
+    /** Saved panel layout of a page ('projects', 'home' = dashboard, 'project'), or null for the default. */
     get(page: string): Promise<Layout | null>
     set(page: string, layout: Layout): Promise<void>
     reset(page: string): Promise<void>
+    /** Named layouts of a page; each call returns the page's list. */
+    presets(page: string): Promise<LayoutPreset[]>
+    savePreset(page: string, name: string, layout: Layout): Promise<LayoutPreset[]>
+    deletePreset(page: string, name: string): Promise<LayoutPreset[]>
   }
   shell: {
     /** Sizes, sides, collapsed areas and the Home rail (phase 56). */
@@ -486,6 +490,9 @@ export const IPC = {
   layoutGet: 'layout:get',
   layoutSet: 'layout:set',
   layoutReset: 'layout:reset',
+  layoutPresets: 'layout:presets',
+  layoutSavePreset: 'layout:save-preset',
+  layoutDeletePreset: 'layout:delete-preset',
   shellGet: 'shell:get',
   shellSet: 'shell:set',
   shellReset: 'shell:reset',

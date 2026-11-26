@@ -7,10 +7,13 @@ import {
   defaultLayout,
   hideItem,
   moveItem,
+  MAX_PRESETS,
   parseSaved,
+  putPreset,
   resizeItem,
   rowCount,
   sanitizeLayout,
+  sanitizePresets,
   showItem,
   stackOrder,
   visibleItems,
@@ -31,8 +34,8 @@ const noOverlap = (l: Layout): boolean => {
 
 describe('layout model', () => {
   it('clamps to min size and to the grid', () => {
-    const c = clampItem({ id: 'a', x: 11, y: -3, w: 1, h: 0 }, defs[0])
-    expect(c).toEqual({ id: 'a', x: 9, y: 0, w: 3, h: 2 })
+    const c = clampItem({ id: 'a', x: 23, y: -3, w: 1, h: 0 }, defs[0])
+    expect(c).toEqual({ id: 'a', x: 21, y: 0, w: 3, h: 2 })
     expect(clampItem({ id: 'a', x: 0, y: 0, w: 99, h: 3 }, defs[0]).w).toBe(GRID_COLS)
   })
 
@@ -65,7 +68,7 @@ describe('layout model', () => {
   })
 
   it('moving past the right edge is clamped', () => {
-    const m = moveItem(defaultLayout(defs), defs, 'a', 20, 0)
+    const m = moveItem(defaultLayout(defs), defs, 'a', 40, 0)
     const a = m.items.find((i) => i.id === 'a')!
     expect(a.x + a.w).toBeLessThanOrEqual(GRID_COLS)
   })
@@ -110,7 +113,7 @@ describe('sanitizeLayout (migration)', () => {
 
   it('drops unknown panels, adds new ones, clamps, dedupes', () => {
     const saved = {
-      v: 1,
+      v: 2,
       items: [
         { id: 'a', x: 0, y: 0, w: 1, h: 1 },
         { id: 'a', x: 5, y: 5, w: 6, h: 6 },
@@ -134,10 +137,59 @@ describe('sanitizeLayout (migration)', () => {
   it('parseSaved checks shape', () => {
     expect(parseSaved('x')).toBeNull()
     expect(parseSaved({ items: [{ id: 'a', x: 1 }] })).toBeNull()
-    expect(parseSaved({ items: [{ id: 'a', x: 0, y: 0, w: 3, h: 3 }], hidden: ['a', 4] })).toEqual({
-      v: 1,
+    expect(parseSaved({ v: 2, items: [{ id: 'a', x: 0, y: 0, w: 3, h: 3 }], hidden: ['a', 4] })).toEqual({
+      v: 2,
       items: [{ id: 'a', x: 0, y: 0, w: 3, h: 3 }],
       hidden: ['a']
     })
+  })
+})
+
+describe('phase 57: finer grid, hidden defaults, presets', () => {
+  const old = { v: 1, items: [{ id: 'a', x: 0, y: 0, w: 4, h: 5 }, { id: 'b', x: 4, y: 0, w: 8, h: 5 }, { id: 'c', x: 0, y: 5, w: 12, h: 6 }], hidden: [] }
+
+  it('scales a 12-column layout to the same cells on 24 columns, once', () => {
+    const l = sanitizeLayout(old, defs)
+    expect(l.v).toBe(2)
+    expect(l.items).toEqual([
+      { id: 'a', x: 0, y: 0, w: 8, h: 10 },
+      { id: 'b', x: 8, y: 0, w: 16, h: 10 },
+      { id: 'c', x: 0, y: 10, w: 24, h: 12 }
+    ])
+    expect(sanitizeLayout(JSON.parse(JSON.stringify(l)), defs)).toEqual(l)
+    expect(parseSaved(old)!.items[1]).toEqual({ id: 'b', x: 8, y: 0, w: 16, h: 10 })
+  })
+
+  const extra: PanelDef = { id: 'x', title: 'X', x: 0, y: 0, w: 8, h: 4, minW: 3, minH: 2, hidden: true }
+
+  it('a default-hidden panel stays off the page, in a new and in a saved layout', () => {
+    for (const l of [defaultLayout([...defs, extra]), sanitizeLayout(old, [...defs, extra])]) {
+      expect(l.hidden).toEqual(['x'])
+      expect(visibleItems(l).map((i) => i.id).sort()).toEqual(['a', 'b', 'c'])
+    }
+    expect(visibleItems(sanitizeLayout(old, [...defs, extra]))).toEqual(visibleItems(sanitizeLayout(old, defs)))
+  })
+
+  it('an added panel can be shown and survives a reload', () => {
+    const all = [...defs, extra]
+    const added = showItem(defaultLayout(all), all, 'x')
+    expect(added.hidden).toEqual([])
+    expect(noOverlap(added)).toBe(true)
+    expect(sanitizeLayout(JSON.parse(JSON.stringify(added)), all)).toEqual(added)
+  })
+
+  it('presets are trimmed, replaced by name, capped and checked', () => {
+    const l = defaultLayout(defs)
+    let list = putPreset([], '  Work  ', l)
+    list = putPreset(list, 'Work', hideItem(l, 'a'))
+    expect(list).toHaveLength(1)
+    expect(list[0]).toMatchObject({ name: 'Work', layout: { hidden: ['a'] } })
+    expect(() => putPreset(list, '   ', l)).toThrow()
+    expect(() => putPreset(list, 'bad', { items: 1 })).toThrow()
+    for (let i = 1; i < MAX_PRESETS; i++) list = putPreset(list, `p${i}`, l)
+    expect(() => putPreset(list, 'one more', l)).toThrow()
+    expect(putPreset(list, 'Work', l)).toHaveLength(MAX_PRESETS)
+    expect(sanitizePresets([...list, null, { name: 'Work', layout: l }, { name: 'x' }])).toEqual(list)
+    expect(sanitizePresets('no')).toEqual([])
   })
 })

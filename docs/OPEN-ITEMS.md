@@ -42,6 +42,12 @@ Live2D items are in the phase files (40, 42-48).
 - Packaged run: size, position and maximized state after a restart; unplug the second monitor; quick prompt and pet
   windows are not zoomed. Dev mode may zoom them with the HUD.
 
+## Custom panels and cards (phase 57)
+- Real mouse: drag and resize panels on the projects page on the finer grid; drag a card to reorder in the compact list
+  (checked over CDP with keys and clicks only).
+- By eye: card sizes Small / Large, the compact list with other field orders, and the mascot panel at its smallest size.
+- Packaged run: moved panels, card view and presets survive a restart (checked on the built app).
+
 ## Mascot and pet
 - Every character x style in the Mascot panel: idle / walk / perch / sleep / dance without a jump.
 - Gaze in Shard Illustrated: only the pupils move.

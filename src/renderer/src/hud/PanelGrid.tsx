@@ -14,9 +14,10 @@ import {
   type Layout,
   type PanelDef
 } from '@shared/layout'
+import { LayoutPresets } from './LayoutPresets'
 import { LAYOUT_RESET_EVENT } from './shellStore'
 
-const ROW_PX = 40
+const ROW_PX = 14
 const GAP = 12
 
 interface Props {
@@ -38,7 +39,7 @@ interface Drag {
   ih: number
 }
 
-/** Snap-grid shell: panels can be moved, resized, hidden and restored in "Edit layout" mode; saved per page. */
+/** Snap-grid shell: panels can be moved, resized, added and removed in "Edit layout" mode, with named presets; saved per page. */
 export function PanelGrid({ page, defs, render }: Props): React.JSX.Element {
   const [layout, setLayout] = useState<Layout>(() => defaultLayout(defs))
   const [loaded, setLoaded] = useState(false)
@@ -130,12 +131,13 @@ export function PanelGrid({ page, defs, render }: Props): React.JSX.Element {
   const title = (id: string): string => defs.find((d) => d.id === id)?.title ?? id
 
   const bar = (
-    <div className="grid-bar row">
-      <button className={`btn small${edit ? ' primary' : ''}`} data-testid="edit-layout" onClick={() => setEdit(!edit)}>
-        {edit ? 'Done' : 'Edit layout'}
+    <div className={`grid-bar row${edit ? ' editing' : ''}`}>
+      <LayoutPresets page={page} edit={edit} layout={layout} onApply={(l) => commit(sanitizeLayout(l, defs))} />
+      <button className={`btn small${edit ? ' primary' : ''}`} data-testid="edit-layout" aria-pressed={edit} onClick={() => setEdit(!edit)}>
+        {edit ? 'Done' : '⠿ Edit layout'}
       </button>
       {edit && (
-        <>
+        <div className="grid-bar-edit">
           <button
             className="btn small"
             data-testid="reset-layout"
@@ -144,16 +146,16 @@ export function PanelGrid({ page, defs, render }: Props): React.JSX.Element {
               void window.hub.layout.reset(page).catch(() => undefined)
             }}
           >
-            Reset to default
+            Reset this page
           </button>
           {narrow && <span className="dim">Window is narrow: panels are stacked; widen it to move or resize.</span>}
-          {hiddenDefs.length > 0 && <span className="dim">Hidden:</span>}
+          {hiddenDefs.length > 0 && <span className="dim">Add panel:</span>}
           {hiddenDefs.map((d) => (
             <button key={d.id} className="btn small" data-testid={`show-${d.id}`} onClick={() => commit(showItem(layout, defs, d.id))}>
               + {d.title}
             </button>
           ))}
-        </>
+        </div>
       )}
     </div>
   )

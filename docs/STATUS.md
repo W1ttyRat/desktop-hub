@@ -1,6 +1,6 @@
 # Status
 
-**Next up:** phases 57-58 below, one phase per session. The by-hand items of phases 42-53 stay open.
+**Next up:** phase 58 below. The by-hand items of phases 42-53 stay open.
 
 Phases 0-39 are built (old phase files are in git history). Their unchecked by-hand tests are in
 [OPEN-ITEMS.md](OPEN-ITEMS.md).
@@ -33,7 +33,8 @@ Base: the `live2d` style from [phase 40](phases/phase-40-live2d-style.md) (Shard
   (2026-11-26); by-hand checks in OPEN-ITEMS
 - [x] [56 Resizable and rearrangeable shell](phases/phase-56-resizable-layout.md): checked over CDP on the built app
   (2026-11-26); by-hand checks in OPEN-ITEMS
-- [ ] [57 Customizable panels and project cards](phases/phase-57-custom-panels-cards.md) (after 54 and 55)
+- [x] [57 Customizable panels and project cards](phases/phase-57-custom-panels-cards.md): checked over CDP on the built app
+  (2026-11-26); by-hand checks in OPEN-ITEMS
 - [ ] [58 Free mascot and pet size and position](phases/phase-58-mascot-size-position.md) (after 55)
 
 ## Standalone Live2D pets

@@ -4,7 +4,7 @@ import { Splitter } from './Splitter'
 
 interface Props {
   /** Which side area: its width, side and collapsed state in the shell layout. */
-  area: 'aside' | 'scripts'
+  area: 'scripts'
   /** Used in the button and splitter names, e.g. "side panel". */
   label: string
   className: string

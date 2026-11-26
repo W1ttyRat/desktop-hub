@@ -1,4 +1,6 @@
-// Sort menu, filter chips and the inactive threshold of the project list.
+// Sort menu, filter chips, inactive threshold and card view of the project list.
+import { useState } from 'react'
+import { CardSettings } from './CardSettings'
 import {
   ACTIVITY_FILTERS,
   MAX_INACTIVE_DAYS,
@@ -29,6 +31,7 @@ function Toggle({ on, label, onClick }: { on: boolean; label: string; onClick: (
 }
 
 export function ProjectListControls({ settings: s, hiddenCount, onChange, onSort }: Props): React.JSX.Element {
+  const [cardsOpen, setCardsOpen] = useState(false)
   const commitDays = (input: HTMLInputElement): void => {
     const days = Math.round(Number(input.value))
     if (days >= 1 && days <= MAX_INACTIVE_DAYS) onChange({ inactiveDays: days })
@@ -75,6 +78,16 @@ export function ProjectListControls({ settings: s, hiddenCount, onChange, onSort
         />
         days
       </label>
+      <button
+        type="button"
+        className="chip toggle"
+        data-testid="card-settings-toggle"
+        aria-expanded={cardsOpen}
+        onClick={() => setCardsOpen(!cardsOpen)}
+      >
+        {cardsOpen ? '▾' : '▸'} Card view
+      </button>
+      {cardsOpen && <CardSettings cards={s.cards} onChange={(cards) => onChange({ cards })} />}
     </div>
   )
 }

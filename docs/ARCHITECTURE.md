@@ -64,6 +64,11 @@ query({ prompt: asyncIterable, options: {
 Shell layout (`shared/shell.ts`, `main/shellIpc.ts`, `renderer/hud/shellStore.ts`): sizes, sides, collapsed areas
 and the Home rail. Every resize bar is `hud/Splitter.tsx`; side columns use `hud/SideArea.tsx`.
 
+Panel pages (`shared/layout.ts`, `hud/PanelGrid.tsx`): 24 columns, 14 px rows, saved per page in `layouts.json`
+(`projects`, `home` = dashboard, `project`) with named presets per page. The two Home pages share one panel catalog
+(`hud/homePanels.ts`). Project card view, size and fields (`shared/cardPrefs.ts`) are saved with the project list
+settings.
+
 Look settings (`shared/appearance.ts`, `main/appearanceIpc.ts`, `renderer/theme/appearance.ts`): stored in main, UI
 scale as zoom factor, the rest as CSS variables on `<html>` (`--chat-size`, `--code-size`, `--code-font`, fonts,
 accent) and `data-density`.

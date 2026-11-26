@@ -12,12 +12,12 @@ import { dayKey, projectWeek, type UsageNumbers } from '@shared/usage'
 import type { GitInfo, Project, SessionIndexEntry } from '@shared/ipc'
 
 const PROJECT_PANELS: PanelDef[] = [
-  { id: 'overview', title: 'Overview', x: 0, y: 0, w: 12, h: 8, minW: 4, minH: 5 },
-  { id: 'sessions', title: 'Sessions', x: 0, y: 8, w: 6, h: 10, minW: 3, minH: 4 },
-  { id: 'git', title: 'Git', x: 6, y: 8, w: 6, h: 10, minW: 4, minH: 5 },
-  { id: 'notes', title: 'Notes / Todo', x: 0, y: 18, w: 6, h: 10, minW: 3, minH: 4 },
-  { id: 'terminal', title: 'Terminal / Scripts', x: 6, y: 18, w: 6, h: 10, minW: 4, minH: 5 },
-  { id: 'stats', title: 'Stats', x: 0, y: 28, w: 12, h: 14, minW: 4, minH: 6 }
+  { id: 'overview', title: 'Overview', x: 0, y: 0, w: 24, h: 16, minW: 8, minH: 10 },
+  { id: 'sessions', title: 'Sessions', x: 0, y: 16, w: 12, h: 20, minW: 6, minH: 8 },
+  { id: 'git', title: 'Git', x: 12, y: 16, w: 12, h: 20, minW: 8, minH: 10 },
+  { id: 'notes', title: 'Notes / Todo', x: 0, y: 36, w: 12, h: 20, minW: 6, minH: 8 },
+  { id: 'terminal', title: 'Terminal / Scripts', x: 12, y: 36, w: 12, h: 20, minW: 8, minH: 10 },
+  { id: 'stats', title: 'Stats', x: 0, y: 56, w: 24, h: 28, minW: 8, minH: 12 }
 ]
 
 interface Props {

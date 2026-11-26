@@ -6,7 +6,15 @@ import { defaultShell } from '@shared/shell'
 const mem = (): ReturnType<typeof createLayoutStoreOn> => {
   let v: Record<string, Layout> = {}
   let shell: unknown
-  return createLayoutStoreOn({ get: () => v, set: (n) => (v = n), getShell: () => shell, setShell: (n) => (shell = n) })
+  let presets: Record<string, unknown> = {}
+  return createLayoutStoreOn({
+    get: () => v,
+    set: (n) => (v = n),
+    getShell: () => shell,
+    setShell: (n) => (shell = n),
+    getPresets: () => presets,
+    setPresets: (n) => (presets = n)
+  })
 }
 
 describe('layout store', () => {
@@ -22,11 +30,20 @@ describe('layout store', () => {
   })
   it('sanitizes the shell and resets it with every page', () => {
     const s = mem()
-    expect(s.setShell({ sizes: { aside: 9999 } }).sizes.aside).toBe(520)
+    expect(s.setShell({ sizes: { drawer: 9999 } }).sizes.drawer).toBe(900)
     s.set('home', { items: [], hidden: [] })
     expect(s.resetAll()).toEqual(defaultShell())
     expect(s.getShell()).toEqual(defaultShell())
     expect(s.get('home')).toBeNull()
+  })
+  it('keeps presets per page, also through "reset layout"', () => {
+    const s = mem()
+    s.savePreset('home', 'Work', { v: 2, items: [{ id: 'a', x: 0, y: 0, w: 4, h: 3 }], hidden: [] })
+    expect(s.presets('home').map((p) => p.name)).toEqual(['Work'])
+    expect(s.presets('projects')).toEqual([])
+    s.resetAll()
+    expect(s.presets('home')).toHaveLength(1)
+    expect(s.deletePreset('home', 'Work')).toEqual([])
   })
   it('rejects garbage', () => {
     expect(() => mem().set('home', { items: 'x' })).toThrow()

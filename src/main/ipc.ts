@@ -62,6 +62,9 @@ export function registerIpc(): void {
   ipcMain.handle(IPC.layoutGet, (_e, page: unknown) => layouts.get(pageId(page)))
   ipcMain.handle(IPC.layoutSet, (_e, page: unknown, l: unknown) => layouts.set(pageId(page), l))
   ipcMain.handle(IPC.layoutReset, (_e, page: unknown) => layouts.reset(pageId(page)))
+  ipcMain.handle(IPC.layoutPresets, (_e, page: unknown) => layouts.presets(pageId(page)))
+  ipcMain.handle(IPC.layoutSavePreset, (_e, page: unknown, name: unknown, l: unknown) => layouts.savePreset(pageId(page), name, l))
+  ipcMain.handle(IPC.layoutDeletePreset, (_e, page: unknown, name: unknown) => layouts.deletePreset(pageId(page), name))
 
   ipcMain.handle(IPC.clipboardWrite, (_e, text: unknown) => {
     if (typeof text !== 'string' || text.length > MAX_CLIP_CHARS) throw new Error('Invalid clipboard text')

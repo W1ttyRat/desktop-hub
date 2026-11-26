@@ -149,3 +149,10 @@ The full per-phase history is in git (`git log -p docs/DECISIONS.md`).
   CSS caps them to the window, so a saved size never needs rewriting for a small screen. "Reset layout" (Ctrl+Shift+9)
   clears it, every panel page and the prompt box height; appearance has its own reset (Ctrl+Shift+0). Tall boxes keep
   `max-height`, so their bar sets a limit.
+- Phase 57: the panel grid went to 24 columns and 14 px rows (was 12 and 40). Gap unchanged, so doubling a saved cell
+  keeps every pixel; layouts are marked `v: 2` and anything else is doubled on load.
+- The projects page is a panel grid, so the phase 56 settings for its side panel and header band (width, side,
+  hidden) are gone; saved values are dropped. Hide, move and resize them in "Edit layout".
+- Both Home pages offer every panel; a page's other panels start hidden. Presets are per page and "Reset layout"
+  keeps them. An urgent card state stays visible even with the status field switched off.
+

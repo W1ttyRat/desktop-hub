@@ -1,4 +1,5 @@
 // Phase 54: pure activity, filter, sort and group rules of the project list, shared by main and the renderer.
+import { defaultCardPrefs, sanitizeCardPrefs, type CardPrefs } from './cardPrefs'
 import type { Project } from './ipc'
 
 const DAY_MS = 86_400_000
@@ -57,6 +58,8 @@ export interface ProjectListSettings {
   inactiveCollapsed: boolean
   /** Project paths in the user's own order ('manual' sort). */
   manualOrder: string[]
+  /** Card view, size and fields (phase 57). */
+  cards: CardPrefs
 }
 
 export const DEFAULT_LIST_SETTINGS: ProjectListSettings = {
@@ -67,7 +70,8 @@ export const DEFAULT_LIST_SETTINGS: ProjectListSettings = {
   showHidden: false,
   inactiveDays: 30,
   inactiveCollapsed: true,
-  manualOrder: []
+  manualOrder: [],
+  cards: defaultCardPrefs()
 }
 
 /** Any stored or IPC value to valid settings; bad fields fall back to the default. */
@@ -84,6 +88,7 @@ export function sanitizeListSettings(raw: unknown): ProjectListSettings {
     showHidden: bool(o.showHidden, d.showHidden),
     inactiveDays: Math.min(MAX_INACTIVE_DAYS, Math.max(1, days)),
     inactiveCollapsed: bool(o.inactiveCollapsed, d.inactiveCollapsed),
+    cards: sanitizeCardPrefs(o.cards),
     manualOrder: Array.isArray(o.manualOrder)
       ? o.manualOrder.filter((p): p is string => typeof p === 'string' && p !== '').slice(0, 2000)
       : []

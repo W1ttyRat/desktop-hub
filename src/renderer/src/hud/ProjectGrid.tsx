@@ -72,6 +72,7 @@ export function ProjectGrid({ onOpenSession, onOpenPage }: Props): React.JSX.Ele
     <ProjectGridCard
       key={p.path}
       project={p}
+      cards={settings.cards}
       reorder={
         settings.sort === 'manual'
           ? {
@@ -119,7 +120,7 @@ export function ProjectGrid({ onOpenSession, onOpenPage }: Props): React.JSX.Ele
       ) : shown.length === 0 ? (
         <p className="dim">No projects match.</p>
       ) : (
-        <div className="project-grid" {...pointer}>
+        <div className={`project-grid view-${settings.cards.view} size-${settings.cards.size}`} data-testid="project-cards" {...pointer}>
           {groups.pinned.map((p) => card(p, groups.pinned))}
           {groups.active.map((p) => card(p, groups.active))}
           {groups.inactive.length > 0 && (

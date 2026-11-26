@@ -2,7 +2,6 @@
 
 /** Every adjustable size, in CSS px. CSS reads them as `--sz-<key>` and may cap them further on a small window. */
 export const SIZES = {
-  aside: { min: 220, max: 520, def: 300 },
   scripts: { min: 160, max: 420, def: 240 },
   terminal: { min: 160, max: 900, def: 380 },
   sessionList: { min: 120, max: 900, def: 340 },
@@ -17,11 +16,11 @@ export const SIZES = {
 export type SizeKey = keyof typeof SIZES
 export const SIZE_KEYS = Object.keys(SIZES) as SizeKey[]
 
-export const SIDE_DEFAULTS = { nav: 'left', aside: 'right', scripts: 'left', drawer: 'right' } as const
+export const SIDE_DEFAULTS = { nav: 'left', scripts: 'left', drawer: 'right' } as const
 export type SideKey = keyof typeof SIDE_DEFAULTS
 export type Side = 'left' | 'right'
 
-export const COLLAPSE_KEYS = ['aside', 'scripts', 'band'] as const
+export const COLLAPSE_KEYS = ['scripts'] as const
 export type CollapseKey = (typeof COLLAPSE_KEYS)[number]
 
 /** Home rail sections, in their default order. */
@@ -48,7 +47,7 @@ export function defaultShell(): ShellPrefs {
   return {
     sizes: Object.fromEntries(SIZE_KEYS.map((k) => [k, SIZES[k].def])) as Record<SizeKey, number>,
     sides: { ...SIDE_DEFAULTS },
-    collapsed: { aside: false, scripts: false, band: false },
+    collapsed: { scripts: false },
     nav: { order: [...HOME_SECTIONS], hidden: [] }
   }
 }

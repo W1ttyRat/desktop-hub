@@ -72,7 +72,10 @@ const api: HubApi = {
   layout: {
     get: (page) => ipcRenderer.invoke(IPC.layoutGet, page),
     set: (page, l) => ipcRenderer.invoke(IPC.layoutSet, page, l),
-    reset: (page) => ipcRenderer.invoke(IPC.layoutReset, page)
+    reset: (page) => ipcRenderer.invoke(IPC.layoutReset, page),
+    presets: (page) => ipcRenderer.invoke(IPC.layoutPresets, page),
+    savePreset: (page, name, l) => ipcRenderer.invoke(IPC.layoutSavePreset, page, name, l),
+    deletePreset: (page, name) => ipcRenderer.invoke(IPC.layoutDeletePreset, page, name)
   },
   sessionOrg: {
     get: (path) => ipcRenderer.invoke(IPC.sessionOrgGet, path),

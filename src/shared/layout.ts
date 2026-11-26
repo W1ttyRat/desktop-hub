@@ -1,6 +1,10 @@
-/** Panel layout model: a 12-column snap grid with vertical compaction. Pure; the renderer and the store both use it. */
+/** Panel layout model: a 24-column snap grid with vertical compaction. Pure; the renderer and the store both use it. */
 
-export const GRID_COLS = 12
+export const GRID_COLS = 24
+/** Layouts saved before phase 57 used 12 columns and 40 px rows: twice as coarse, so doubling keeps every pixel. */
+const V1_SCALE = 2
+export const MAX_PRESETS = 20
+export const MAX_PRESET_NAME = 40
 /** Below this container width the grid stacks into one column (reading order = y, then x). */
 export const NARROW_PX = 760
 
@@ -14,6 +18,8 @@ export interface PanelDef {
   h: number
   minW: number
   minH: number
+  /** Not on the page until the user adds it. */
+  hidden?: boolean
 }
 
 export interface PanelItem {
@@ -25,7 +31,7 @@ export interface PanelItem {
 }
 
 export interface Layout {
-  v: 1
+  v: 2
   items: PanelItem[]
   hidden: string[]
 }
@@ -69,19 +75,31 @@ export function compact(items: PanelItem[], pinnedId?: string): PanelItem[] {
   return placed.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
 }
 
+const itemOf = (d: PanelDef): PanelItem => ({ id: d.id, x: d.x, y: d.y, w: d.w, h: d.h })
+
 export function defaultLayout(defs: PanelDef[]): Layout {
-  return { v: 1, items: compact(defs.map((d) => ({ id: d.id, x: d.x, y: d.y, w: d.w, h: d.h }))), hidden: [] }
+  const hidden = defs.filter((d) => d.hidden)
+  return {
+    v: 2,
+    items: [...compact(defs.filter((d) => !d.hidden).map(itemOf)), ...hidden.map(itemOf)],
+    hidden: hidden.map((d) => d.id)
+  }
 }
+
+/** Factor that brings a saved layout's cells to the current grid (anything not marked v2 is the old grid). */
+const gridScale = (v: unknown): number => (v === 2 ? 1 : V1_SCALE)
 
 /**
  * Read a saved layout against the current panel definitions (migration): unknown panels are dropped,
- * panels added since are placed at their default spot, every item is clamped to its minimum size.
+ * panels added since are placed at their default spot (or left hidden if the page does not show them by
+ * default), old 12-column layouts are scaled up, every item is clamped to its minimum size.
  * Anything unreadable gives the default layout.
  */
 export function sanitizeLayout(raw: unknown, defs: PanelDef[]): Layout {
   if (typeof raw !== 'object' || raw === null) return defaultLayout(defs)
-  const r = raw as { items?: unknown; hidden?: unknown }
+  const r = raw as { v?: unknown; items?: unknown; hidden?: unknown }
   if (!Array.isArray(r.items)) return defaultLayout(defs)
+  const k = gridScale(r.v)
   const byId = new Map(defs.map((d) => [d.id, d]))
   const hidden = new Set<string>(Array.isArray(r.hidden) ? r.hidden.filter((h): h is string => typeof h === 'string' && byId.has(h)) : [])
   const items: PanelItem[] = []
@@ -92,15 +110,17 @@ export function sanitizeLayout(raw: unknown, defs: PanelDef[]): Layout {
     const def = typeof o.id === 'string' ? byId.get(o.id) : undefined
     if (!def || seen.has(def.id) || !int(o.x) || !int(o.y) || !int(o.w) || !int(o.h)) continue
     seen.add(def.id)
-    items.push(clampItem({ id: def.id, x: o.x, y: o.y, w: o.w, h: o.h }, def))
+    items.push(clampItem({ id: def.id, x: o.x * k, y: o.y * k, w: o.w * k, h: o.h * k }, def))
   }
   for (const d of defs) {
-    if (!seen.has(d.id)) items.push({ id: d.id, x: d.x, y: d.y, w: d.w, h: d.h })
+    if (seen.has(d.id)) continue
+    items.push(itemOf(d))
+    if (d.hidden) hidden.add(d.id)
   }
   const visible = items.filter((i) => !hidden.has(i.id))
   const settled = compact(visible)
   const hiddenItems = items.filter((i) => hidden.has(i.id))
-  return { v: 1, items: [...settled, ...hiddenItems], hidden: [...hidden] }
+  return { v: 2, items: [...settled, ...hiddenItems], hidden: [...hidden] }
 }
 
 export function visibleItems(l: Layout): PanelItem[] {
@@ -166,14 +186,43 @@ export function stackOrder(l: Layout): PanelItem[] {
 /** Shape check for what the renderer sends over IPC before it is stored. */
 export function parseSaved(raw: unknown): Layout | null {
   if (typeof raw !== 'object' || raw === null) return null
-  const r = raw as { items?: unknown; hidden?: unknown }
+  const r = raw as { v?: unknown; items?: unknown; hidden?: unknown }
   if (!Array.isArray(r.items)) return null
+  const k = gridScale(r.v)
   const items: PanelItem[] = []
   for (const it of r.items.slice(0, 64)) {
     const o = it as Record<string, unknown>
     if (typeof o?.id !== 'string' || !int(o.x) || !int(o.y) || !int(o.w) || !int(o.h)) return null
-    items.push({ id: o.id, x: o.x, y: o.y, w: o.w, h: o.h })
+    items.push({ id: o.id, x: o.x * k, y: o.y * k, w: o.w * k, h: o.h * k })
   }
   const hidden = Array.isArray(r.hidden) ? r.hidden.filter((h): h is string => typeof h === 'string').slice(0, 64) : []
-  return { v: 1, items, hidden }
+  return { v: 2, items, hidden }
+}
+
+export interface LayoutPreset {
+  name: string
+  layout: Layout
+}
+
+export const presetName = (raw: unknown): string => (typeof raw === 'string' ? raw.trim().slice(0, MAX_PRESET_NAME).trim() : '')
+
+/** Any stored value to a valid preset list: named, readable, one per name, at most MAX_PRESETS. */
+export function sanitizePresets(raw: unknown): LayoutPreset[] {
+  const out: LayoutPreset[] = []
+  for (const p of Array.isArray(raw) ? raw : []) {
+    const name = presetName((p as { name?: unknown } | null)?.name)
+    const layout = parseSaved((p as { layout?: unknown } | null)?.layout)
+    if (name && layout && !out.some((x) => x.name === name)) out.push({ name, layout })
+  }
+  return out.slice(0, MAX_PRESETS)
+}
+
+/** Save under a name: an existing name is replaced in place. Throws when the list is full or the input is bad. */
+export function putPreset(list: LayoutPreset[], rawName: unknown, rawLayout: unknown): LayoutPreset[] {
+  const name = presetName(rawName)
+  const layout = parseSaved(rawLayout)
+  if (!name || !layout) throw new Error('Invalid preset')
+  if (list.some((p) => p.name === name)) return list.map((p) => (p.name === name ? { name, layout } : p))
+  if (list.length >= MAX_PRESETS) throw new Error(`At most ${MAX_PRESETS} presets per page`)
+  return [...list, { name, layout }]
 }

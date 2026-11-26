@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import type { AuthState, PingResult, Project, ThemeId } from '@shared/ipc'
 import { AppearancePanel } from './AppearancePanel'
-import { ProjectGrid } from './ProjectGrid'
 import { HomeBand } from './HomeBand'
-import { HomeAside } from './HomeAside'
+import { AttentionPanel, MascotPanel } from './HomeAside'
+import { ProjectGrid } from './ProjectGrid'
 import { NotesTodo } from './NotesTodo'
 import { ProjectPicker } from './ProjectPicker'
+import { DASHBOARD_PANELS, PROJECTS_PANELS, type HomePanelId } from './homePanels'
 import { HotkeySettings } from './HotkeySettings'
 import { NotifySettingsPanel } from './NotifySettingsPanel'
 import { PhoneSettingsPanel } from './PhoneSettingsPanel'
@@ -19,20 +20,8 @@ import { HomeNav, loadHomeSection, saveHomeSection, type HomeSection } from './H
 import { Feat } from './Feat'
 import { linksInBrowser, setLinksInBrowser } from './Markdown'
 import { PanelGrid } from './PanelGrid'
-import { SideArea } from './SideArea'
-import { updateShell, useShell } from './shellStore'
-import type { PanelDef } from '@shared/layout'
+import { useShell } from './shellStore'
 import { MascotDebugPanel } from '../mascot/MascotDebugPanel'
-
-const DASH_PANELS: PanelDef[] = [
-  { id: 'report', title: 'Needs your attention', x: 0, y: 0, w: 6, h: 8, minW: 3, minH: 4 },
-  { id: 'routines', title: 'Routines', x: 6, y: 0, w: 6, h: 8, minW: 3, minH: 4 },
-  { id: 'usage', title: 'Usage', x: 0, y: 8, w: 7, h: 10, minW: 4, minH: 5 },
-  { id: 'scratch', title: 'Scratch list', x: 7, y: 8, w: 5, h: 10, minW: 3, minH: 5 },
-  { id: 'stat-usage', title: 'Usage trend', x: 0, y: 18, w: 4, h: 8, minW: 3, minH: 5 },
-  { id: 'stat-activity', title: 'Activity', x: 4, y: 18, w: 4, h: 8, minW: 3, minH: 4 },
-  { id: 'stat-tasks', title: 'Tasks summary', x: 8, y: 18, w: 4, h: 8, minW: 3, minH: 5 }
-]
 
 interface Props {
   auth: AuthState
@@ -75,6 +64,37 @@ export function HudHome({ auth, theme, onTheme, onResetAuth, onOpenSession, onOp
     })
   }
 
+  const startFromScratch = (d: string): void => {
+    setStartError(null)
+    setScratchDraft(d)
+  }
+  const picker = scratchDraft !== null && (
+    <ProjectPicker
+      title="Start the session in which project?"
+      onClose={() => setScratchDraft(null)}
+      onPick={(p) => {
+        setScratchDraft(null)
+        onOpenSession(p, undefined, scratchDraft).catch((e: unknown) => setStartError(e instanceof Error ? e.message : String(e)))
+      }}
+    />
+  )
+
+  /** Any panel can sit on either grid page, so both render from the same list. */
+  const panels: Record<HomePanelId, () => React.ReactNode> = {
+    band: () => <HomeBand auth={auth} />,
+    projects: () => <ProjectGrid onOpenSession={onOpenSession} onOpenPage={onOpenPage} />,
+    mascot: () => <MascotPanel onShowReport={() => select('report')} />,
+    attention: () => <AttentionPanel onJump={jump} />,
+    report: () => <ReportPanel onJump={jump} />,
+    routines: () => <RoutinesPanel />,
+    usage: () => <UsagePanel />,
+    scratch: () => <NotesTodo path={null} onStart={startFromScratch} />,
+    'stat-usage': () => <UsageSparkPanel />,
+    'stat-activity': () => <ActivityPanel />,
+    'stat-tasks': () => <TasksStatPanel />
+  }
+  const renderPanel = (id: string): React.ReactNode => panels[id as HomePanelId]?.()
+
   const test = async (): Promise<void> => {
     setBusy(true)
     setPing(null)
@@ -86,62 +106,20 @@ export function HudHome({ auth, theme, onTheme, onResetAuth, onOpenSession, onOp
     <div className="home">
       {shell.sides.nav === 'left' && <HomeNav active={section} onSelect={select} />}
       <div className="home-page">
-        {section === 'projects' &&
-          (shell.collapsed.band ? (
-            <button className="btn small area-show" data-testid="show-band" onClick={() => updateShell({ collapsed: { ...shell.collapsed, band: false } })}>
-              Show header band
-            </button>
-          ) : (
-            <HomeBand auth={auth} />
-          ))}
-        {section === 'projects' && (
-          <SideArea area="aside" label="side panel" className="home-cols" side={<HomeAside onJump={jump} onShowReport={() => select('report')} />}>
-            <ProjectGrid onOpenSession={onOpenSession} onOpenPage={onOpenPage} />
-          </SideArea>
-        )}
-        {section === 'dashboard' && (
-          <PanelGrid
-            page="home"
-            defs={DASH_PANELS}
-            render={(id) => (
-              <>
-                {id === 'report' && <ReportPanel onJump={jump} />}
-                {id === 'routines' && <RoutinesPanel />}
-                {id === 'usage' && <UsagePanel />}
-                {id === 'stat-usage' && <UsageSparkPanel />}
-                {id === 'stat-activity' && <ActivityPanel />}
-                {id === 'stat-tasks' && <TasksStatPanel />}
-                {id === 'scratch' && <NotesTodo path={null} onStart={(d) => (setStartError(null), setScratchDraft(d))} />}
-              </>
-            )}
-          />
-        )}
-        {section === 'dashboard' && startError && <p className="error">{startError}</p>}
-        {section === 'dashboard' && scratchDraft !== null && (
-          <ProjectPicker
-            title="Start the session in which project?"
-            onClose={() => setScratchDraft(null)}
-            onPick={(p) => {
-              setScratchDraft(null)
-              onOpenSession(p, undefined, scratchDraft).catch((e: unknown) => setStartError(e instanceof Error ? e.message : String(e)))
-            }}
-          />
+        {section === 'projects' && <PanelGrid key="projects" page="projects" defs={PROJECTS_PANELS} render={renderPanel} />}
+        {section === 'dashboard' && <PanelGrid key="home" page="home" defs={DASHBOARD_PANELS} render={renderPanel} />}
+        {(section === 'projects' || section === 'dashboard') && (
+          <>
+            {startError && <p className="error">{startError}</p>}
+            {picker}
+          </>
         )}
         {section === 'scratch' && (
           <section className="panel">
             <h1 className="panel-title">Scratch list</h1>
-            <NotesTodo path={null} onStart={(d) => (setStartError(null), setScratchDraft(d))} />
+            <NotesTodo path={null} onStart={startFromScratch} />
             {startError && <p className="error">{startError}</p>}
-            {scratchDraft !== null && (
-              <ProjectPicker
-                title="Start the session in which project?"
-                onClose={() => setScratchDraft(null)}
-                onPick={(p) => {
-                  setScratchDraft(null)
-                  onOpenSession(p, undefined, scratchDraft).catch((e: unknown) => setStartError(e instanceof Error ? e.message : String(e)))
-                }}
-              />
-            )}
+            {picker}
           </section>
         )}
         {section === 'prompt' && (
