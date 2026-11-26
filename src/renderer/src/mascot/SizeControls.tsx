@@ -6,7 +6,12 @@ import { useMascotInputs } from './MascotController'
 import { roamArea, saveRoamArea } from './roamSettings'
 import { applySizes } from './scaleSetting'
 
-const PLACE_LABELS: Record<MascotPlace, string> = { panel: 'panel size', roam: 'roaming size', pet: 'pet size' }
+/** Each label names where the size applies. */
+const PLACE_LABELS: Record<MascotPlace, string> = {
+  panel: 'in the app panels',
+  roam: 'walking inside the app',
+  pet: 'on the desktop (app minimized)'
+}
 const AREA_LABELS: Record<RoamArea, string> = {
   anywhere: 'anywhere',
   left: 'left half',
