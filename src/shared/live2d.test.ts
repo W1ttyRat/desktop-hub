@@ -58,7 +58,7 @@ describe('rules', () => {
     expect(['shard', 'volt', 'nyx'].map(isLive2dCharacter)).toEqual([true, true, false])
   })
   it('uses the strip for seated, lying and sleeping clips that have art', () => {
-    expect(usesStrip('volt', 'perch', true, true)).toBe(true)
+    expect(usesStrip('volt', 'perch', true, true)).toBe(false)
     expect(usesStrip('volt', 'sleep', true, true)).toBe(true)
     expect(usesStrip('volt', 'perch_music', false, true)).toBe(false)
     expect(usesStrip('shard', 'walk', true, false)).toBe(false)
@@ -69,19 +69,30 @@ describe('rules', () => {
       expect(usesStrip('shard', clip, true, false)).toBe(false)
     }
   })
-  it('keeps the perch strip for Shard only until the seated model is ready', () => {
-    expect(usesStrip('shard', 'perch', true, false)).toBe(true)
-    expect(usesStrip('shard', 'perch', true, true)).toBe(false)
+  it.each(['shard', 'volt'] as const)('keeps the perch strip for %s only until the seated model is ready', (char) => {
+    expect(usesStrip(char, 'perch', true, false)).toBe(true)
+    expect(usesStrip(char, 'perch', true, true)).toBe(false)
   })
 })
 
 describe('sitting', () => {
-  it("draws both perch clips with Shard's seated model, and nothing seated for Volt", () => {
+  it("draws both perch clips with the character's seated model", () => {
     expect(modelFor('shard', 'perch')).toBe('shard-sit')
     expect(modelFor('shard', 'perch_music')).toBe('shard-sit')
-    expect(modelFor('volt', 'perch')).toBe('volt')
+    expect(modelFor('volt', 'perch')).toBe('volt-sit')
+    expect(modelFor('volt', 'perch_music')).toBe('volt-sit')
     expect(extraModels('shard')).toEqual(['shard-walk', 'shard-sit'])
-    expect(extraModels('volt')).toEqual(['volt-walk'])
+    expect(extraModels('volt')).toEqual(['volt-walk', 'volt-sit'])
+  })
+  it("fits Volt's seated figure, legs included, between the canvas top and bottom", () => {
+    // Bounds of the neutral `volt_sit` art.
+    const box = { left: 26, right: 467, top: 23, bottom: 983, feetX: 245 }
+    const p = placeModel('volt-sit', box, 200, 310)
+    expect(640 * p.scale + p.y).toBeCloseTo(310 * PERCH_SEAT_FRAC)
+    expect(box.top * p.scale + p.y).toBeGreaterThanOrEqual(0)
+    expect(box.bottom * p.scale + p.y).toBeLessThanOrEqual(310)
+    expect(box.left * p.scale + p.x).toBeGreaterThanOrEqual(0)
+    expect(box.right * p.scale + p.x).toBeLessThanOrEqual(200)
   })
   it('puts the seat on the perch line without growing the shorter figure', () => {
     const box = { left: 10, right: 550, top: 40, bottom: 1290, feetX: 308 }

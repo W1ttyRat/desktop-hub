@@ -8,11 +8,11 @@ export type Live2dCharacter = (typeof LIVE2D_CHARACTERS)[number]
 export const isLive2dCharacter = (c: string): c is Live2dCharacter => (LIVE2D_CHARACTERS as readonly string[]).includes(c)
 
 /** A model on disk: the standing one is named after the character; poses it cannot make have their own (phase 42). */
-export type Live2dModelId = Live2dCharacter | 'shard-walk' | 'shard-sit' | 'volt-walk'
+export type Live2dModelId = Live2dCharacter | 'shard-walk' | 'shard-sit' | 'volt-walk' | 'volt-sit'
 /** An entry naming the standing model itself means it draws that clip, so no strip (phase 44). */
 const CLIP_MODELS: Partial<Record<Live2dCharacter, Partial<Record<ClipName, Live2dModelId>>>> = {
   shard: { walk: 'shard-walk', perch: 'shard-sit', perch_music: 'shard-sit', sleep: 'shard', laydown: 'shard', laydown_sleep: 'shard' },
-  volt: { walk: 'volt-walk' }
+  volt: { walk: 'volt-walk', perch: 'volt-sit', perch_music: 'volt-sit' }
 }
 /** The model that draws this clip. A character without a model for it uses the standing one. */
 export const modelFor = (char: Live2dCharacter, clip: ClipName): Live2dModelId => CLIP_MODELS[char]?.[clip] ?? char
@@ -95,14 +95,16 @@ export function usesStrip(char: Live2dCharacter, clip: ClipName, packed: boolean
   return packed && STRIP_CLIPS.includes(clip) && own !== char && (own === undefined || !ownReady)
 }
 
-/** The row of a seated model's art that rests on the edge, in model px (`LEDGE_TOP` in `split_shard_sit.py`). */
-const SEAT_Y: Partial<Record<Live2dModelId, number>> = { 'shard-sit': 871 }
-export const isSeatedModel = (id: Live2dModelId): boolean => SEAT_Y[id] !== undefined
 /**
- * Hair top to boot soles of a seated figure as a fraction of the canvas height. As large as the room below the seat
- * allows; the head is still about a fifth smaller than the standing model's.
+ * Per seated model: the art row that rests on the edge, in model px (`LEDGE_TOP` in `split_shard_sit.py`, `SEAT` in
+ * `split_volt_sit.py`), and hair top to boot soles as a fraction of the canvas height. The height is about as large as
+ * the room below the seat allows, so a seated head is smaller than the standing model's. Volt has more below the seat.
  */
-const SEATED_HEIGHT = 0.79
+const SEATS: Partial<Record<Live2dModelId, { y: number; height: number }>> = {
+  'shard-sit': { y: 871, height: 0.79 },
+  'volt-sit': { y: 640, height: 0.74 }
+}
+export const isSeatedModel = (id: Live2dModelId): boolean => SEATS[id] !== undefined
 
 /** Top of the figure as a fraction of the canvas height; like the strips, with headroom for looking up. */
 const TOP_FRAC = 0.045
@@ -130,11 +132,11 @@ export function placeFigure(box: FigureBox, width: number, height: number): { sc
 
 /** Where a model goes in the canvas: a standing one has its feet on the ground, a seated one its seat on the edge. */
 export function placeModel(id: Live2dModelId, box: FigureBox, width: number, height: number): { scale: number; x: number; y: number } {
-  const seatY = SEAT_Y[id]
-  if (seatY === undefined) return placeFigure(box, width, height)
+  const seat = SEATS[id]
+  if (seat === undefined) return placeFigure(box, width, height)
   // Not fitted to the canvas height like a standing figure: the shorter seated one would grow.
-  const scale = (height * SEATED_HEIGHT) / Math.max(1, box.bottom - box.top)
-  return { scale, x: width * SHARD_AXIS_FRAC - box.feetX * scale, y: height * PERCH_SEAT_FRAC - seatY * scale }
+  const scale = (height * seat.height) / Math.max(1, box.bottom - box.top)
+  return { scale, x: width * SHARD_AXIS_FRAC - box.feetX * scale, y: height * PERCH_SEAT_FRAC - seat.y * scale }
 }
 
 /** Bounds of the opaque pixels of an RGBA image, or null when it is empty. */
