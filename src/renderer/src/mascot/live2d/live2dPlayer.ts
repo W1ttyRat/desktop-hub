@@ -173,17 +173,18 @@ export function drawLive2d(ctx: CanvasRenderingContext2D, d: Live2dDraw): Live2d
     // The canvas only grows, so differently sized mascots in one window do not resize it every frame.
     if (v.canvas.width < w || v.canvas.height < h) v.resize(Math.max(w, v.canvas.width), Math.max(h, v.canvas.height))
     const a = actor(d.char)
+    const id = own ? wanted : d.char
     const dt = d.now - a.last
     if (dt >= STEP_MIN_S) {
       const x = window.screenX
       const y = window.screenY
       const walk = d.clip === 'walk' ? d.rate : 0
-      const sit = d.clip === 'perch' || d.clip === 'perch_music' ? d.clip : undefined
+      // Only a seated model gets the seated motion; a standing one in a perch clip would go past its rig's angles.
+      const sit = isSeatedModel(id) && (d.clip === 'perch' || d.clip === 'perch_music') ? d.clip : undefined
       a.params = a.motion.step({ inputs: d.inputs, walk, sit, ...windowDrag(a.win, { x, y }, dt, d.jumping) }, dt)
       a.win = { x, y }
       a.last = d.now
     }
-    const id = own ? wanted : d.char
     v.render(a.params, placeModel(id, f.box, w, h), Math.min(50, dt * 1000))
     // A model with moving legs only bobs; the standing model keeps the clip's whole-body walk motion.
     const m = isSeatedModel(id) ? STILL : own && d.clip === 'walk' ? strideMotion(a.motion.stride) : d.motion

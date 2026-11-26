@@ -1,11 +1,12 @@
 /** Phases 42-43: Shard's standing model keeps being drawn when the walking or seated model cannot load. */
+import { Live2dMotion } from '@shared/live2d'
 import { initialMascot } from '@shared/mascot'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import { drawLive2d, live2dStatus, type Live2dDraw } from './live2dPlayer'
 
 vi.mock('./loadModel', () => ({
   loadModel: async (id: string) => {
-    if (id !== 'shard') throw new Error(`missing ${id}`)
+    if (id !== 'shard' && id !== 'volt') throw new Error(`missing ${id}`)
     return { canvas: { width: 0, height: 0 }, modelW: 100, modelH: 200, render() {}, resize() {}, destroy() {} }
   }
 }))
@@ -52,5 +53,21 @@ describe('drawLive2d', () => {
     expect(drawLive2d(target, draw((now += 0.016)))).toBe('shard')
     expect(drawLive2d(target, { ...draw((now += 0.016)), clip: 'perch' })).toBe('shard')
     expect(live2dStatus('shard')).toBe('ready')
+  })
+
+  it('gives no seated motion to a standing model drawing a perch clip', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const step = vi.spyOn(Live2dMotion.prototype, 'step')
+    const target = ctx as unknown as CanvasRenderingContext2D
+    let now = 100
+    for (const char of ['shard', 'volt'] as const) {
+      await vi.waitFor(() => expect(drawLive2d(target, { ...draw((now += 0.016)), char })).toBe(char))
+      for (const clip of ['perch', 'perch_music'] as const) {
+        step.mockClear()
+        expect(drawLive2d(target, { ...draw((now += 0.016)), char, clip })).toBe(char)
+        expect(step).toHaveBeenCalledOnce()
+        expect(step.mock.calls[0][0].sit).toBeUndefined()
+      }
+    }
   })
 })
