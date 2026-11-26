@@ -1,6 +1,6 @@
 # Status
 
-**Next up:** [phase 67](phases/phase-67-design-mockups.md). The by-hand items of phases 42-53 and 66 and
+**Next up:** [phase 68](phases/phase-68-design-rollout.md). The by-hand items of phases 42-53, 66 and 67 and
 [OPEN-ITEMS.md](OPEN-ITEMS.md) stay open.
 
 Phases 0-39 are built (old phase files are in git history). Their unchecked by-hand tests are in
@@ -58,7 +58,9 @@ Base: the `live2d` style from [phase 40](phases/phase-40-live2d-style.md) (Shard
 - [ ] [66 Character voices](phases/phase-66-character-voices.md): built with placeholder voices; model download and all
   three voices checked by events over CDP in dev and the packaged build (2026-11-26); listening, offline and by-eye
   checks in OPEN-ITEMS
-- [ ] [67 Subpage design and the Mascot page](phases/phase-67-design-mockups.md)
+- [x] [67 Subpage design and the Mascot page](phases/phase-67-design-mockups.md): all three designs built with a
+  switch; no sideways overflow at 75-175% and settings save, checked over CDP in dev (2026-11-26); by-eye checks in
+  OPEN-ITEMS
 - [ ] [68 Design for the other subpages](phases/phase-68-design-rollout.md)
 
 ## Standalone Live2D pets

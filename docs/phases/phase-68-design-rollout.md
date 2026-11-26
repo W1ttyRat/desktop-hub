@@ -2,6 +2,9 @@
 
 Goal: all subpages share the design chosen in phase 67.
 
+Phase 67 kept all three Mascot page layouts. Elsewhere, use the shared cards and controls in `src/renderer/src/ui/`;
+the layout switch stays Mascot-only unless the user asks otherwise.
+
 ## Tasks
 - [ ] Apply the shared components to the remaining Home pages and settings panels
 - [ ] Keep layout editing, presets and appearance settings working

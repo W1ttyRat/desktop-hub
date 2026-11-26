@@ -203,3 +203,7 @@ The full per-phase history is in git (`git log -p docs/DECISIONS.md`).
   styles without a halo get the glow above the head. They keep fixed art colours (not the theme's), have their own off
   switch on the Mascot page and show a still picture in calm mode. Strength follows mood; a poke, praise or turning
   happy (a finished task) boosts it for a few seconds.
+- Phase 67: the user picked all three mockups, switchable on the Mascot page and in Appearance: Command deck
+  (default), Bento wall and Anatomy scan (`docs/mockups/phase-67/`). Each setting is written once as a card
+  (`mascot/page/cards.tsx`); the layouts only place cards. Shared controls live in `renderer/src/ui/` for phase 68.
+  The choice is kept in localStorage. Short option lists became segmented buttons and the character a portrait picker.

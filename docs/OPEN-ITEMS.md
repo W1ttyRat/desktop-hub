@@ -85,3 +85,6 @@ Live2D items are in the phase files (40, 42-48).
   in calm mode. In the packaged app, idle CPU about 2-3% and RAM about 250 MB.
 - Phase 64: by eye in motion, happy, worried, sad and think with all three characters (timing, both variants, effect
   places), also on the desktop pet, in a drawn style and facing left; calm mode (still body, no effects, weaker face).
+- Phase 67: by eye and by mouse, the three Mascot page designs in all themes: switching, tabs, part labels and their
+  lines with each character, calm mode (no scan line), clicking the mascot, keyboard focus, and the packaged app.
+  One automated run showed no mascot in 3 screenshots (Anatomy scan, Bento wall at 175%); two later runs did not repeat it.
