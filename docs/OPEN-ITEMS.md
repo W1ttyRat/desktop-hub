@@ -65,4 +65,6 @@ Live2D items are in the phase files (40, 42-48).
 - Zap travel and calm mode: no click blocking at the old or new spot; roaming asks questions without blocking clicks.
 - Hear the three voice profiles.
 - CPU idle and roaming in Task Manager (never measured).
-- Art: Nyx hair clips at the cell edge (needs a wider cell and a re-pack).
+- Phase 59: with real music, then stopped, the minimized pet strolls with the walk animation and goes back to idle. If it
+  keeps dancing, some app still reports a "Playing" media session. Also by eye: tilted hair in the app panels and the
+  roaming layer, and grabbing the pet by hair that swings past its body.

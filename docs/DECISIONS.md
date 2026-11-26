@@ -161,3 +161,9 @@ The full per-phase history is in git (`git log -p docs/DECISIONS.md`).
 - Phase 58: `petPosition` also stores the window edge; a changed size keeps the feet in place, and a save without it
   counts as the old 360 px window. The preferred monitor limits where the pet appears, strolls and hops, not dragging.
   Lock stops drag, stroll and perch; perch also needs "always on top".
+- Phase 59: the mascot canvas is wider than the figure box by 20% per side (`CANVAS_BLEED`) with negative margins, so
+  layout, perch and feet geometry are unchanged. No baked strip touches its cell edge, so no re-pack was needed.
+- Phase 59: walking beats the forced `dance` pose. "Playing" is whatever Windows media sessions report (a browser tab
+  or a player that does not report its stop counts); the app's own flag is now cleared when the poll stops.
+- Phase 59: the hologram backdrop is removed. `pet size` worked; it only shows while the app is minimized, so the
+  size sliders are now labelled by place.

@@ -1,6 +1,6 @@
 # Status
 
-**Next up:** [phase 59](phases/phase-59-mascot-bugs.md). The by-hand items of phases 42-53 and
+**Next up:** [phase 60](phases/phase-60-mascot-test-controls.md). The by-hand items of phases 42-53 and
 [OPEN-ITEMS.md](OPEN-ITEMS.md) stay open.
 
 Phases 0-39 are built (old phase files are in git history). Their unchecked by-hand tests are in
@@ -40,7 +40,8 @@ Base: the `live2d` style from [phase 40](phases/phase-40-live2d-style.md) (Shard
   monitors (125% and 100%), public build made (2026-11-26); by-hand checks in OPEN-ITEMS
 
 ## Fixes, features and design (phases 59-68, in order)
-- [ ] [59 Mascot and pet bugs](phases/phase-59-mascot-bugs.md)
+- [x] [59 Mascot and pet bugs](phases/phase-59-mascot-bugs.md): pet sizes and side clipping checked over CDP on the
+  built app (2026-11-26); real music stop and by-eye checks in OPEN-ITEMS
 - [ ] [60 Mascot page test controls and wording](phases/phase-60-mascot-test-controls.md)
 - [ ] [61 Terminal in a project session](phases/phase-61-session-terminal.md)
 - [ ] [62 Break timer](phases/phase-62-break-timer.md)
