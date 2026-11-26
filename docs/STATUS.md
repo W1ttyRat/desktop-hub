@@ -1,6 +1,6 @@
 # Status
 
-**Next up:** no phase left to build (58 was the last). The by-hand items of phases 42-53 and
+**Next up:** [phase 59](phases/phase-59-mascot-bugs.md). The by-hand items of phases 42-53 and
 [OPEN-ITEMS.md](OPEN-ITEMS.md) stay open.
 
 Phases 0-39 are built (old phase files are in git history). Their unchecked by-hand tests are in
@@ -38,6 +38,18 @@ Base: the `live2d` style from [phase 40](phases/phase-40-live2d-style.md) (Shard
   (2026-11-26); by-hand checks in OPEN-ITEMS
 - [x] [58 Free mascot and pet size and position](phases/phase-58-mascot-size-position.md): checked over CDP in dev on two
   monitors (125% and 100%), public build made (2026-11-26); by-hand checks in OPEN-ITEMS
+
+## Fixes, features and design (phases 59-68, in order)
+- [ ] [59 Mascot and pet bugs](phases/phase-59-mascot-bugs.md)
+- [ ] [60 Mascot page test controls and wording](phases/phase-60-mascot-test-controls.md)
+- [ ] [61 Terminal in a project session](phases/phase-61-session-terminal.md)
+- [ ] [62 Break timer](phases/phase-62-break-timer.md)
+- [ ] [63 Watching video and listening to music](phases/phase-63-watch-and-listen.md)
+- [ ] [64 Better happy and worried animations](phases/phase-64-mood-animations.md)
+- [ ] [65 Character signature effects](phases/phase-65-signature-effects.md)
+- [ ] [66 Character voices](phases/phase-66-character-voices.md)
+- [ ] [67 Subpage design and the Mascot page](phases/phase-67-design-mockups.md)
+- [ ] [68 Design for the other subpages](phases/phase-68-design-rollout.md)
 
 ## Standalone Live2D pets
 `shard-pet/` and `volt-pet/` run on their own; they are not part of the hub mascot system.

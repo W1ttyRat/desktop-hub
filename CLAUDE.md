@@ -17,6 +17,13 @@ Phase 0-39 files were removed (see git history). Keep 40-48 until 48 is done: la
 - Don't `cat` whole docs or scripts: use Grep or line ranges. Never read a saved tool-result file whole.
 - Screenshots and image reads add up: take them only when needed, as small as possible, and don't reopen seen images.
 
+## Running commands and tests
+- Run terminal commands, shell commands and test scripts through a subagent with `model: haiku` (this rule is the
+  request to use one). Have it report only pass / fail and the relevant error lines. File reading, search and edits
+  stay in the main session.
+- While working, run only the tests for changed files. Run `typecheck` and the full suite once, at the end.
+- By-eye, screenshot and CDP checks: one pass, repeated only if something changed.
+
 ## Stack
 Electron + React + TypeScript (electron-vite), electron-builder (Windows NSIS), `@anthropic-ai/claude-agent-sdk`
 in the main process, electron-store, Vitest.
@@ -58,7 +65,8 @@ Dev tools are `devDependencies`, run via npm scripts or `npx`. Git hooks use `si
 
 ## Doc index
 - `docs/STATUS.md` — progress + next up (read first)
-- `docs/phases/phase-40 … phase-58` — goal, tasks, files, done check (40-53 Live2D, 54-58 project list and UI freedom)
+- `docs/phases/phase-40 … phase-68` — goal, tasks, files, done check (40-53 Live2D, 54-58 project list and UI freedom,
+  59-68 mascot fixes, features and design)
 - `docs/OPEN-ITEMS.md` — by-hand checks still open
 - `docs/ARCHITECTURE.md` — processes, IPC, session design, mascot inputs, theme tokens
 - `docs/DECISIONS.md` — short decision log (incl. SDK packaging findings)
