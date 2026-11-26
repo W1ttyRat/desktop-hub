@@ -21,9 +21,9 @@ Reference implementation: `art-src/volt-layers/split_volt_v2.py`, `volt-pet/`. F
 `art-src/` is in `.gitignore`. Only the `split_*.py` scripts are tracked, so they cannot run from a fresh clone. They use
 paths relative to the repo root, so run them from there. Not in git:
 - Script inputs in `art-src/ai/`: `shard-sheet-v2.jpg` (`split_shard.py`, `split_shard_walk.py`), `ai-perch.jpg`
-  (`split_shard_sit.py`), `volt-sheet-d.jpg` (`split_volt.py`, `split_volt_v2.py`).
+  (`split_shard_sit.py`), `volt-sheet-d.jpg` (`split_volt.py`, `split_volt_v2.py`, `split_volt_walk.py`).
 - Cubism projects with the hand-made rigging, which the scripts cannot recreate. Current: `shard-layers/shard_front0.cmo3`,
-  `shard_walk.cmo3`, `shard_sit.cmo3` (same folder) and `volt-layers/volt2.cmo3`. Older iterations sit next to them.
+  `shard_walk.cmo3`, `shard_sit.cmo3` (same folder) `volt-layers/volt2.cmo3` and `volt_walk.cmo3`. Older iterations sit next to them.
 - The `.psd` files those projects were imported from (same two folders).
 
 ## Tools and access
@@ -188,6 +188,17 @@ before downloading, it is not in git).
   `shard_walk.2048/texture_00.png` next to it.
 - Testing: the roamer chooses walks itself. Turn "nap when I'm away" off while testing (restore after); the Mascot panel
   preview copies the walk at a large size.
+
+## Walking model (Volt, phase 46, 2026-11-26)
+- `split_volt_walk.py` -> `volt_walk.ora`, then the Shard walk steps above unchanged. Hips in PSD pixels: far 444,838
+  and near 324,834. The neck pivot is about 390,365.
+- Pigtails are their own bottom layer under Head Tilt, so they stay behind the sleeves and follow the head.
+- Leg masks: take everything below a hand-traced hem line, then give the hem's dark outline back to the torso, or it
+  shows as a loose line when a leg swings.
+- Head Tilt: create it with one lid selected, set that lid back to Root, drag the pivot to the neck, then set the
+  Deformer of head, lids and tails together.
+- Do not reopen Cubism with computer control while it runs: that starts a second copy.
+- Export copies to `resources/live2d/volt-walk/volt-walk.moc3` (hyphen). No texture clean-up script for this atlas.
 
 ## Seated model (Shard, phase 43, 2026-11-26)
 - `split_shard_sit.py` -> `shard_sit.ora` -> Krita `.psd` -> `shard_sit.cmo3`. Mesh 40 outside / 60 inside, margins 10.
