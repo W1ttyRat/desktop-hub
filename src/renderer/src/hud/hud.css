@@ -940,6 +940,7 @@ button.chip.toggle[aria-pressed='true'] {
   align-items: center;
 }
 .speech-bubble {
+  font-size: var(--chat-size, 14px);
   position: relative;
   max-width: 100%;
   padding: 8px 12px;
@@ -1259,7 +1260,8 @@ button.chip.toggle[aria-pressed='true'] {
   position: absolute;
   bottom: 100%;
   width: max-content;
-  max-width: 240px;
+  font-size: var(--chat-size, 14px);
+  max-width: 17em;
   margin-bottom: 2px;
 }
 .roam-bubble.r {

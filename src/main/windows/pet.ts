@@ -1,12 +1,13 @@
 import { join } from 'node:path'
 import { BrowserWindow, ipcMain, screen } from 'electron'
 import { IPC } from '@shared/ipc'
-import { PET_WINDOW } from '@shared/rig'
+import { sanitizeSizes } from '@shared/rig'
+import { DEFAULT_PET_OPTIONS, sanitizePetOptions, type PetDisplay, type PetOptions } from '@shared/petOptions'
 import type { MascotInputs } from '@shared/mascot'
 import { settings } from '../store/settings'
 import { gazeFromCursor, quantizeGaze, sameGaze, type Gaze } from '@shared/gaze'
 import { MOVE_STYLES, clampToArea, isMoveStyle, timingFor, type MoveStyle } from '@shared/zap'
-import { clampPetPosition, defaultPetPosition, strollTarget } from './petPosition'
+import { clampPetPosition, defaultPetPosition, reanchorPet, strollTarget } from './petPosition'
 import { Companion } from './companion'
 import { specOf } from '@shared/sprites'
 
@@ -16,8 +17,8 @@ const GAZE_POLL_MS = 50
 /** How long the beam in / out clips play (the `arrive` / `leave` strips). */
 const BEAM_MS = (specOf('arrive').frames / specOf('arrive').fps) * 1000 + 40
 
-/** Pet window edge in DIPs (square, transparent). Fits the large character; smaller ones stand at its bottom centre. */
-export const PET_SIZE = PET_WINDOW
+/** The pet height the stroll distances and speed were tuned for. */
+const STRIDE_BASE = 280
 
 export interface PetHandle {
   show(): void
@@ -27,13 +28,24 @@ export interface PetHandle {
 
 const primaryArea = (): Electron.Rectangle => screen.getPrimaryDisplay().workArea
 
-/** Where the pet should sit now: saved spot (kept on-screen) or the default corner. */
-function currentPosition(): { x: number; y: number } {
+/** The preferred monitor's work area, or null when none is set or it is unplugged. */
+const preferredArea = (monitor: number | null): Electron.Rectangle | null =>
+  screen.getAllDisplays().find((d) => d.id === monitor)?.workArea ?? null
+
+const centreIn = (p: { x: number; y: number }, size: number, a: Electron.Rectangle): boolean => {
+  const cx = p.x + size / 2
+  const cy = p.y + size / 2
+  return cx >= a.x && cx < a.x + a.width && cy >= a.y && cy < a.y + a.height
+}
+
+/** Where the pet should sit now: saved spot (kept on-screen and on the preferred monitor) or the default corner. */
+function currentPosition(size: number, monitor: number | null): { x: number; y: number } {
   const areas = screen.getAllDisplays().map((d) => d.workArea)
   const saved = settings().get('petPosition')
-  return saved
-    ? clampPetPosition(saved, PET_SIZE, areas, primaryArea())
-    : defaultPetPosition(primaryArea(), PET_SIZE)
+  const pos = saved ? clampPetPosition(reanchorPet(saved, size), size, areas, primaryArea()) : null
+  const home = preferredArea(monitor)
+  if (home) return pos && centreIn(pos, size, home) ? pos : defaultPetPosition(home, size)
+  return pos ?? defaultPetPosition(primaryArea(), size)
 }
 
 /**
@@ -44,6 +56,14 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
   let win: BrowserWindow | null = null
   let lastInputs: MascotInputs | null = null
   let drag: { cursor: Electron.Point; origin: { x: number; y: number } } | null = null
+
+  let options: PetOptions = DEFAULT_PET_OPTIONS
+  // Pet height in DIPs; the window is a square of the same edge.
+  let size = sanitizeSizes(null).pet
+  const homeAreas = (): Electron.Rectangle[] => {
+    const home = preferredArea(options.monitor)
+    return home ? [home] : screen.getAllDisplays().map((d) => d.workArea)
+  }
 
   let beamTimer: ReturnType<typeof setTimeout> | null = null
   let pollTimer: ReturnType<typeof setInterval> | null = null
@@ -82,7 +102,9 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
   let fsHidden = false
   const companion: Companion = new Companion({
     win: () => win,
-    scale: () => lastInputs?.scale ?? 'medium',
+    size: () => size,
+    homeAreas: () => homeAreas(),
+    allowPerch: () => options.onTop && !options.locked,
     setPose: (pose, facing) => toPet(IPC.petPose, { pose, facing: facing ?? null }),
     zapTo: (pos, done) => zapTo(pos, done),
     visible: () => !!win && !win.isDestroyed() && (win.isVisible() || fsHidden),
@@ -109,7 +131,6 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
     zapping = false
     toPet(IPC.petZap, { phase: 'end', ms: 0, calm: move.calm })
   }
-  const areas = (): Electron.Rectangle[] => screen.getAllDisplays().map((d) => d.workArea)
   /** Glitch-jump the window to `target` (top-left) while it is invisible; `done` runs once it is visible again. */
   const zapTo = (target: { x: number; y: number }, done?: () => void): boolean => {
     if (!win || win.isDestroyed() || zapping || drag) return false
@@ -123,7 +144,7 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
     zapTimers.push(
       setTimeout(() => {
         if (!win || win.isDestroyed() || drag) return stopZap()
-        win.setBounds({ x: Math.round(target.x), y: Math.round(target.y), width: PET_SIZE, height: PET_SIZE })
+        place(target)
         toPet(IPC.petZap, { phase: 'in', ms: inMs, calm: move.calm })
       }, outMs + gapMs),
       setTimeout(() => {
@@ -133,15 +154,16 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
     )
     return true
   }
+  const nextStroll = (x: number, y: number): { x: number; y: number } =>
+    strollTarget({ x, y }, size, homeAreas(), primaryArea(), Math.random(), Math.random(), size / STRIDE_BASE)
   const startZap = (): void => {
     if (!win || win.isDestroyed()) return
     const [x, y] = win.getPosition()
-    const raw = strollTarget({ x, y }, PET_SIZE, areas(), primaryArea(), Math.random(), Math.random())
     // Fully inside the work area the window sits on (clampPetPosition only needs half of it visible, which cut her in half)
-    const ok = clampPetPosition(raw, PET_SIZE, areas(), primaryArea())
-    const list = areas()
+    const list = homeAreas()
+    const ok = clampPetPosition(nextStroll(x, y), size, list, primaryArea())
     const area = list.find((a) => ok.x >= a.x && ok.x <= a.x + a.width && ok.y >= a.y && ok.y <= a.y + a.height) ?? list[0] ?? primaryArea()
-    zapTo(clampToArea(ok, PET_SIZE, area))
+    zapTo(clampToArea(ok, size, area))
   }
   const stopWalk = (): void => {
     stopZap()
@@ -151,22 +173,22 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
     toPet(IPC.petWalking, { moving: false, dir: 1 })
   }
   const startWalk = (): void => {
-    if (!win || win.isDestroyed() || !win.isVisible() || drag || walk || zapping || !roam || companion.isBusy()) return
+    if (!win || win.isDestroyed() || !win.isVisible() || drag || walk || zapping || !roam || !options.stroll || options.locked || companion.isBusy()) return
     if (move.style === 'zap') return startZap()
     const [x, y] = win.getPosition()
-    const target = strollTarget({ x, y }, PET_SIZE, screen.getAllDisplays().map((d) => d.workArea), primaryArea(), Math.random(), Math.random())
+    const target = nextStroll(x, y)
     const dir: 1 | -1 = target.x >= x ? 1 : -1
-    const STEP = 2
+    const STEP = Math.max(1, Math.round((2 * size) / STRIDE_BASE))
     toPet(IPC.petWalking, { moving: true, dir })
     walk = setInterval(() => {
       if (!win || win.isDestroyed() || !win.isVisible() || drag) return stopWalk()
       const [cx, cy] = win.getPosition()
       const left = target.x - cx
       if (Math.abs(left) <= STEP) {
-        win.setBounds({ x: target.x, y: cy, width: PET_SIZE, height: PET_SIZE })
+        place({ x: target.x, y: cy })
         return stopWalk()
       }
-      win.setBounds({ x: cx + Math.sign(left) * STEP, y: cy, width: PET_SIZE, height: PET_SIZE })
+      place({ x: cx + Math.sign(left) * STEP, y: cy })
     }, 33)
   }
   ipcMain.on(IPC.petRoamFlag, (e, on: unknown) => {
@@ -184,7 +206,7 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
     companion.refresh()
   })
   ipcMain.on(IPC.petWalk, (e) => {
-    if (!own(e) || zapping || walk || !roam) return
+    if (!own(e) || zapping || walk || !roam || options.locked) return
     if (companion.onWalkRequest()) return
     startWalk()
   })
@@ -195,22 +217,72 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
   const own = (e: Electron.IpcMainEvent): boolean => win !== null && e.sender === win.webContents
   const place = (pos: { x: number; y: number }): void => {
     // setBounds with an explicit size: setPosition alone can resize the window when crossing DPI boundaries.
-    win?.setBounds({ x: Math.round(pos.x), y: Math.round(pos.y), width: PET_SIZE, height: PET_SIZE })
+    win?.setBounds({ x: Math.round(pos.x), y: Math.round(pos.y), width: size, height: size })
   }
   const recheck = (): void => {
-    if (win && win.isVisible() && !drag) place(currentPosition())
+    if (win && win.isVisible() && !drag) place(currentPosition(size, options.monitor))
   }
+
+  /** New pet height: the window follows it and the feet stay where they are. */
+  const resize = (next: number): void => {
+    if (next === size) return
+    const old = size
+    if (!win || win.isDestroyed()) {
+      size = next
+      return
+    }
+    stopWalk()
+    const [x, y] = win.getPosition()
+    size = next
+    place(reanchorPet({ x, y, size: old }, size))
+    companion.onResize()
+  }
+
+  const applyWindowOptions = (w: BrowserWindow): void => {
+    w.setOpacity(options.opacity / 100)
+    w.setAlwaysOnTop(options.onTop, 'floating')
+  }
+  ipcMain.on(IPC.petOptions, (e, raw: unknown) => {
+    if (e.sender !== getHud()?.webContents) return
+    const before = options
+    options = sanitizePetOptions(raw)
+    if (options.locked || !options.stroll) stopWalk()
+    if (options.locked) drag = null
+    if (win && !win.isDestroyed()) {
+      applyWindowOptions(win)
+      const home = preferredArea(options.monitor)
+      const [x, y] = win.getPosition()
+      if (home && options.monitor !== before.monitor && !centreIn({ x, y }, size, home)) {
+        stopWalk()
+        const to = defaultPetPosition(home, size)
+        place(to)
+        settings().set('petPosition', { ...to, size })
+      } else if (options.locked && !before.locked) {
+        settings().set('petPosition', { x, y, size })
+      }
+    }
+    companion.refresh()
+  })
+  ipcMain.handle(IPC.petDisplays, (e): PetDisplay[] => {
+    if (e.sender !== getHud()?.webContents) return []
+    const primary = screen.getPrimaryDisplay().id
+    return screen.getAllDisplays().map((d, i) => ({
+      id: d.id,
+      label: `${i + 1}: ${d.size.width} x ${d.size.height} at ${Math.round(d.scaleFactor * 100)}%${d.id === primary ? ' (primary)' : ''}`
+    }))
+  })
 
   ipcMain.on(IPC.petPushInputs, (e, inputs: MascotInputs) => {
     if (e.sender !== getHud()?.webContents) return
     lastInputs = inputs
+    resize(sanitizeSizes(inputs?.sizes).pet)
     if (win && !win.isDestroyed()) win.webContents.send(IPC.petInputs, inputs)
   })
   ipcMain.on(IPC.petInteractive, (e, on: unknown) => {
     if (own(e)) win?.setIgnoreMouseEvents(on !== true, { forward: true })
   })
   ipcMain.on(IPC.petDragStart, (e) => {
-    if (!own(e) || !win) return
+    if (!own(e) || !win || options.locked) return
     stopWalk()
     companion.onDragStart()
     const [x, y] = win.getPosition()
@@ -241,9 +313,9 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
   function ensure(): BrowserWindow {
     if (win && !win.isDestroyed()) return win
     const w = new BrowserWindow({
-      ...currentPosition(),
-      width: PET_SIZE,
-      height: PET_SIZE,
+      ...currentPosition(size, options.monitor),
+      width: size,
+      height: size,
       show: false,
       frame: false,
       transparent: true,
@@ -265,7 +337,7 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
         spellcheck: false
       }
     })
-    w.setAlwaysOnTop(true, 'floating')
+    applyWindowOptions(w)
     // Click-through until the pet renderer reports the pointer over the mascot.
     w.setIgnoreMouseEvents(true, { forward: true })
     w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
@@ -290,7 +362,7 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
     show() {
       const w = ensure()
       stopWalk()
-      place(currentPosition())
+      place(currentPosition(size, options.monitor))
       w.setIgnoreMouseEvents(true, { forward: true })
       w.showInactive()
       w.webContents.send(IPC.petShown)

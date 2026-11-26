@@ -1,5 +1,7 @@
 import { AskGate, isChattiness, type Chattiness } from '@shared/ask'
 import { isMoveStyle, type MoveStyle } from '@shared/zap'
+import { isRoamArea, type RoamArea } from '@shared/roam'
+import { sanitizePetOptions, type PetOptions } from '@shared/petOptions'
 import { DEFAULT_COMPANION, sanitizeCompanion, type CompanionSettings } from '@shared/desktop'
 
 const KEY = 'mascot.chattiness'
@@ -111,7 +113,61 @@ export function saveCompanion(patch: Partial<CompanionSettings>): void {
   pushCompanion()
 }
 
+// Phase 58: where the roaming mascot may go, and the pet window options (main applies them).
+const AREA_KEY = 'mascot.roamArea'
+const PET_KEY = 'mascot.petOptions'
+
+function loadRoamArea(): RoamArea {
+  try {
+    const v = localStorage.getItem(AREA_KEY)
+    return isRoamArea(v) ? v : 'anywhere'
+  } catch {
+    return 'anywhere'
+  }
+}
+
+/** Read by the roaming layer every frame. */
+export const roamArea: { value: RoamArea } = { value: loadRoamArea() }
+
+export function saveRoamArea(a: RoamArea): void {
+  roamArea.value = a
+  try {
+    localStorage.setItem(AREA_KEY, a)
+  } catch {
+    /* applies for this run only */
+  }
+}
+
+function loadPetOptions(): PetOptions {
+  try {
+    return sanitizePetOptions(JSON.parse(localStorage.getItem(PET_KEY) ?? 'null'))
+  } catch {
+    return sanitizePetOptions(null)
+  }
+}
+
+export const petOptions: PetOptions = loadPetOptions()
+
+function pushPetOptions(): void {
+  try {
+    window.hub?.pet.setOptions({ ...petOptions })
+  } catch {
+    /* pet window not up yet; sent again on startup */
+  }
+}
+
+export function savePetOptions(patch: Partial<PetOptions>): void {
+  Object.assign(petOptions, sanitizePetOptions({ ...petOptions, ...patch }))
+  try {
+    localStorage.setItem(PET_KEY, JSON.stringify(petOptions))
+  } catch {
+    /* applies for this run only */
+  }
+  pushPetOptions()
+}
+
 export const syncMoveToPet = (): void => {
   pushMove()
   pushCompanion()
+  pushPetOptions()
 }

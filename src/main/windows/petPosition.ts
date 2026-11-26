@@ -56,13 +56,23 @@ export function clampPetPosition(
   return clampRectPosition({ x: pos.x, y: pos.y, width: size, height: size }, workAreas, primary)
 }
 
+/** Pet window edge before phase 58: positions saved without a size were made with it. */
+export const LEGACY_PET_SIZE = 360
+
+/** A saved top-left for a window of another size, moved so the feet (bottom centre) stay where they were. */
+export function reanchorPet(saved: { x: number; y: number; size?: number }, size: number): { x: number; y: number } {
+  const old = saved.size ?? LEGACY_PET_SIZE
+  return { x: Math.round(saved.x + (old - size) / 2), y: Math.round(saved.y + old - size) }
+}
+
 /** Longest single stroll along the desktop edge, in px. */
 export const STROLL_MAX = 420
 const STROLL_MIN = 120
 
 /**
  * Where the pet strolls next (phase 27): same height, a new x within the work area it currently sits on, 120..420 px away,
- * turning around at a wall. `r1` picks the direction, `r2` the distance (both in [0,1)).
+ * turning around at a wall. `r1` picks the direction, `r2` the distance (both in [0,1)). `stride` scales the distance
+ * with the pet's size.
  */
 export function strollTarget(
   pos: { x: number; y: number },
@@ -70,13 +80,14 @@ export function strollTarget(
   workAreas: Rect[],
   primary: Rect,
   r1: number,
-  r2: number
+  r2: number,
+  stride = 1
 ): { x: number; y: number } {
   const win: Rect = { x: pos.x, y: pos.y, width: size, height: size }
   const area = workAreas.reduce<Rect>((best, d) => (overlap(win, d) > overlap(win, best) ? d : best), workAreas[0] ?? primary)
   const lo = area.x
   const hi = area.x + Math.max(0, area.width - size)
-  const dist = STROLL_MIN + r2 * (STROLL_MAX - STROLL_MIN)
+  const dist = (STROLL_MIN + r2 * (STROLL_MAX - STROLL_MIN)) * stride
   let dir = r1 < 0.5 ? -1 : 1
   if (pos.x + dir * dist > hi || pos.x + dir * dist < lo) dir = -dir
   const x = Math.round(Math.min(hi, Math.max(lo, pos.x + dir * dist)))

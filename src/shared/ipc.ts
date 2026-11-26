@@ -1,3 +1,4 @@
+import type { PetDisplay, PetOptions } from './petOptions'
 import type { Appearance } from './appearance'
 import type { ProjectActivity, ProjectListSettings } from './projectList'
 import type { NoteDoc } from './notes'
@@ -222,6 +223,10 @@ export interface HubApi {
     onZap(cb: (z: { phase: 'out' | 'in' | 'end'; ms: number; calm: boolean }) => void): () => void
     /** HUD → pet (phase 34): perch / nap / dance settings; main owns the behaviour. */
     setCompanion(c: CompanionSettings): void
+    /** HUD → pet (phase 58): opacity, lock, monitor, stroll and always-on-top. */
+    setOptions(o: PetOptions): void
+    /** HUD side (phase 58): the monitors the pet can be tied to. */
+    displays(): Promise<PetDisplay[]>
     /** Pet side (phase 34): main forces a body pose (perch, dangle, tossed, land, laydown, dance, arrive, leave); null = normal. */
     onPose(cb: (p: { pose: Pose | null; facing: 1 | -1 | null }) => void): () => void
   }
@@ -515,6 +520,8 @@ export const IPC = {
   petMove: 'pet:move',
   petZap: 'pet:zap',
   petCompanion: 'pet:companion',
+  petOptions: 'pet:options',
+  petDisplays: 'pet:displays',
   petPose: 'pet:pose',
   voiceWarm: 'voice:warm',
   voiceListenStart: 'voice:listen-start',

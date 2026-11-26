@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { ASK_TIMEOUT, REMARK_CHANCE, reactTo, type AskAction, type AskQuestion } from '@shared/ask'
 import type { Pose } from '@shared/pose'
-import { MASCOT_ASPECT, MASCOT_HEIGHTS, GROUND } from '@shared/rig'
-import { Roamer, perchesFrom, type Perch, type Surface } from '@shared/roam'
+import { MASCOT_ASPECT, GROUND } from '@shared/rig'
+import { Roamer, limitPerches, perchesFrom, type Perch, type Surface } from '@shared/roam'
 import { mascotController } from './MascotController'
 import { mascotDirector } from './director'
 import { SpriteMascot } from './SpriteMascot'
 import { personaSpeaker } from './useMascotHost'
-import { askGate, moveSettings, syncMoveToPet } from './roamSettings'
+import { askGate, moveSettings, roamArea, syncMoveToPet } from './roamSettings'
 import { ZapFx, timingFor, type ZapView } from '@shared/zap'
 import type { ZapSource } from './zapPaint'
 import { onRoamGoTo, onWatch } from './watchBus'
@@ -32,7 +32,7 @@ function measure(half: number, figH: number): { perches: Perch[]; vp: { w: numbe
   if (tabs) add('tabs', 'bar', tabs)
   document.querySelectorAll('[data-panel]').forEach((el) => add(el.getAttribute('data-panel') ?? 'panel', 'panel', el))
   document.querySelectorAll('.hud-body > section.panel').forEach((el, i) => add(`panel-${i}`, 'panel', el))
-  return { perches: perchesFrom(surfaces, vp, half, figH), vp }
+  return { perches: limitPerches(perchesFrom(surfaces, vp, half, figH), vp, roamArea.value), vp }
 }
 
 /**
@@ -45,8 +45,7 @@ export function RoamLayer({ onAction }: { onAction: (a: AskAction) => void }): R
   const [ask, setAsk] = useState<AskQuestion | null>(null)
   const [side, setSide] = useState<'l' | 'r'>('r')
   const [settled, setSettled] = useState(true)
-  const scale = useSyncExternalStore(mascotController.subscribe, () => mascotController.getInputs().scale)
-  const charH = MASCOT_HEIGHTS.roam[scale]
+  const charH = useSyncExternalStore(mascotController.subscribe, () => mascotController.getInputs().sizes.roam)
   const charW = Math.round(charH / MASCOT_ASPECT)
   // The layout effect below runs once; it reads the current size from here.
   const dims = useRef({ w: charW, h: charH })
@@ -119,7 +118,7 @@ export function RoamLayer({ onAction }: { onAction: (a: AskAction) => void }): R
     }
 
     const offWatch = onWatch((ev) => {
-      if (!mascotDirector.toggles.roam) return
+      if (!mascotDirector.toggles.roam || roamArea.value === 'off') return
       const r = reactTo(ev)
       if (!r) return
       const now = performance.now()
@@ -162,7 +161,7 @@ export function RoamLayer({ onAction }: { onAction: (a: AskAction) => void }): R
       last = now
       const el = box.current
       if (!el) return
-      if (!mascotDirector.toggles.roam) {
+      if (!mascotDirector.toggles.roam || roamArea.value === 'off') {
         if (wasOn) {
           el.style.display = 'none'
           mascotController.dispatch({ type: 'pose', pose: 'stand', facing: 1 })
@@ -173,6 +172,7 @@ export function RoamLayer({ onAction }: { onAction: (a: AskAction) => void }): R
       if (!wasOn) {
         el.style.display = ''
         wasOn = true
+        remeasure()
       }
       const s = mascotController.getInputs()
       const fresh = cursor && now - cursor.at < CURSOR_FRESH_MS ? cursor : null

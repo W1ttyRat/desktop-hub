@@ -22,8 +22,40 @@ export const MASCOT_HEIGHTS = {
 } as const
 export type MascotPlace = keyof typeof MASCOT_HEIGHTS
 
-/** The pet window is a square this big (the largest pet height); the character sits at its bottom centre. */
-export const PET_WINDOW = MASCOT_HEIGHTS.pet.large
+export const presetSizes = (s: MascotScale): MascotSizes => ({
+  panel: MASCOT_HEIGHTS.panel[s],
+  roam: MASCOT_HEIGHTS.roam[s],
+  pet: MASCOT_HEIGHTS.pet[s]
+})
+
+/** The preset these sizes match exactly, or null for a custom mix. */
+export const presetOf = (v: MascotSizes): MascotScale | null =>
+  MASCOT_SCALES.find((s) => MASCOT_PLACES.every((p) => MASCOT_HEIGHTS[p][s] === v[p])) ?? null
+
+export function clampSize(place: MascotPlace, v: unknown): number {
+  const { min, max } = MASCOT_LIMITS[place]
+  return typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : MASCOT_HEIGHTS[place].medium
+}
+
+/** Any stored or received value to valid sizes. A pre-phase-58 preset name (the old saved scale) is migrated. */
+export function sanitizeSizes(raw: unknown): MascotSizes {
+  if (isMascotScale(raw)) return presetSizes(raw)
+  const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Partial<Record<MascotPlace, unknown>>
+  return { panel: clampSize('panel', r.panel), roam: clampSize('roam', r.roam), pet: clampSize('pet', r.pet) }
+}
+
+/**
+ * Phase 58: the free size range per place, in px. The drawn strips are 384 px tall, so the upper limits stay near that;
+ * the Live2D canvas renders at the screen's own resolution at any size.
+ */
+export const MASCOT_LIMITS = {
+  panel: { min: 160, max: 480 },
+  roam: { min: 80, max: 280 },
+  pet: { min: 140, max: 480 }
+} as const
+
+export type MascotSizes = Record<MascotPlace, number>
+export const MASCOT_PLACES: readonly MascotPlace[] = ['panel', 'roam', 'pet']
 
 /** Fraction of the canvas height where the soles are, so the canvas bottom edge is just below the feet. */
 export const GROUND = 0.985

@@ -7,11 +7,9 @@ import { MascotController } from './mascot/MascotController'
 import { isOverMascot } from './mascot/petHit'
 import { initialMascot, type MascotInputs } from '@shared/mascot'
 import type { Facing, Pose } from '@shared/pose'
-import { MASCOT_HEIGHTS, PET_WINDOW } from '@shared/rig'
 import { ZapFx } from '@shared/zap'
 import type { ZapSource } from './mascot/zapPaint'
 
-const SIZE = PET_WINDOW
 /** Same pixels as the pet window; its own controller, fed by the HUD over IPC. */
 const petController = new MascotController()
 /** Pixels the pointer must move after press before it counts as a drag, not a click. */
@@ -107,6 +105,9 @@ function Pet(): React.JSX.Element {
       interactive = on
       window.hub.pet.setInteractive(on)
     }
+    /** The window is a square that follows the pet size, so the live window width is its edge. */
+    const over = (e: MouseEvent): boolean =>
+      !zapping() && isOverMascot(e.clientX, e.clientY, window.innerWidth, lastIn.sizes.pet, petController.getInputs().facing)
     const onMove = (e: MouseEvent): void => {
       if (press) {
         if (!press.dragging && Math.hypot(e.screenX - press.x, e.screenY - press.y) > DRAG_PX) {
@@ -116,10 +117,10 @@ function Pet(): React.JSX.Element {
         if (press.dragging) window.hub.pet.dragMove()
         return
       }
-      setInteractive(!zapping() && isOverMascot(e.clientX, e.clientY, SIZE, MASCOT_HEIGHTS.pet[lastIn.scale], petController.getInputs().facing))
+      setInteractive(over(e))
     }
     const onDown = (e: MouseEvent): void => {
-      if (e.button === 0 && !zapping() && isOverMascot(e.clientX, e.clientY, SIZE, MASCOT_HEIGHTS.pet[lastIn.scale], petController.getInputs().facing)) press = { x: e.screenX, y: e.screenY, dragging: false }
+      if (e.button === 0 && over(e)) press = { x: e.screenX, y: e.screenY, dragging: false }
     }
     const onUp = (e: MouseEvent): void => {
       const p = press
@@ -127,7 +128,7 @@ function Pet(): React.JSX.Element {
       if (!p) return
       if (p.dragging) window.hub.pet.dragEnd()
       else window.hub.pet.click()
-      setInteractive(!zapping() && isOverMascot(e.clientX, e.clientY, SIZE, MASCOT_HEIGHTS.pet[lastIn.scale], petController.getInputs().facing))
+      setInteractive(over(e))
     }
     window.addEventListener('mousemove', onMove)
     window.addEventListener('mousedown', onDown)

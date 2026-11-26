@@ -2,7 +2,6 @@ import { powerMonitor, screen, type BrowserWindow } from 'electron'
 import { DEFAULT_COMPANION, fullscreenOnTop, sanitizeCompanion, shouldDance, shouldNap, toWinRects, type CompanionSettings } from '@shared/desktop'
 import { PerchRider, canPerchOn, freeSpans, pickPerch, type Area, type Perch, type WinRect } from '@shared/perch'
 import { releaseVelocity, startBody, stepToss, type Body, type Sample, type Surface } from '@shared/toss'
-import { PET_WINDOW, MASCOT_HEIGHTS, type MascotScale } from '@shared/rig'
 import { petGeo, specOf } from '@shared/sprites'
 import type { Pose } from '@shared/pose'
 import { sanitizeNotify } from '@shared/tasks'
@@ -14,7 +13,12 @@ type Pt = { x: number; y: number }
 
 export interface CompanionDeps {
   win(): BrowserWindow | null
-  scale(): MascotScale
+  /** Pet height in px; the window is a square of the same edge. */
+  size(): number
+  /** Work areas the pet may hop to on its own (the preferred monitor, or all). */
+  homeAreas(): Area[]
+  /** False while the pet options rule perching out (locked, or not always on top). */
+  allowPerch(): boolean
   /** Tell the pet renderer which pose to force (null = its normal pose) and optionally a facing. */
   setPose(pose: Pose | null, facing?: 1 | -1 | null): void
   /** Glitch-jump the window to `pos` (top-left); calls `done` when the pet is visible again. Returns false when it cannot. */
@@ -65,14 +69,24 @@ export class Companion {
 
   setSettings(raw: unknown): void {
     this.cfg = sanitizeCompanion(raw)
-    if (!this.cfg.perch && this.mode === 'perched') this.dropFromPerch()
+    if (!this.canPerch() && this.mode === 'perched') this.dropFromPerch()
     if (!this.cfg.nap && this.mode === 'napping') this.wake()
     this.applyRates()
     this.applyPose()
   }
 
-  /** Re-evaluate rates and pose after calm / style changed. */
+  private canPerch(): boolean {
+    return this.cfg.perch && this.d.allowPerch()
+  }
+
+  /** The pet's size changed: keep the seat on the edge it sits on. */
+  onResize(): void {
+    if (this.mode === 'perched') this.ride()
+  }
+
+  /** Re-evaluate rates, perching and pose after calm / style / pet options changed. */
   refresh(): void {
+    if (!this.canPerch() && this.mode === 'perched') this.dropFromPerch()
     this.applyRates()
     this.applyPose()
   }
@@ -105,10 +119,10 @@ export class Companion {
     return screen.getAllDisplays().map((d) => d.workArea)
   }
   private figureH(): number {
-    return MASCOT_HEIGHTS.pet[this.d.scale()]
+    return this.d.size()
   }
   private geo(facing: 1 | -1 = 1): ReturnType<typeof petGeo> {
-    return petGeo(PET_WINDOW, this.figureH(), facing)
+    return petGeo(this.d.size(), this.figureH(), facing)
   }
 
   private onWins(raw: Array<{ id: number; x: number; y: number; w: number; h: number; max: boolean }>): void {
@@ -176,7 +190,7 @@ export class Companion {
 
   private place(p: Pt): void {
     const w = this.d.win()
-    if (w && !w.isDestroyed()) w.setBounds({ x: Math.round(p.x), y: Math.round(p.y), width: PET_WINDOW, height: PET_WINDOW })
+    if (w && !w.isDestroyed()) w.setBounds({ x: Math.round(p.x), y: Math.round(p.y), width: this.d.size(), height: this.d.size() })
   }
 
   private feetOf(p: Pt): Pt {
@@ -265,7 +279,7 @@ export class Companion {
   /** Called by the pet's periodic stroll request. Returns true when the companion handled it (perched somewhere). */
   onWalkRequest(): boolean {
     if (this.mode === 'napping' || this.mode === 'dragging' || this.mode === 'flying' || this.mode === 'landing') return true
-    if (!this.cfg.perch) return false
+    if (!this.canPerch()) return false
     const calm = this.d.calm()
     if (this.mode === 'perched') {
       const r = Math.random()
@@ -285,10 +299,12 @@ export class Companion {
   }
 
   private hopToWindow(avoid?: number, only?: number): boolean {
-    const p = pickPerch(this.wins, this.areas(), this.opts(), Math.random(), Math.random(), avoid, only)
+    const home = this.d.homeAreas()
+    const p = pickPerch(this.wins, home, this.opts(), Math.random(), Math.random(), avoid, only)
     if (!p) return false
     const win = this.wins.find((w) => w.id === p.id)
-    if (!win) return false
+    // A window spanning two monitors must not carry the pet off its preferred one.
+    if (!win || !home.some((a) => win.x + p.offset >= a.x && win.x + p.offset <= a.x + a.width)) return false
     const target = this.fromSeat({ x: win.x + p.offset, y: win.y })
     const prev = this.mode
     this.rider = null
@@ -360,7 +376,7 @@ export class Companion {
 
   private surfaces(): Surface[] {
     const out: Surface[] = this.areas().map((a) => ({ y: a.y + a.height, x0: a.x, x1: a.x + a.width }))
-    if (this.cfg.perch) {
+    if (this.canPerch()) {
       for (const w of this.wins) {
         if (!canPerchOn(w, this.areas(), this.opts())) continue
         for (const [s, e] of freeSpans(w, this.wins)) out.push({ winId: w.id, y: w.y, x0: s, x1: e })
@@ -407,9 +423,9 @@ export class Companion {
       setTimeout(() => {
         if (this.mode !== 'landing') return
         const w = this.winPos()
-        if (w) settings().set('petPosition', { x: Math.round(w.x), y: Math.round(w.y) })
+        if (w) settings().set('petPosition', { x: Math.round(w.x), y: Math.round(w.y), size: this.d.size() })
         const win = s.winId !== undefined ? this.wins.find((x) => x.id === s.winId) : undefined
-        if (win && this.cfg.perch) {
+        if (win && this.canPerch()) {
           const f = this.winPos() ? this.feetOf(this.winPos() as Pt) : null
           if (f) return this.startPerch({ id: win.id, offset: Math.round(f.x - win.x) })
         }

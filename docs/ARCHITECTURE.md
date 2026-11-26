@@ -48,10 +48,11 @@ query({ prompt: asyncIterable, options: {
 ## Mascot
 - Session events → `MascotDirector` (`mascot/director.ts`) → `MascotController` inputs → HUD and pet window (mirrored
   over IPC). Inputs and reducer: `src/shared/mascot.ts` (`state`, `emotion`, `isTalking`, `lookX/lookY`,
-  `blink`/`poke` counters, `visemeIndex`, `pose`, `facing`, `scale`).
+  `blink`/`poke` counters, `visemeIndex`, `pose`, `facing`, `sizes`).
 - Sprites: `resources/mascot/{illustrated,smooth,pixel}-<char>/` (Shard's Illustrated is `illustrated/`) listed in
   `baked.json`. `shared/sprites.ts` (clip table), `shared/recolor.ts` (per theme), `shared/rig.ts` (sizes, poses).
-- Pet hit-test reads the alpha of the last drawn frame; the pet window is a fixed square (`PET_WINDOW`).
+- Pet hit-test reads the alpha of the last drawn frame; the pet window is a square whose edge is the pet height (`sizes.pet`,
+  limits in `MASCOT_LIMITS`); window options (`@shared/petOptions`) come from the HUD over `pet:options`.
 - Style and character live in localStorage, shared by HUD and pet through the `storage` event.
 - Roaming: `shared/roam.ts` (perches from DOM panels, `Roamer`), `shared/zap.ts`, `shared/ask.ts`;
   `mascot/RoamLayer.tsx`. The pet asks for strolls (`pet:walk`) and main moves the window.

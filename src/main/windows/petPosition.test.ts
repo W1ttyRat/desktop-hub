@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clampPetPosition, defaultPetPosition, strollTarget, STROLL_MAX } from './petPosition'
+import { clampPetPosition, defaultPetPosition, reanchorPet, strollTarget, STROLL_MAX } from './petPosition'
 
 const A = { x: 0, y: 0, width: 1920, height: 1040 }
 const B = { x: 1920, y: 0, width: 1280, height: 720 }
@@ -40,5 +40,12 @@ describe('strollTarget', () => {
     expect(right.x).toBeLessThan(A.width - S)
     const left = strollTarget({ x: 0, y: 800 }, S, [A], A, 0.1, 0.5)
     expect(left.x).toBeGreaterThan(0)
+  })
+})
+
+describe('reanchorPet', () => {
+  it('keeps the bottom centre when the size changes, assuming 360 for old saves', () => {
+    expect(reanchorPet({ x: 100, y: 100 }, 280)).toEqual({ x: 140, y: 180 })
+    expect(reanchorPet({ x: 140, y: 180, size: 280 }, 480)).toEqual({ x: 40, y: -20 })
   })
 })

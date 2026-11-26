@@ -160,6 +160,8 @@ const api: HubApi = {
       return () => ipcRenderer.removeListener(IPC.petZap, listener)
     },
     setCompanion: (c) => ipcRenderer.send(IPC.petCompanion, c),
+    setOptions: (o) => ipcRenderer.send(IPC.petOptions, o),
+    displays: () => ipcRenderer.invoke(IPC.petDisplays),
     onPose: (cb) => {
       const listener = (_e: Electron.IpcRendererEvent, p: { pose: Pose | null; facing: 1 | -1 | null }): void => cb(p)
       ipcRenderer.on(IPC.petPose, listener)

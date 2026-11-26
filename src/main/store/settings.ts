@@ -19,8 +19,8 @@ export interface Settings {
   /** API key encrypted with Electron safeStorage, base64. Never sent to the renderer. */
   encryptedApiKey: string | null
   localLoginWarningAcked: boolean
-  /** Last pet window top-left in screen DIPs; null = default corner. */
-  petPosition: { x: number; y: number } | null
+  /** Last pet window top-left in screen DIPs and the window edge it was saved with; null = default corner. */
+  petPosition: { x: number; y: number; size?: number } | null
   /** Global quick-prompt hotkey. */
   hotkey: HotkeySettings
   /** Toast settings (phase 15); always read through `sanitizeNotify`. */
@@ -77,7 +77,7 @@ export function settings(): Store<Settings> {
         localLoginWarningAcked: { type: 'boolean' },
         petPosition: {
           type: ['object', 'null'],
-          properties: { x: { type: 'number' }, y: { type: 'number' } },
+          properties: { x: { type: 'number' }, y: { type: 'number' }, size: { type: 'number' } },
           required: ['x', 'y']
         },
         hotkey: {

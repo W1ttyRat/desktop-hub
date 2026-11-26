@@ -13,7 +13,8 @@ import { themeKeys } from '@shared/recolor'
 import { isLive2dCharacter, LIVE2D_FALLBACK, usesStrip } from '@shared/live2d'
 import { ClipPlayback, clipFor, clipMotion } from '@shared/sprites'
 import { SHARD_AXIS_FRAC } from '@shared/sprites'
-import { GROUND, MASCOT_ASPECT, MASCOT_HEIGHTS, type MascotPlace } from '@shared/rig'
+import { GROUND, MASCOT_ASPECT, type MascotPlace } from '@shared/rig'
+import { useDpr } from './useDpr'
 import { paintGap, paintReveal, zapLook, type ZapSource } from './zapPaint'
 
 interface Props {
@@ -39,15 +40,15 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
   const ref = useRef<HTMLCanvasElement>(null)
   useFakeVisemes(controller)
   const pointer = usePointerInteractions(ref)
-  const scale = useSyncExternalStore(controller.subscribe, () => controller.getInputs().scale)
-  const size = sizeProp ?? MASCOT_HEIGHTS[place][scale]
+  const placeSize = useSyncExternalStore(controller.subscribe, () => controller.getInputs().sizes[place])
+  const size = sizeProp ?? placeSize
+  const dpr = useDpr()
   const width = Math.round(size / MASCOT_ASPECT)
 
   useEffect(() => {
     const canvas = ref.current
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx) return
-    const dpr = window.devicePixelRatio || 1
     canvas.width = width * dpr
     canvas.height = size * dpr
     ctx.scale(dpr, dpr)
@@ -197,7 +198,7 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
     }
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
-  }, [controller, size, width, fps, zap])
+  }, [controller, size, width, dpr, fps, zap])
 
   return (
     <canvas

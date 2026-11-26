@@ -48,6 +48,14 @@ Live2D items are in the phase files (40, 42-48).
 - By eye: card sizes Small / Large, the compact list with other field orders, and the mascot panel at its smallest size.
 - Packaged run: moved panels, card view and presets survive a restart (checked on the built app).
 
+## Mascot and pet size and position (phase 58)
+- Real mouse, smallest and largest pet on both monitors: click-through around the figure, grab, drag across the DPI
+  border and throw (over CDP: one synthetic hover per size, and drag released without moving).
+- By eye: Live2D and drawn styles at the largest sizes (drawn strips are 384 px tall, so a 480 px pet at 125% or more is
+  upscaled); the mascot panel at 480 px; bubble at the largest chat text; opacity.
+- "Always on top" off with real windows over the pet; unplug the preferred monitor; change pet size while it naps.
+- Packaged run: sizes, pet options and roaming area survive a restart (only the public build itself was made).
+
 ## Mascot and pet
 - Every character x style in the Mascot panel: idle / walk / perch / sleep / dance without a jump.
 - Gaze in Shard Illustrated: only the pupils move.

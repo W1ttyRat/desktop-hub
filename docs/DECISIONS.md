@@ -155,4 +155,9 @@ The full per-phase history is in git (`git log -p docs/DECISIONS.md`).
   hidden) are gone; saved values are dropped. Hide, move and resize them in "Edit layout".
 - Both Home pages offer every panel; a page's other panels start hidden. Presets are per page and "Reset layout"
   keeps them. An urgent card state stays visible even with the status field switched off.
-
+- Phase 58: mascot size is a px height per place (`localStorage` `mascot.sizes`, migrated from the old preset name).
+  Limits are 160-480 (panel), 80-280 (roaming) and 140-480 (pet), because the drawn strips are only 384 px tall.
+  The canvas follows live DPI changes (`useDpr`), so a pet moved to another monitor redraws at its resolution.
+- Phase 58: `petPosition` also stores the window edge; a changed size keeps the feet in place, and a save without it
+  counts as the old 360 px window. The preferred monitor limits where the pet appears, strolls and hops, not dragging.
+  Lock stops drag, stroll and perch; perch also needs "always on top".

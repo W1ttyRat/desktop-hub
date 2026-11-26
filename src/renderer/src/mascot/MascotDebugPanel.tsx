@@ -8,8 +8,8 @@ import { loadBreakMode, saveBreakMode, loadLevel, loadPersonaSettings, saveLevel
 import { SpeechBubble } from './SpeechBubble'
 import { CHATTINESS, type Chattiness } from '@shared/ask'
 import { askGate, saveChattiness } from './roamSettings'
-import { MASCOT_SCALES, type MascotScale } from '@shared/rig'
-import { applyScale } from './scaleSetting'
+import { SizeControls } from './SizeControls'
+import { PetControls } from './PetControls'
 import { getCharacter, setCharacter, subscribeCharacter } from './characters'
 import { CHARACTER_LABELS, MASCOT_CHARACTERS, type MascotCharacter } from './pictureLayout'
 import { MOVE_STYLES, type MoveStyle } from '@shared/zap'
@@ -144,14 +144,6 @@ export function MascotDebugPanel(): React.JSX.Element {
               <input type="checkbox" data-testid="mascot-hologram" checked={holo} onChange={(e) => setHologram(e.target.checked)} /> hologram backdrop
             </label>
             <label className="dim">
-              size{' '}
-              <select data-testid="mascot-size" value={m.scale} onChange={(e) => applyScale(e.target.value as MascotScale)}>
-                {MASCOT_SCALES.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </select>
-            </label>
-            <label className="dim">
               movement{' '}
               <select
                 data-testid="move-style"
@@ -237,6 +229,8 @@ export function MascotDebugPanel(): React.JSX.Element {
               fake notification
             </button>
           </div>
+          <SizeControls />
+          <PetControls />
           <div className="row" data-testid="mascot-care">
             <button className="btn primary" data-testid="praise-btn" disabled={!toggles.praise} onClick={() => mascotDirector.praise()}>
               Praise the mascot

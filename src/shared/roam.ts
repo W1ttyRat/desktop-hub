@@ -57,6 +57,30 @@ export function perchesFrom(surfaces: readonly Surface[], vp: Viewport, half = 0
   return out
 }
 
+/** Phase 58: where the roaming mascot may go inside the HUD window. */
+export const ROAM_AREAS = ['anywhere', 'left', 'right', 'bottom', 'off'] as const
+export type RoamArea = (typeof ROAM_AREAS)[number]
+export const isRoamArea = (v: unknown): v is RoamArea => ROAM_AREAS.includes(v as RoamArea)
+
+/** Fraction of the window height below which a perch counts as "bottom". */
+const BOTTOM_FROM = 0.66
+
+/** The perches cut down to the allowed side or area. The floor always stays (except when off), so there is a spot. */
+export function limitPerches(perches: readonly Perch[], vp: Viewport, area: RoamArea): Perch[] {
+  if (area === 'anywhere') return [...perches]
+  if (area === 'off') return []
+  if (area === 'bottom') return perches.filter((p) => p.kind === 'floor' || p.y >= vp.h * BOTTOM_FROM)
+  const mid = vp.w / 2
+  return perches.flatMap((p) => {
+    const x0 = area === 'right' ? Math.max(p.x0, mid) : p.x0
+    const x1 = area === 'left' ? Math.min(p.x1, mid) : p.x1
+    if (x1 >= x0) return [{ ...p, x0, x1 }]
+    if (p.kind !== 'floor') return []
+    const x = area === 'left' ? p.x0 : p.x1
+    return [{ ...p, x0: x, x1: x }]
+  })
+}
+
 export const BEHAVIORS = ['wander', 'sit', 'peek', 'stretch', 'nap', 'lookCursor', 'inspect'] as const
 export type Behavior = (typeof BEHAVIORS)[number]
 
