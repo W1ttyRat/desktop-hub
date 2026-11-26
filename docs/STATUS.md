@@ -1,6 +1,6 @@
 # Status
 
-**Next up:** close the by-hand items of phases 42-48. One phase per session.
+**Next up:** close the by-hand items of phases 42-48, then phases 49-58 below. One phase per session.
 
 Phases 0-39 are built (old phase files are in git history). Their unchecked by-hand tests are in
 [OPEN-ITEMS.md](OPEN-ITEMS.md).
@@ -15,6 +15,20 @@ Base: the `live2d` style from [phase 40](phases/phase-40-live2d-style.md) (Shard
 - [ ] 46 Volt walk: built, seen walking in dev (2026-11-26); pet stroll, run and the by-eye done check open
 - [ ] 47 Volt perch: built, drawn in dev (2026-11-26); real window-edge perch, pet click-through and packaged run open
 - [ ] 48 Volt lie down and sleep: built, still frames checked in dev (2026-11-26); real nap / wake, roaming nap and packaged nap open
+
+## Nyx Live2D (phases 49-53, in order)
+- [ ] [49 Nyx art](phases/phase-49-nyx-live2d-art.md)
+- [ ] [50 Nyx standing model](phases/phase-50-nyx-live2d-model.md)
+- [ ] [51 Nyx walk](phases/phase-51-nyx-live2d-walk.md)
+- [ ] [52 Nyx perch](phases/phase-52-nyx-live2d-perch.md)
+- [ ] [53 Nyx lie down and sleep](phases/phase-53-nyx-live2d-lie-sleep.md)
+
+## Projects and UI freedom (phases 54-58, independent of Nyx)
+- [ ] [54 Project list sorting and filters by activity](phases/phase-54-project-list-activity.md)
+- [ ] [55 UI scale, appearance, window memory](phases/phase-55-ui-scale-appearance.md)
+- [ ] [56 Resizable and rearrangeable shell](phases/phase-56-resizable-layout.md) (after 55)
+- [ ] [57 Customizable panels and project cards](phases/phase-57-custom-panels-cards.md) (after 54 and 55)
+- [ ] [58 Free mascot and pet size and position](phases/phase-58-mascot-size-position.md) (after 55)
 
 ## Standalone Live2D pets
 `shard-pet/` and `volt-pet/` run on their own; they are not part of the hub mascot system.
