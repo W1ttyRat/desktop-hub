@@ -1,11 +1,32 @@
 /** Phase 40: Live2D style. Pure and tested: which clips it draws itself, where the figure stands, and the model parameters per frame. */
 import type { MascotInputs } from './mascot'
 import { GROUND } from './rig'
-import { SHARD_AXIS_FRAC, type ArtStyle, type ClipName } from './sprites'
+import { SHARD_AXIS_FRAC, type ArtStyle, type BodyMotion, type ClipName } from './sprites'
 
 export const LIVE2D_CHARACTERS = ['shard', 'volt'] as const
 export type Live2dCharacter = (typeof LIVE2D_CHARACTERS)[number]
 export const isLive2dCharacter = (c: string): c is Live2dCharacter => (LIVE2D_CHARACTERS as readonly string[]).includes(c)
+
+/** A model on disk: the standing one is named after the character; poses it cannot make have their own (phase 42). */
+export type Live2dModelId = Live2dCharacter | 'shard-walk'
+export const WALK_MODELS: Partial<Record<Live2dCharacter, Live2dModelId>> = { shard: 'shard-walk' }
+/** The model that draws this clip. Without a walk model the standing one does everything. */
+export const modelFor = (char: Live2dCharacter, clip: ClipName): Live2dModelId => (clip === 'walk' ? (WALK_MODELS[char] ?? char) : char)
+
+/** Strides (both legs) per second at walking speed; running multiplies it by the clip rate. */
+const STRIDE_HZ = 1.4
+/**
+ * Leg swing while walking (running uses the full swing). Running covers 2.5x the ground with only 1.7x the strides, so
+ * one swing size would slide the feet; these match the roamer's speeds at the medium size.
+ */
+const WALK_SWING = 0.65
+/** Body bob as a fraction of the figure height. */
+const STRIDE_BOB = 0.012
+
+/** Whole-body motion for a model with moving legs: only a bob, highest as the legs pass, since the legs do the walking. */
+export function strideMotion(phase: number): BodyMotion {
+  return { dy: -Math.abs(Math.cos(phase)) * STRIDE_BOB, dx: 0, rot: 0, sx: 1, sy: 1 }
+}
 
 /** What the user can pick: a strip style, or the Live2D model where the character has one. */
 export type MascotStyle = ArtStyle | 'live2d'
@@ -121,9 +142,11 @@ export interface Live2dFrame {
   /** Window movement since the last frame, px. */
   dragX: number
   dragY: number
+  /** Playback rate of the walk clip (1 walk, 1.7 run); 0 when not walking. */
+  walk: number
 }
 
-/** Keeps the moving state of one model and gives its parameter values per frame. */
+/** Keeps the moving state of one character (shared by its models) and gives the parameter values per frame. */
 export class Live2dMotion {
   private t = 0
   private nextBlink = 2
@@ -141,6 +164,8 @@ export class Live2dMotion {
   private readonly side = new Spring(60, 5)
   private readonly front = new Spring(90, 7)
   private readonly coat = new Spring(40, 4)
+  /** Where the legs are in the stride, radians; 0 while not walking so a walk starts from the stance. */
+  stride = 0
   constructor(
     private readonly char: Live2dCharacter,
     private readonly rand: () => number = Math.random
@@ -152,6 +177,8 @@ export class Live2dMotion {
     const s = f.inputs
     const t = (this.t += dt)
     const asleep = s.state === 'sleeping' || s.pose === 'sleep' || s.pose === 'laydown_sleep'
+
+    this.stride = f.walk > 0 ? (this.stride + dt * f.walk * STRIDE_HZ * 2 * Math.PI) % (2 * Math.PI) : 0
 
     // Head and eyes follow the look vector (the canvas is mirrored when facing left; lookY is positive downward).
     const k = 1 - Math.exp(-dt * 9)
@@ -204,6 +231,9 @@ export class Live2dMotion {
     // Shard's front hair bobs with nods; Volt's front locks swing with turns.
     const frontTo = this.char === 'shard' ? dy * 0.8 + lift + Math.sin(t * 1.3) * 0.3 : push * 0.7 + Math.sin(t * 1.3) * 0.2
     return {
+      // Swing is -1..1 (which leg is forward); step lifts the leg on its way forward. Models without legs ignore both.
+      ParamWalk: Math.sin(this.stride) * (f.walk > 1 ? 1 : WALK_SWING),
+      ParamStep: f.walk > 0 ? Math.cos(this.stride) : 0,
       ParamAngleX: lx * g.angleX,
       ParamAngleY: ly * g.angleY,
       ParamAngleZ: -lx * g.angleZ + Math.sin(t * 0.9) * g.sway,

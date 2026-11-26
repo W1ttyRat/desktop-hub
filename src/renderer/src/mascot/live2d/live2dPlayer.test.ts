@@ -1,0 +1,55 @@
+/** Phase 42: Shard's standing model keeps being drawn when the walking model cannot load. */
+import { initialMascot } from '@shared/mascot'
+import { afterAll, describe, expect, it, vi } from 'vitest'
+import { drawLive2d, live2dStatus, type Live2dDraw } from './live2dPlayer'
+
+vi.mock('./loadModel', () => ({
+  loadModel: async (id: string) => {
+    if (id !== 'shard') throw new Error(`missing ${id}`)
+    return { canvas: { width: 0, height: 0 }, modelW: 100, modelH: 200, render() {}, resize() {}, destroy() {} }
+  }
+}))
+
+/** A 2D context that reads back as fully opaque, so measuring finds a figure. */
+const ctx = {
+  save() {},
+  restore() {},
+  translate() {},
+  rotate() {},
+  scale() {},
+  drawImage() {},
+  clearRect() {},
+  getImageData: (_x: number, _y: number, w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4).fill(255) })
+}
+vi.stubGlobal('window', { screenX: 0, screenY: 0 })
+vi.stubGlobal('document', { createElement: () => ({ getContext: () => ctx }) })
+afterAll(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+const draw = (now: number): Live2dDraw => ({
+  char: 'shard',
+  inputs: initialMascot,
+  clip: 'walk',
+  rate: 1,
+  motion: { dx: 0, dy: 0, rot: 0, sx: 1, sy: 1 },
+  width: 100,
+  size: 200,
+  dpr: 1,
+  now,
+  jumping: false
+})
+
+describe('drawLive2d', () => {
+  it('walks on the standing model when the walking model fails to load', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const target = ctx as unknown as CanvasRenderingContext2D
+    let now = 1
+    expect(drawLive2d(target, draw(now))).toBe('loading')
+    await vi.waitFor(() => expect(drawLive2d(target, draw((now += 0.016)))).toBe('shard'))
+    await vi.waitFor(() => expect(warn).toHaveBeenCalledTimes(1))
+    expect(drawLive2d(target, draw((now += 0.016)))).toBe('shard')
+    expect(live2dStatus('shard')).toBe('ready')
+  })
+})

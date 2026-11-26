@@ -1,10 +1,25 @@
 import { describe, expect, it } from 'vitest'
-import { figureBox, isLive2dCharacter, Live2dMotion, placeFigure, usesStrip, windowDrag, type Live2dFrame } from './live2d'
+import {
+  figureBox,
+  isLive2dCharacter,
+  Live2dMotion,
+  modelFor,
+  placeFigure,
+  strideMotion,
+  usesStrip,
+  windowDrag,
+  type Live2dFrame
+} from './live2d'
 import { initialMascot } from './mascot'
 import { GROUND } from './rig'
 import { SHARD_AXIS_FRAC } from './sprites'
 
-const frame = (p: Partial<Live2dFrame['inputs']> = {}): Live2dFrame => ({ inputs: { ...initialMascot, ...p }, dragX: 0, dragY: 0 })
+const frame = (p: Partial<Live2dFrame['inputs']> = {}, walk = 0): Live2dFrame => ({
+  inputs: { ...initialMascot, ...p },
+  dragX: 0,
+  dragY: 0,
+  walk
+})
 const run = (m: Live2dMotion, f: Live2dFrame, seconds: number): Record<string, number> => {
   let out = m.step(f, 1 / 60)
   for (let i = 1; i < seconds * 60; i++) out = m.step(f, 1 / 60)
@@ -98,5 +113,51 @@ describe('Live2dMotion', () => {
       for (const v of Object.values(p)) expect(Number.isFinite(v)).toBe(true)
       for (const v of [p.ParamHairSide, p.ParamHairFront, p.ParamHairBack]) expect(Math.abs(v)).toBeLessThanOrEqual(1)
     }
+  })
+})
+
+describe('walking', () => {
+  it('only Shard walks on a second model', () => {
+    expect(modelFor('shard', 'walk')).toBe('shard-walk')
+    expect(modelFor('shard', 'idle')).toBe('shard')
+    expect(modelFor('volt', 'walk')).toBe('volt')
+  })
+  it('stands still when not walking', () => {
+    const out = run(new Live2dMotion('shard'), frame(), 1)
+    expect(out.ParamWalk).toBe(0)
+    expect(out.ParamStep).toBe(0)
+  })
+  it('swings the legs both ways and lifts the one going forward', () => {
+    const m = new Live2dMotion('shard')
+    let prev = m.step(frame({}, 1), 1 / 60)
+    const swings: number[] = []
+    for (let i = 0; i < 120; i++) {
+      const out = m.step(frame({}, 1), 1 / 60)
+      swings.push(out.ParamWalk)
+      // Away from the turning points, the step has the sign of the swing's direction of travel.
+      if (Math.abs(out.ParamStep) > 0.3) expect(Math.sign(out.ParamWalk - prev.ParamWalk)).toBe(Math.sign(out.ParamStep))
+      prev = out
+    }
+    expect(Math.max(...swings)).toBeCloseTo(0.65, 1)
+    expect(Math.min(...swings)).toBeCloseTo(-0.65, 1)
+  })
+  it('swings the legs fully only when running', () => {
+    const m = new Live2dMotion('shard')
+    const swings = Array.from({ length: 120 }, () => m.step(frame({}, 1.7), 1 / 60).ParamWalk)
+    expect(Math.max(...swings)).toBeGreaterThan(0.95)
+    expect(Math.min(...swings)).toBeLessThan(-0.95)
+  })
+  it('steps faster when running and starts again from the stance', () => {
+    const walk = new Live2dMotion('shard')
+    const sprint = new Live2dMotion('shard')
+    walk.step(frame({}, 1), 0.05)
+    sprint.step(frame({}, 1.7), 0.05)
+    expect(sprint.stride).toBeCloseTo(walk.stride * 1.7)
+    walk.step(frame(), 0.05)
+    expect(walk.stride).toBe(0)
+  })
+  it('only bobs the body of a walking model, highest as the legs pass', () => {
+    expect(strideMotion(0)).toMatchObject({ dx: 0, rot: 0, sx: 1, sy: 1 })
+    expect(strideMotion(0).dy).toBeLessThan(strideMotion(Math.PI / 2).dy)
   })
 })
