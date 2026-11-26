@@ -237,6 +237,11 @@ describe('Live2dMotion', () => {
     expect(peaks(frame({ pose: 'sleep' }))).toBeLessThan(awake * 0.7)
     expect(run(m, frame({ pose: 'sleep' }), 1).ParamAngleY).toBeLessThan(-10)
   })
+  it('keeps the sleeping head of nyx above the dip that shows her crown rim', () => {
+    const m = new Live2dMotion('nyx', () => 1)
+    run(m, frame({ pose: 'sleep' }), 2)
+    for (let i = 0; i < 480; i++) expect(m.step(frame({ pose: 'sleep' }), 1 / 60).ParamAngleY).toBeGreaterThan(-5.5)
+  })
   it('opens the mouth for visemes only while talking', () => {
     const m = new Live2dMotion('shard')
     expect(m.step(frame({ isTalking: true, visemeIndex: 5 }), 1 / 60).ParamMouthOpenY).toBe(1)

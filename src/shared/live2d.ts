@@ -173,6 +173,8 @@ interface Gains {
   sway: number
   bodyZ: number
   bodySway: number
+  /** How far the head hangs asleep, look units. */
+  droop: number
 }
 /** Head dip and tilt on the beat, parameter degrees. */
 const BEAT_NOD = 14
@@ -180,10 +182,11 @@ const BEAT_TILT = 8
 
 /** Shard and Volt: same values as their standalone pets; Volt's rig shows gaps beyond these angles. */
 const GAINS: Record<Live2dCharacter, Gains> = {
-  shard: { angleX: 24, angleY: 18, angleZ: 6, sway: 3, bodyZ: 3, bodySway: 2 },
-  volt: { angleX: 17, angleY: 14, angleZ: 4, sway: 2, bodyZ: 2.5, bodySway: 1.5 },
-  // Long tails tilt with the head, and the crown shows a rim near the full turn, so she stays calm.
-  nyx: { angleX: 17, angleY: 13, angleZ: 4, sway: 1.5, bodyZ: 2, bodySway: 1 }
+  shard: { angleX: 24, angleY: 18, angleZ: 6, sway: 3, bodyZ: 3, bodySway: 2, droop: 0.8 },
+  volt: { angleX: 17, angleY: 14, angleZ: 4, sway: 2, bodyZ: 2.5, bodySway: 1.5, droop: 0.8 },
+  // Long tails tilt with the head, and the crown shows a rim near the full turn, so she stays calm. A held head dip
+  // shows that rim past about -5 degrees, so asleep she hardly hangs her head.
+  nyx: { angleX: 17, angleY: 13, angleZ: 4, sway: 1.5, bodyZ: 2, bodySway: 1, droop: 0.2 }
 }
 
 /** Mouth opening per viseme index (0 = closed). */
@@ -234,8 +237,7 @@ export interface Live2dFrame {
 /** Breathing speed, radians per second. */
 const BREATH_RATE = 1.6
 const SLEEP_BREATH_RATE = 0.9
-/** Asleep: how far the head hangs (look units) and how much it nods with each breath (parameter degrees). */
-const SLEEP_DROOP = 0.8
+/** Asleep: how much the head nods with each breath, parameter degrees. */
 const SLEEP_NOD = 2.5
 
 /** Beats per second while music plays. The media host only says that something plays, so the tempo is fixed. */
@@ -294,7 +296,7 @@ export class Live2dMotion {
     // Head and eyes follow the look vector (the canvas is mirrored when facing left; lookY is positive downward).
     const k = 1 - Math.exp(-dt * 9)
     const dx = (asleep ? 0 : clamp(s.lookX, -1, 1) * s.facing) - this.easeX
-    const dy = (asleep ? -SLEEP_DROOP : -clamp(s.lookY, -1, 1)) - this.easeY
+    const dy = (asleep ? -g.droop : -clamp(s.lookY, -1, 1)) - this.easeY
     this.easeX += dx * k
     this.easeY += dy * k
     this.doze += ((asleep ? 1 : 0) - this.doze) * (1 - Math.exp(-dt * 4))

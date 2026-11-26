@@ -1,6 +1,6 @@
 # Status
 
-**Next up:** close the by-hand items of phases 42-48, then phases 49-58 below. One phase per session.
+**Next up:** phases 54-58 below, one phase per session. The by-hand items of phases 42-53 stay open.
 
 Phases 0-39 are built (old phase files are in git history). Their unchecked by-hand tests are in
 [OPEN-ITEMS.md](OPEN-ITEMS.md).
@@ -23,7 +23,8 @@ Base: the `live2d` style from [phase 40](phases/phase-40-live2d-style.md) (Shard
   stroll, the packaged run and the by-eye check of the motion (swap, foot slide) open
 - [ ] [52 Nyx perch](phases/phase-52-nyx-live2d-perch.md): built, real window-edge perch checked in dev and packaged build
   made (2026-11-26); by-eye check on screen and the packaged run open
-- [ ] [53 Nyx lie down and sleep](phases/phase-53-nyx-live2d-lie-sleep.md)
+- [ ] [53 Nyx lie down and sleep](phases/phase-53-nyx-live2d-lie-sleep.md): built, forced-idle nap and wake checked in dev
+  (pet window, roaming layer) and packaged build made (2026-11-26); by-eye check on screen and the packaged run open
 
 ## Projects and UI freedom (phases 54-58, independent of Nyx)
 - [ ] [54 Project list sorting and filters by activity](phases/phase-54-project-list-activity.md)
