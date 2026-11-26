@@ -130,5 +130,8 @@ The full per-phase history is in git (`git log -p docs/DECISIONS.md`).
   halo and loose pixel squares, redraws the hair tips, blurs the pixel grid and draws the flat halo.
 - Her ponytail is swung 10 degrees inward there: wider, the canvas fit drew the walking figure about 23% smaller than
   the standing one. Her swing is 0.64 walking and 0.98 running (legs 2% longer than Shard's).
+- Nyx's seated model has the standing model's head size (`height` 0.847): her art has the same pixel scale, and the
+  legs are foreshortened (thighs 0.55, shins 0.8). The long sleeves end on the edge and stay in the torso layer; the
+  split rebuilds the twin tails where the drawn ledge hid them.
 - A Live2D character without a seated model perches with the Illustrated strip; without a walking model, it walks
   with the standing one (phase 50).

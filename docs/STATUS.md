@@ -21,7 +21,8 @@ Base: the `live2d` style from [phase 40](phases/phase-40-live2d-style.md) (Shard
 - [ ] [50 Nyx standing model](phases/phase-50-nyx-live2d-model.md): built, checked in dev and packaged build made (2026-11-26); faint crown rim on head turns, by-hand items open
 - [ ] [51 Nyx walk](phases/phase-51-nyx-live2d-walk.md): built, roaming walk seen in dev and packaged build made (2026-11-26); pet
   stroll, the packaged run and the by-eye check of the motion (swap, foot slide) open
-- [ ] [52 Nyx perch](phases/phase-52-nyx-live2d-perch.md)
+- [ ] [52 Nyx perch](phases/phase-52-nyx-live2d-perch.md): built, real window-edge perch checked in dev and packaged build
+  made (2026-11-26); by-eye check on screen and the packaged run open
 - [ ] [53 Nyx lie down and sleep](phases/phase-53-nyx-live2d-lie-sleep.md)
 
 ## Projects and UI freedom (phases 54-58, independent of Nyx)

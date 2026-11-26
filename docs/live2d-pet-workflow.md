@@ -22,10 +22,11 @@ Reference implementation: `art-src/volt-layers/split_volt_v2.py`, `volt-pet/`. F
 paths relative to the repo root, so run them from there. Not in git:
 - Script inputs in `art-src/ai/`: `shard-sheet-v2.jpg` (`split_shard.py`, `split_shard_walk.py`), `ai-perch.jpg`
   (`split_shard_sit.py`), `volt-sheet-d.jpg` (`split_volt.py`, `split_volt_v2.py`, `split_volt_walk.py`), `volt-ai-perch.jpg` (`split_volt_sit.py`),
-  `nyx-sheet-live2d.jpg` (`split_nyx.py`), `nyx-sheet.jpg` (`split_nyx_walk.py`).
+  `nyx-sheet-live2d.jpg` (`split_nyx.py`), `nyx-sheet.jpg` (`split_nyx_walk.py`), `nyx-ai-perch-live2d.jpg`
+  (`split_nyx_sit.py`).
 - Cubism projects with the hand-made rigging, which the scripts cannot recreate. Current: `shard-layers/shard_front0.cmo3`,
   `shard_walk.cmo3`, `shard_sit.cmo3` (same folder) `volt-layers/volt2.cmo3`, `volt_walk.cmo3`, `volt_sit.cmo3`,
-  `nyx-layers/nyx_front.cmo3` and `nyx_walk.cmo3`. Older iterations sit next to them.
+  `nyx-layers/nyx_front.cmo3`, `nyx_walk.cmo3` and `nyx_sit.cmo3`. Older iterations sit next to them.
 - The `.psd` files those projects were imported from (same two folders).
 
 ## Tools and access
@@ -242,3 +243,14 @@ before downloading, it is not in git).
   then run Automatic layout in the texture atlas.
 - Export copies to `resources/live2d/nyx-walk/nyx-walk.moc3` (hyphen). No texture clean-up script.
 - Cubism opens the export folder in Explorer after each export; close it before sending keys.
+
+## Seated model (Nyx, phase 52, 2026-11-26)
+- `split_nyx_sit.py` -> `nyx_sit.ora` -> `nyx_sit.psd` -> `nyx_sit.cmo3`. Layers: tails, two legs, skirt, torso, head,
+  mouth, two lids, halo. Mesh 40 outside / 60 inside, margins 10.
+- Deformers by hand: Breath (torso, Head Tilt) > Head Tilt (halo, tails, Head Turn) > Head Turn (head, mouth, lids);
+  one Leg Swing warp per leg. Head Tilt +-6 degrees at Angle Z +-30, pivot at PSD 799,775.
+- Head Turn: box-select only the centre point and its handles, 9 arrow presses for X, 7 for Y, then ctrl+4.
+- Leg Swing: only the outer leg moves at each end (image right at +1, left at -1): lower two rows, then the bottom
+  row, 12 arrow presses each. At 0 neither moves.
+- Dragging the centre of an unselected warp moves the whole warp; select points with a box instead.
+- Export copies to `resources/live2d/nyx-sit/nyx-sit.moc3` (hyphen). No texture clean-up script.

@@ -61,18 +61,13 @@ describe('rules', () => {
     expect(usesStrip('shard', 'walk', true, false)).toBe(false)
     expect(usesStrip('volt', 'perch_music', false, false)).toBe(false)
   })
-  it('keeps the perch strip for Nyx, who has no seated model, but never one for walking', () => {
-    for (const clip of ['perch', 'perch_music'] as const) expect(usesStrip('nyx', clip, true, true)).toBe(true)
-    expect(usesStrip('nyx', 'walk', true, true)).toBe(false)
-    expect(extraModels('nyx')).toEqual(['nyx-walk'])
-  })
   it.each(['shard', 'volt', 'nyx'] as const)('draws %s sleeping and lying with the standing model, never a strip', (char) => {
     for (const clip of ['sleep', 'laydown', 'laydown_sleep'] as const) {
       expect(modelFor(char, clip)).toBe(char)
       expect(usesStrip(char, clip, true, false)).toBe(false)
     }
   })
-  it.each(['shard', 'volt'] as const)('keeps the perch strip for %s only until the seated model is ready', (char) => {
+  it.each(['shard', 'volt', 'nyx'] as const)('keeps the perch strip for %s only until the seated model is ready', (char) => {
     expect(usesStrip(char, 'perch', true, false)).toBe(true)
     expect(usesStrip(char, 'perch', true, true)).toBe(false)
   })
@@ -86,6 +81,9 @@ describe('sitting', () => {
     expect(modelFor('volt', 'perch_music')).toBe('volt-sit')
     expect(extraModels('shard')).toEqual(['shard-walk', 'shard-sit'])
     expect(extraModels('volt')).toEqual(['volt-walk', 'volt-sit'])
+    expect(modelFor('nyx', 'perch')).toBe('nyx-sit')
+    expect(modelFor('nyx', 'perch_music')).toBe('nyx-sit')
+    expect(extraModels('nyx')).toEqual(['nyx-walk', 'nyx-sit'])
   })
   it("fits Volt's seated figure, legs included, between the canvas top and bottom", () => {
     // Bounds of the neutral `volt_sit` art.
@@ -95,6 +93,18 @@ describe('sitting', () => {
     expect(box.top * p.scale + p.y).toBeGreaterThanOrEqual(0)
     expect(box.bottom * p.scale + p.y).toBeLessThanOrEqual(310)
     expect(box.left * p.scale + p.x).toBeGreaterThanOrEqual(0)
+    expect(box.right * p.scale + p.x).toBeLessThanOrEqual(200)
+  })
+  it("fits Nyx's seated figure at the standing model's head size", () => {
+    // Bounds of the neutral `nyx_front` and `nyx_sit` art.
+    const box = { left: 31, right: 1607, top: 26, bottom: 2219, feetX: 799 }
+    const p = placeModel('nyx-sit', box, 200, 310)
+    expect(1550 * p.scale + p.y).toBeCloseTo(310 * PERCH_SEAT_FRAC)
+    expect(p.scale / placeFigure({ ...box, bottom: 2431 }, 200, 310).scale).toBeCloseTo(1, 2)
+    expect(box.top * p.scale + p.y).toBeGreaterThanOrEqual(0)
+    expect(box.bottom * p.scale + p.y).toBeLessThanOrEqual(310)
+    // Half a pixel of slack for the left tail.
+    expect(box.left * p.scale + p.x).toBeGreaterThanOrEqual(-0.5)
     expect(box.right * p.scale + p.x).toBeLessThanOrEqual(200)
   })
   it('puts the seat on the perch line without growing the shorter figure', () => {

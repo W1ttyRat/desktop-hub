@@ -8,11 +8,11 @@ export type Live2dCharacter = (typeof LIVE2D_CHARACTERS)[number]
 export const isLive2dCharacter = (c: string): c is Live2dCharacter => (LIVE2D_CHARACTERS as readonly string[]).includes(c)
 
 /** A model on disk: the standing one is named after the character; poses it cannot make have their own (phase 42). */
-export type Live2dModelId = Live2dCharacter | 'shard-walk' | 'shard-sit' | 'volt-walk' | 'volt-sit' | 'nyx-walk'
+export type Live2dModelId = Live2dCharacter | 'shard-walk' | 'shard-sit' | 'volt-walk' | 'volt-sit' | 'nyx-walk' | 'nyx-sit'
 const CLIP_MODELS: Partial<Record<Live2dCharacter, Partial<Record<ClipName, Live2dModelId>>>> = {
   shard: { walk: 'shard-walk', perch: 'shard-sit', perch_music: 'shard-sit' },
   volt: { walk: 'volt-walk', perch: 'volt-sit', perch_music: 'volt-sit' },
-  nyx: { walk: 'nyx-walk' }
+  nyx: { walk: 'nyx-walk', perch: 'nyx-sit', perch_music: 'nyx-sit' }
 }
 /** The model that draws this clip. A clip without a model of its own uses the standing one, also asleep and lying. */
 export const modelFor = (char: Live2dCharacter, clip: ClipName): Live2dModelId => CLIP_MODELS[char]?.[clip] ?? char
@@ -94,12 +94,14 @@ export function usesStrip(char: Live2dCharacter, clip: ClipName, packed: boolean
 
 /**
  * Per seated model: the art row that rests on the edge, in model px (`LEDGE_TOP` in `split_shard_sit.py`, `SEAT` in
- * `split_volt_sit.py`), and hair top to boot soles as a fraction of the canvas height. The height is about as large as
+ * `split_volt_sit.py` and, in canvas px, `split_nyx_sit.py`), and hair top to boot soles as a fraction of the canvas height. The height is about as large as
  * the room below the seat allows, so a seated head is smaller than the standing model's. Volt has more below the seat.
+ * Nyx's height gives her the standing model's head size; her twin tails fill the width.
  */
 const SEATS: Partial<Record<Live2dModelId, { y: number; height: number }>> = {
   'shard-sit': { y: 871, height: 0.79 },
-  'volt-sit': { y: 640, height: 0.74 }
+  'volt-sit': { y: 640, height: 0.74 },
+  'nyx-sit': { y: 1550, height: 0.847 }
 }
 export const isSeatedModel = (id: Live2dModelId): boolean => SEATS[id] !== undefined
 
