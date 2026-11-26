@@ -151,7 +151,10 @@ export function rigFor(pose: Pose, t: number): Rig {
     case 'leave':
     case 'land':
       return base
+    case 'watch':
+      return { ...base, lean: 0.03, head: 0.08 }
     case 'perch':
+    case 'perch_watch':
     case 'perch_music': {
       // Sitting on a window edge, legs dangling and swinging; the hip stays at PERCH_HIP whatever the legs do.
       const music = pose === 'perch_music'

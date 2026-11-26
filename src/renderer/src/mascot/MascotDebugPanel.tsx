@@ -154,7 +154,20 @@ export function MascotDebugPanel(): React.JSX.Element {
               />{' '}
               min
             </label>
-            <label className="dim" title="Only whether something is playing is read, never what. Off in calm mode">
+            <label className="dim" title="Reads only whether something plays, its media type and the playing app's id (browsers count as video); never titles. Off in calm mode">
+              <input
+                type="checkbox"
+                data-testid="companion-watch"
+                checked={comp.watch}
+                disabled={move.calm}
+                onChange={(e) => {
+                  saveCompanion({ watch: e.target.checked })
+                  setComp({ ...companionSettings })
+                }}
+              />{' '}
+              watch videos
+            </label>
+            <label className="dim" title="Reads only whether something plays, its media type and the playing app's id (browsers count as video); never titles. Off in calm mode">
               <input
                 type="checkbox"
                 data-testid="companion-dance"
@@ -166,6 +179,18 @@ export function MascotDebugPanel(): React.JSX.Element {
                 }}
               />{' '}
               dance when music plays
+            </label>
+            <label className="dim" title="When off, the desktop pet hides while anything is full screen">
+              <input
+                type="checkbox"
+                data-testid="companion-fullscreen"
+                checked={comp.fullscreenStay}
+                onChange={(e) => {
+                  saveCompanion({ fullscreenStay: e.target.checked })
+                  setComp({ ...companionSettings })
+                }}
+              />{' '}
+              stay during full-screen video
             </label>
             </div>
           </ControlGroup>

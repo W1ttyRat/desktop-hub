@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_COMPANION, NIGHT_NAP_S, forcedPoseWins, fullscreenOnTop,parseDesktopLine, sanitizeCompanion, shouldDance, shouldNap, toWinRects } from './desktop'
+import { DEFAULT_COMPANION, NIGHT_NAP_S, forcedPoseWins, fullscreenOnTop,parseDesktopLine, sanitizeCompanion, shouldNap, toWinRects } from './desktop'
 
 describe('parseDesktopLine', () => {
   it('parses window lists, dropping malformed entries', () => {
@@ -8,8 +8,8 @@ describe('parseDesktopLine', () => {
   })
   it('parses ready, media and error, and rejects the rest', () => {
     expect(parseDesktopLine('{"t":"ready"}')).toEqual({ t: 'ready' })
-    expect(parseDesktopLine('{"t":"media","playing":true}')).toEqual({ t: 'media', playing: true })
-    expect(parseDesktopLine('{"t":"media","playing":"yes"}')).toEqual({ t: 'media', playing: false })
+    expect(parseDesktopLine('{"t":"media","kind":"video"}')).toEqual({ t: 'media', kind: 'video' })
+    expect(parseDesktopLine('{"t":"media","kind":"Chrome"}')).toEqual({ t: 'media', kind: 'none' })
     expect(parseDesktopLine('{"t":"error","message":"boom"}')).toEqual({ t: 'error', message: 'boom' })
     expect(parseDesktopLine('nope')).toBeNull()
     expect(parseDesktopLine('{"t":"other"}')).toBeNull()
@@ -37,9 +37,9 @@ describe('window helpers', () => {
 })
 
 describe('companion settings', () => {
-  it('defaults all three on and clamps the nap minutes', () => {
+  it('has safe defaults and clamps the nap minutes', () => {
     expect(sanitizeCompanion(undefined)).toEqual(DEFAULT_COMPANION)
-    expect(DEFAULT_COMPANION).toMatchObject({ perch: true, nap: true, dance: true })
+    expect(DEFAULT_COMPANION).toMatchObject({ perch: true, nap: true, dance: true, watch: true, fullscreenStay: false })
     expect(sanitizeCompanion({ napMinutes: 0 }).napMinutes).toBe(1)
     expect(sanitizeCompanion({ napMinutes: 9999 }).napMinutes).toBe(120)
     expect(sanitizeCompanion({ napMinutes: 'x', perch: 'no' })).toEqual(DEFAULT_COMPANION)
@@ -54,14 +54,9 @@ describe('companion settings', () => {
     expect(shouldNap(s, NIGHT_NAP_S, 12 * 60, quiet)).toBe(false)
     expect(shouldNap({ ...s, nap: false }, 9999, 23 * 60, quiet)).toBe(false)
   })
-  it('dances only while music plays, enabled, and not calm', () => {
-    expect(shouldDance(DEFAULT_COMPANION, true, false)).toBe(true)
-    expect(shouldDance(DEFAULT_COMPANION, false, false)).toBe(false)
-    expect(shouldDance(DEFAULT_COMPANION, true, true)).toBe(false)
-    expect(shouldDance({ ...DEFAULT_COMPANION, dance: false }, true, false)).toBe(false)
-  })
-  it('walking beats the dance, but no other forced pose', () => {
+  it('walking beats the media poses, but no other forced pose', () => {
     expect(forcedPoseWins('dance', true)).toBe(false)
+    expect(forcedPoseWins('watch', true)).toBe(false)
     expect(forcedPoseWins('dance', false)).toBe(true)
     expect(forcedPoseWins('dangle', true)).toBe(true)
   })

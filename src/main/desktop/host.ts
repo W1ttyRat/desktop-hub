@@ -1,17 +1,18 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { parseDesktopLine, type RawWin } from '@shared/desktop'
+import type { MediaKind } from '@shared/media'
 import { encodedHostScript } from './hostScript'
 
 export interface DesktopHostEvents {
   /** Fresh window list in physical pixels, top-most first; only sent when it changed. */
   onWins: (list: RawWin[]) => void
-  onMedia: (playing: boolean) => void
+  onMedia: (kind: MediaKind) => void
 }
 
 /**
- * Owns the one PowerShell child of phase 34 (window rects + "media is playing"). Started on demand, stopped when
- * the pet is hidden or both features are off, so nothing polls while nobody looks. Nothing is logged.
+ * Owns the one PowerShell child of phase 34 (window rects + what media plays). Started on demand, stopped when
+ * neither window rects (pet shown) nor media are wanted. Nothing is logged.
  */
 export class DesktopHost {
   private child: ChildProcessWithoutNullStreams | null = null
@@ -41,7 +42,7 @@ export class DesktopHost {
       const e = parseDesktopLine(line)
       if (!e) return
       if (e.t === 'wins') this.ev.onWins(e.list)
-      else if (e.t === 'media') this.ev.onMedia(e.playing)
+      else if (e.t === 'media') this.ev.onMedia(e.kind)
     })
     child.stderr.on('data', () => {}) // progress noise only
     child.stdin.on('error', () => {})
@@ -49,7 +50,7 @@ export class DesktopHost {
     const gone = (): void => {
       if (this.child !== child) return
       this.child = null
-      this.ev.onMedia(false)
+      this.ev.onMedia('none')
     }
     child.on('error', gone)
     child.on('exit', gone)

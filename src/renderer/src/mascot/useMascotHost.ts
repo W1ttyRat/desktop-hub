@@ -4,6 +4,7 @@ import { readBreakSettings, type BreakSettings } from '@shared/breaks'
 import { REACTION_LEVELS, type ReactionLevel } from '@shared/reactions'
 import { mascotDirector } from './director'
 import { mascotController } from './MascotController'
+import { nowPlaying } from './mediaState'
 import { applySizes, loadSizes } from './scaleSetting'
 import { syncMoveToPet } from './roamSettings'
 import { defaultPersonaSettings, PersonaSpeaker, type PersonaSettings } from './speaker'
@@ -131,6 +132,8 @@ export function useMascotHost(): void {
     // Phase 8: mirror the inputs to the desktop pet (main relays; it only shows while the HUD is away).
     const unsubCursor = window.hub.pet.onCursor((g) => (g ? mascotDirector.petCursor(g) : mascotDirector.petCursorGone()))
     const unsubClick = window.hub.pet.onClicked(() => mascotDirector.petClicked())
+    // Phase 63: listen before the settings go out; main answers them with what is playing now.
+    const unsubMedia = window.hub.pet.onMedia((kind) => (nowPlaying.kind = kind))
     // Pet options and companion settings must reach main even before the roaming layer mounts (signed out).
     syncMoveToPet()
     applySizes(loadSizes(), false)
@@ -146,6 +149,7 @@ export function useMascotHost(): void {
       unsubBreak()
       unsubBreakEvent()
       unsubPet()
+      unsubMedia()
       unsubCursor()
       unsubClick()
       window.clearInterval(id)

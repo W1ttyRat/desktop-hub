@@ -11,6 +11,7 @@ import type { BreakAction, BreakState } from './breaks'
 import type { TestAnim } from './testAnim'
 import type { MoveStyle } from './zap'
 import type { CompanionSettings } from './desktop'
+import type { MediaKind } from './media'
 import type { Pose } from './pose'
 import type { PersonaEvent } from './persona'
 import type { VoiceEvent, VoiceCharacter } from './voice'
@@ -223,8 +224,10 @@ export interface HubApi {
     setMove(m: { style: MoveStyle; calm: boolean }): void
     /** Pet side: a zap beat to play. `out`/`in` last `ms`; `end` means the zap is over (hit area back on). */
     onZap(cb: (z: { phase: 'out' | 'in' | 'end'; ms: number; calm: boolean }) => void): () => void
-    /** HUD → pet (phase 34): perch / nap / dance settings; main owns the behaviour. */
+    /** HUD → pet (phase 34): perch / nap / video / music settings; main owns the behaviour. */
     setCompanion(c: CompanionSettings): void
+    /** HUD side (phase 63): what the in-app mascot reacts to (already filtered by the toggles and calm mode). */
+    onMedia(cb: (kind: MediaKind) => void): () => void
     /** HUD → pet (phase 58): opacity, lock, monitor, stroll and always-on-top. */
     setOptions(o: PetOptions): void
     /** HUD side (phase 58): the monitors the pet can be tied to. */
@@ -534,6 +537,7 @@ export const IPC = {
   petMove: 'pet:move',
   petZap: 'pet:zap',
   petCompanion: 'pet:companion',
+  petMedia: 'pet:media',
   petOptions: 'pet:options',
   petDisplays: 'pet:displays',
   petPose: 'pet:pose',

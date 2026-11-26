@@ -2,7 +2,9 @@
 
 export const POSES = ['stand', 'walk', 'run', 'sit', 'sleep', 'wave', 'think', 'surprised', 'stretch',
   // phase 34: pet-only poses; each is also the name of its sprite clip
-  'perch', 'perch_music', 'dangle', 'tossed', 'land', 'laydown', 'laydown_sleep', 'dance', 'arrive', 'leave'
+  'perch', 'perch_music', 'dangle', 'tossed', 'land', 'laydown', 'laydown_sleep', 'dance', 'arrive', 'leave',
+  // phase 63: drawn with the idle / perch clips plus an effect
+  'watch', 'perch_watch'
 ] as const
 export type Pose = (typeof POSES)[number]
 
@@ -53,6 +55,9 @@ export function poseTransform(pose: Pose, t: number): PoseTransform {
     case 'laydown':
     case 'laydown_sleep':
       return { dx: 0, dy: 0.06, rot: Math.PI / 2, sx: 0.7, sy: 0.7 }
+    case 'watch':
+      return { dx: 0, dy: 0, rot: 0.04 + Math.sin(t * 1.2) * 0.01, sx: 1, sy: 1 }
+    case 'perch_watch':
     case 'perch':
     case 'land':
     case 'arrive':

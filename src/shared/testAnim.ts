@@ -4,7 +4,7 @@ import type { Pose } from './pose'
 
 export const TEST_ANIMS = [
   'idle', 'walk', 'run', 'wave', 'think', 'surprised', 'stretch', 'happy', 'worried', 'sad', 'sleep', 'wake',
-  'perch', 'perch_music', 'dangle', 'tossed', 'land', 'laydown', 'laydown_sleep', 'dance', 'arrive', 'leave'
+  'perch', 'perch_music', 'dangle', 'tossed', 'land', 'laydown', 'laydown_sleep', 'dance', 'arrive', 'leave', 'watch', 'perch_watch'
 ] as const
 export type TestAnim = (typeof TEST_ANIMS)[number]
 
@@ -30,9 +30,11 @@ export const TEST_ANIM_LABELS: Record<TestAnim, string> = {
   land: 'land',
   laydown: 'lie down',
   laydown_sleep: 'sleep lying down',
-  dance: 'dance',
+  dance: 'dance to music',
   arrive: 'appear',
-  leave: 'disappear'
+  leave: 'disappear',
+  watch: 'watch video',
+  perch_watch: 'sit and watch'
 }
 
 /** `base` with the pose and mood replaced, so nothing else the mascot is doing shows through. */

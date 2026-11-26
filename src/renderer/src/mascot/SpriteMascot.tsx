@@ -7,6 +7,9 @@ import { getArtStyle } from './artStyle'
 import { getCharacter } from './characters'
 import { Glitch } from './glitch'
 import { GlitchPainter } from './glitchPaint'
+import { presentMedia } from '@shared/media'
+import { drawMediaFx } from './mediaFx'
+import { nowPlaying } from './mediaState'
 import { themeKeys } from '@shared/recolor'
 import { isLive2dCharacter, LIVE2D_FALLBACK, usesStrip } from '@shared/live2d'
 import { ClipPlayback, clipFor, clipMotion } from '@shared/sprites'
@@ -76,7 +79,8 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
       const t = now / 1000
-      const s = controller.getInputs()
+      // Only the in-app mascot picks media up here; the pet gets its pose from main, tests their own.
+      const s = presentMedia(controller.getInputs(), controller === mascotController ? nowPlaying.kind : 'none')
       if (frame++ % 60 === 0) colors = readColors()
       if (s.poke !== lastPoke) {
         lastPoke = s.poke
@@ -192,6 +196,7 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
       } else {
         drawPosed(ctx)
       }
+      if (!zv) drawMediaFx(ctx, s.pose, t, width, size, bleed, colors)
       raf = requestAnimationFrame(loop)
     }
     raf = requestAnimationFrame(loop)

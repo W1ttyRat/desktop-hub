@@ -12,7 +12,8 @@ describe('test animations', () => {
   it('shows each animation as its own clip, whatever the mascot was doing', () => {
     const busy = { ...initialMascot, state: 'sleeping' as const, emotion: 'sad' as const, pose: 'dance' as const }
     for (const anim of TEST_ANIMS) {
-      const expected = anim === 'run' ? 'walk' : anim === 'wake' ? 'idle' : anim
+      const own: Partial<Record<string, string>> = { run: 'walk', wake: 'idle', watch: 'idle', perch_watch: 'perch' }
+      const expected = own[anim] ?? anim
       expect(clipOf(anim, busy), anim).toBe(expected)
     }
   })

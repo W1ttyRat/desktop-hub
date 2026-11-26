@@ -4,6 +4,7 @@ import type { MascotInputs } from '@shared/mascot'
 import type { BreakAction, BreakState } from '@shared/breaks'
 import type { Pose } from '@shared/pose'
 import type { TestAnim } from '@shared/testAnim'
+import type { MediaKind } from '@shared/media'
 import type { VoiceEvent } from '@shared/voice'
 import type { TermEvent } from '@shared/terminal'
 import type { BrowserState } from '@shared/browser'
@@ -162,6 +163,11 @@ const api: HubApi = {
       return () => ipcRenderer.removeListener(IPC.petZap, listener)
     },
     setCompanion: (c) => ipcRenderer.send(IPC.petCompanion, c),
+    onMedia: (cb) => {
+      const listener = (_e: Electron.IpcRendererEvent, kind: MediaKind): void => cb(kind)
+      ipcRenderer.on(IPC.petMedia, listener)
+      return () => ipcRenderer.removeListener(IPC.petMedia, listener)
+    },
     setOptions: (o) => ipcRenderer.send(IPC.petOptions, o),
     displays: () => ipcRenderer.invoke(IPC.petDisplays),
     test: (anim) => ipcRenderer.send(IPC.petTest, anim),

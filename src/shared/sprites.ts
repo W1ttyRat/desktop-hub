@@ -122,6 +122,9 @@ const isPetClip = (p: Pose): p is PetClip => (PET_CLIPS as readonly string[]).in
 /** The body clip for the current inputs, and a playback-rate factor (running is a faster walk). */
 export function clipFor(state: MascotState, emotion: MascotEmotion, pose: Pose): { clip: ClipName; rate: number } {
   if (isPetClip(pose)) return { clip: pose, rate: 1 } // phase 34 pet poses beat the mood: she can dance while "sleeping" HUD state
+  // Phase 63: watching has no clip of its own.
+  if (pose === 'watch') return { clip: 'idle', rate: 1 }
+  if (pose === 'perch_watch') return { clip: 'perch', rate: 1 }
   if (pose === 'sleep' || state === 'sleeping') return { clip: 'sleep', rate: 1 }
   switch (pose) {
     case 'walk':

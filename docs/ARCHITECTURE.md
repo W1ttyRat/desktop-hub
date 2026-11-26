@@ -11,7 +11,7 @@ main (Node)
                             canUseTool → HUD permission request; interrupt/abort on tab close + app quit
   store/                    electron-store: settings, manual folders, hidden/pinned, session index, theme
   windows/                  hud.ts (frameless), pet.ts (transparent, alwaysOnTop, click-through), companion.ts
-  desktop/                  PowerShell host: window rects + "media is playing"
+  desktop/                  PowerShell host: window rects + media kind (none, music, video)
   stats/                    event log + pure aggregation
   tray.ts                   always-present tray: Show / Quit
 preload                     typed contextBridge API (window.hub)
@@ -56,8 +56,9 @@ query({ prompt: asyncIterable, options: {
 - Style and character live in localStorage, shared by HUD and pet through the `storage` event.
 - Roaming: `shared/roam.ts` (perches from DOM panels, `Roamer`), `shared/zap.ts`, `shared/ask.ts`;
   `mascot/RoamLayer.tsx`. The pet asks for strolls (`pet:walk`) and main moves the window.
-- Desktop companion: `main/windows/companion.ts` drives perch / toss / nap / dance with `shared/perch.ts`, `toss.ts`,
-  `desktop.ts`. IPC `pet:companion` (settings), `pet:pose` (forced pose; its name is the clip name).
+- Desktop companion: `main/windows/companion.ts` drives perch / toss / nap / watch / dance with `shared/perch.ts`, `toss.ts`,
+  `desktop.ts`. IPC `pet:companion` (settings), `pet:pose` (forced pose), `pet:media` (media kind
+  for the in-app mascot; `shared/media.ts`, effects in `mascot/mediaFx.ts`).
 - Live2D: `mascot/live2d/` (player, model loader), `shared/live2d.ts` (parameters, model per clip),
   models in `resources/live2d/<model>/`. How it works: `phases/phase-40-live2d-style.md`.
 

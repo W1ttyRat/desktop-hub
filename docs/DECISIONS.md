@@ -173,3 +173,10 @@ The full per-phase history is in git (`git log -p docs/DECISIONS.md`).
   size sliders are now labelled by place.
 - Phase 60: a test animation overrides inputs only (`@shared/testAnim`). The preview draws its own controller, so Live2D
   motion state is kept per controller. A pet test pauses the pet's own behaviour and ends when the pet is shown or hidden.
+- Phase 63: Windows reports YouTube in Chrome and Edge as music, VLC reports no media session, the Windows player tells
+  video from audio and Spotify says music. With the user's approval the desktop host now also reads the playing app's id:
+  known browsers count as video, other apps keep their type. The id never leaves the host. So music played in a browser
+  shows the watch pose, and VLC is not supported.
+- Phase 63: watching reuses the idle / perch clips; a drawn holographic screen and the gaze carry it, so no new art.
+  Media is now polled while the app is open (not only while the pet shows), and a playing video holds off the nap.
+  "Stay during full-screen video" keeps the pet only while a video is reported as playing.

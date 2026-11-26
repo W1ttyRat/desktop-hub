@@ -1,8 +1,9 @@
 import { powerMonitor, screen, type BrowserWindow } from 'electron'
-import { DEFAULT_COMPANION, fullscreenOnTop, sanitizeCompanion, shouldDance, shouldNap, toWinRects, type CompanionSettings } from '@shared/desktop'
+import { DEFAULT_COMPANION, fullscreenOnTop, sanitizeCompanion, shouldNap, toWinRects, type CompanionSettings } from '@shared/desktop'
 import { PerchRider, canPerchOn, freeSpans, pickPerch, type Area, type Perch, type WinRect } from '@shared/perch'
 import { releaseVelocity, startBody, stepToss, type Body, type Sample, type Surface } from '@shared/toss'
 import { petGeo, specOf } from '@shared/sprites'
+import { allowedMedia, mediaPetPose, type MediaKind } from '@shared/media'
 import type { Pose } from '@shared/pose'
 import { sanitizeNotify } from '@shared/tasks'
 import { settings } from '../store/settings'
@@ -26,6 +27,8 @@ export interface CompanionDeps {
   /** Is the pet window shown (not hidden by a full-screen app)? */
   visible(): boolean
   hideForFullscreen(hide: boolean): void
+  /** Tell the HUD what its mascot should react to. */
+  setHudMedia(kind: MediaKind): void
   calm(): boolean
 }
 
@@ -36,7 +39,7 @@ const LAND_MS = (specOf('land').frames / specOf('land').fps) * 1000 + 60
 const LAYDOWN_MS = (specOf('laydown').frames / specOf('laydown').fps) * 1000
 
 /**
- * Phase 34: the pet's own behaviour on the desktop: perch on window edges, dangle / toss / land, nap, dance.
+ * Phase 34: the pet's own behaviour on the desktop: perch on window edges, dangle / toss / land, nap, watch and dance.
  * The decisions are pure (`@shared/perch`, `@shared/toss`, `@shared/desktop`); this owns the timers, the window moves
  * and the PowerShell host. It only reads window rects: no titles or names are stored, logged or sent.
  */
@@ -46,7 +49,9 @@ export class Companion {
   private mode: Mode = 'free'
   private wins: WinRect[] = []
   private rider: PerchRider | null = null
-  private playing = false
+  /** As the host reports it, before the toggles and calm mode. */
+  private media: MediaKind = 'none'
+  private fullscreen = false
   private shown = false
   private hz = -1
   private target: Pt | null = null
@@ -72,6 +77,7 @@ export class Companion {
     if (!this.canPerch() && this.mode === 'perched') this.dropFromPerch()
     if (!this.cfg.nap && this.mode === 'napping') this.wake()
     this.applyRates()
+    if (this.shown) this.applyFullscreen()
     this.applyPose()
   }
 
@@ -103,16 +109,15 @@ export class Companion {
     this.stopAll()
     this.mode = 'free'
     this.rider = null
-    this.playing = false
-    this.host.setMedia(false) // so the next show asks again
-    this.host.stop()
-    this.hz = -1
+    this.fullscreen = false
+    this.applyRates() // window polling stops; media goes on for the in-app mascot
     if (this.napTimer) clearInterval(this.napTimer)
     this.napTimer = null
   }
 
   destroy(): void {
     this.onHide()
+    this.host.stop()
   }
 
   // ---- window and media events ------------------------------------------------------------------------------
@@ -135,13 +140,25 @@ export class Companion {
     })
     this.wins = toWinRects(list)
     // A full-screen app on top: the pet steps aside until it is gone.
-    const full = fullscreenOnTop(this.wins, screen.getAllDisplays().map((d) => d.bounds))
-    this.d.hideForFullscreen(full)
+    this.fullscreen = fullscreenOnTop(this.wins, screen.getAllDisplays().map((d) => d.bounds))
+    this.applyFullscreen()
     if (this.mode === 'perched' && this.rider) this.ride()
   }
 
-  private onMedia(p: boolean): void {
-    this.playing = p
+  private applyFullscreen(): void {
+    this.d.hideForFullscreen(this.fullscreen && !(this.cfg.fullscreenStay && this.media === 'video'))
+  }
+
+  private playing(): MediaKind {
+    return allowedMedia(this.cfg, this.media, this.d.calm())
+  }
+
+  private onMedia(kind: MediaKind): void {
+    this.media = kind
+    this.d.setHudMedia(this.playing())
+    if (!this.shown) return
+    this.applyFullscreen()
+    if (this.playing() === 'video') this.wake()
     this.applyPose()
   }
 
@@ -151,18 +168,17 @@ export class Companion {
       this.hz = hz
       this.host.setRate(hz)
     }
-    const media = this.shown && this.cfg.dance && !this.d.calm()
-    if (!media) this.playing = false // nothing reports a stop while the poll is off
+    // Also while the pet is hidden: the in-app mascot reacts too.
+    const media = this.cfg.fullscreenStay || ((this.cfg.dance || this.cfg.watch) && !this.d.calm())
+    if (!media) this.media = 'none' // nothing reports a stop while the poll is off
     this.host.setMedia(media)
+    this.d.setHudMedia(this.playing())
   }
 
   // ---- pose -------------------------------------------------------------------------------------------------
 
-  private dancing(): boolean {
-    return shouldDance(this.cfg, this.playing, this.d.calm())
-  }
-
   private applyPose(): void {
+    if (!this.shown) return // the beam in / out clips must not be overridden
     switch (this.mode) {
       case 'dragging':
         return this.d.setPose('dangle')
@@ -173,9 +189,9 @@ export class Companion {
       case 'napping':
         return this.d.setPose(Date.now() - this.napSince >= LAYDOWN_MS ? 'laydown_sleep' : 'laydown')
       case 'perched':
-        return this.d.setPose(this.dancing() ? 'perch_music' : 'perch')
+        return this.d.setPose(mediaPetPose(this.playing(), true))
       default:
-        return this.d.setPose(this.dancing() ? 'dance' : null)
+        return this.d.setPose(mediaPetPose(this.playing(), false))
     }
   }
 
@@ -444,6 +460,7 @@ export class Companion {
 
   private napCheck(): void {
     if (!this.shown || !this.d.visible()) return
+    if (this.mode !== 'napping' && this.playing() === 'video') return // watching: no input is expected
     const idle = powerMonitor.getSystemIdleTime()
     if (this.mode === 'napping') {
       if (idle < 2 && Date.now() - this.napSince > 2500) this.wake()

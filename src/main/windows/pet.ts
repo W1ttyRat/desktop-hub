@@ -131,6 +131,10 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
         win.showInactive()
       }
     },
+    setHudMedia: (kind) => {
+      const hud = getHud()
+      if (hud && !hud.isDestroyed()) hud.webContents.send(IPC.petMedia, kind)
+    },
     calm: () => move.calm
   })
   // Phase 30: movement style. `zap` (default) glitches out, jumps the window while it is invisible, then reveals it.

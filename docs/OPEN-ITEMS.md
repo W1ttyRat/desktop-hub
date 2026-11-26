@@ -73,3 +73,6 @@ Live2D items are in the phase files (40, 42-48).
 - Phase 62: on the signed-in Mascot page, the break fields (switch, work time, break length) and "Remind me now". With a
   real mouse, the pet's break card buttons through the click-through window, also at the smallest pet size. A reminder
   that comes due by itself (work time 1 min) while the app is minimized.
+- Phase 63: real music paused and stopped (Spotify or the Windows player): the dance and notes end within a few seconds.
+  A YouTube video by eye in the app and on the pet, also while perched; in-app reaction with the roaming mascot. A full-screen
+  video with "stay during full-screen video" off (pet hides) and on (pet stays on top).

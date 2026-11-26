@@ -1,13 +1,17 @@
+import { BROWSER_APP_PATTERN } from '@shared/media'
+
 /**
  * The PowerShell program behind phase 34: one long-lived child that (1) lists the visible top-level windows as
  * rects (EnumWindows + DWM extended frame bounds, physical pixels, top-most first) and (2) reports whether any
- * media session is playing (GlobalSystemMediaTransportControlsSessionManager, playback status only).
+ * media session is playing video, music or nothing (GlobalSystemMediaTransportControlsSessionManager).
  *
- * Privacy: it never reads window titles (only whether one exists), process names or media titles. The only filter
- * that identifies something is "this window belongs to the hub's own process id", passed as `$ownPid`.
+ * Privacy: it never reads window titles (only whether one exists), process names or media titles. For media it reads
+ * the playback status, the media type and the playing app's id; the id only tells browsers apart (Windows reports
+ * their video as music) and never leaves this script. For windows the only identifying filter is "this window belongs
+ * to the hub's own process id", passed as `$ownPid`.
  * Protocol (JSON lines out, see `DesktopEvent` in src/shared/desktop.ts; lines in):
  *   in:  {"c":"hz","value":4}   window poll rate in Hz (0 = pause), {"c":"media","on":true}, {"c":"quit"}
- *   out: {"t":"ready"} {"t":"wins","list":[...]} (only when the list changed) {"t":"media","playing":bool} (only on change)
+ *   out: {"t":"ready"} {"t":"wins","list":[...]} (only when the list changed) {"t":"media","kind":"none|music|video"} (only on change)
  * Passed as `-EncodedCommand` like the voice host.
  */
 export const hostScript = (ownPid: number): string => String.raw`
@@ -92,18 +96,24 @@ try {
   $mgr = $x.Result
 } catch { $mgr = $null }
 
-function IsPlaying {
-  if (-not $mgr) { return $false }
+function MediaKind {
+  $kind = 'none'
+  if (-not $mgr) { return $kind }
   try {
-    foreach ($s in $mgr.GetSessions()) { if ([string]$s.GetPlaybackInfo().PlaybackStatus -eq 'Playing') { return $true } }
+    foreach ($s in $mgr.GetSessions()) {
+      $i = $s.GetPlaybackInfo()
+      if ([string]$i.PlaybackStatus -ne 'Playing') { continue }
+      if ([string]$i.PlaybackType -eq 'Video' -or $s.SourceAppUserModelId -match '${BROWSER_APP_PATTERN}') { return 'video' }
+      $kind = 'music'
+    }
   } catch { }
-  return $false
+  return $kind
 }
 
 Emit @{ t = 'ready' }
 $hz = 1.0
 $lastWins = ''
-$lastPlaying = $null
+$lastKind = $null
 $nextWins = 0
 $nextMedia = 0
 $clock = [System.Diagnostics.Stopwatch]::StartNew()
@@ -113,7 +123,7 @@ while ($true) {
     try { $cmd = $line | ConvertFrom-Json } catch { continue }
     switch ($cmd.c) {
       'hz' { $hz = [double]$cmd.value; $nextWins = 0; $lastWins = '' }
-      'media' { $mediaOn = [bool]$cmd.on; $nextMedia = 0; $lastPlaying = $null }
+      'media' { $mediaOn = [bool]$cmd.on; $nextMedia = 0; $lastKind = $null }
       'quit' { [Environment]::Exit(0) }
     }
   }
@@ -125,8 +135,8 @@ while ($true) {
   }
   if ($mediaOn -and $now -ge $nextMedia) {
     $nextMedia = $now + 2000
-    $p = IsPlaying
-    if ($p -ne $lastPlaying) { $lastPlaying = $p; Emit @{ t = 'media'; playing = $p } }
+    $k = MediaKind
+    if ($k -ne $lastKind) { $lastKind = $k; Emit @{ t = 'media'; kind = $k } }
   }
   Start-Sleep -Milliseconds 40
 }

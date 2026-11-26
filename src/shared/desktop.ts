@@ -1,8 +1,9 @@
 /**
  * Phase 34: what the desktop host (one PowerShell child, see src/main/desktop) tells main, plus the companion
- * settings and the nap rule. Pure and tested. Privacy: window rects and a playing flag only; the host never reads
- * window titles, process names or media titles, so none can appear here.
+ * settings and the nap rule. Pure and tested. Privacy: window rects and the media kind only; the host never sends
+ * window titles, process names, app ids or media titles, so none can appear here.
  */
+import { toMediaKind, type MediaKind } from './media'
 import { inQuietHours, type QuietHours } from './tasks'
 import type { Area, WinRect } from './perch'
 
@@ -10,7 +11,7 @@ import type { Area, WinRect } from './perch'
 export type DesktopEvent =
   | { t: 'ready' }
   | { t: 'wins'; list: RawWin[] }
-  | { t: 'media'; playing: boolean }
+  | { t: 'media'; kind: MediaKind }
   | { t: 'error'; message: string }
 
 export interface RawWin {
@@ -34,7 +35,7 @@ export function parseDesktopLine(line: string): DesktopEvent | null {
   if (typeof o !== 'object' || o === null) return null
   const r = o as Record<string, unknown>
   if (r.t === 'ready') return { t: 'ready' }
-  if (r.t === 'media') return { t: 'media', playing: r.playing === true }
+  if (r.t === 'media') return { t: 'media', kind: toMediaKind(r.kind) }
   if (r.t === 'error') return { t: 'error', message: typeof r.message === 'string' ? r.message.slice(0, 200) : 'error' }
   if (r.t === 'wins' && Array.isArray(r.list)) {
     const list: RawWin[] = []
@@ -69,10 +70,15 @@ export interface CompanionSettings {
   perch: boolean
   nap: boolean
   napMinutes: number
+  /** React to music. */
   dance: boolean
+  /** React to video. */
+  watch: boolean
+  /** Keep the pet on screen while a video plays full screen. */
+  fullscreenStay: boolean
 }
 
-export const DEFAULT_COMPANION: CompanionSettings = { perch: true, nap: true, napMinutes: 10, dance: true }
+export const DEFAULT_COMPANION: CompanionSettings = { perch: true, nap: true, napMinutes: 10, dance: true, watch: true, fullscreenStay: false }
 export const NAP_MINUTES_RANGE = { min: 1, max: 120 } as const
 
 export function sanitizeCompanion(raw: unknown): CompanionSettings {
@@ -83,7 +89,9 @@ export function sanitizeCompanion(raw: unknown): CompanionSettings {
     perch: b(r.perch, DEFAULT_COMPANION.perch),
     nap: b(r.nap, DEFAULT_COMPANION.nap),
     napMinutes: Math.min(NAP_MINUTES_RANGE.max, Math.max(NAP_MINUTES_RANGE.min, n)),
-    dance: b(r.dance, DEFAULT_COMPANION.dance)
+    dance: b(r.dance, DEFAULT_COMPANION.dance),
+    watch: b(r.watch, DEFAULT_COMPANION.watch),
+    fullscreenStay: b(r.fullscreenStay, DEFAULT_COMPANION.fullscreenStay)
   }
 }
 
@@ -97,8 +105,5 @@ export function shouldNap(s: CompanionSettings, idleS: number, minuteOfDay: numb
   return inQuietHours(quiet, minuteOfDay) && idleS >= NIGHT_NAP_S
 }
 
-/** Dance only while media plays, the toggle is on and calm mode is off. */
-export const shouldDance = (s: CompanionSettings, mediaPlaying: boolean, calm: boolean): boolean => s.dance && mediaPlaying && !calm
-
-/** A pose forced by main beats the pet's own, except that a stroll beats dancing: the dance resumes when it ends. */
-export const forcedPoseWins = (forced: string, walking: boolean): boolean => !(walking && forced === 'dance')
+/** A pose forced by main beats the pet's own, except that a stroll beats a media pose, which resumes when it ends. */
+export const forcedPoseWins = (forced: string, walking: boolean): boolean => !(walking && (forced === 'dance' || forced === 'watch'))

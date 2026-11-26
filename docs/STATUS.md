@@ -1,6 +1,6 @@
 # Status
 
-**Next up:** [phase 63](phases/phase-63-watch-and-listen.md). The by-hand items of phases 42-53 and
+**Next up:** [phase 64](phases/phase-64-mood-animations.md). The by-hand items of phases 42-53 and
 [OPEN-ITEMS.md](OPEN-ITEMS.md) stay open.
 
 Phases 0-39 are built (old phase files are in git history). Their unchecked by-hand tests are in
@@ -48,7 +48,9 @@ Base: the `live2d` style from [phase 40](phases/phase-40-live2d-style.md) (Shard
   sessions (2026-11-26)
 - [x] [62 Break timer](phases/phase-62-break-timer.md): a 1 minute break started, cancelled and finished over CDP in dev
   with the HUD open and minimized (signed out, 2026-11-26); Mascot page fields and by-hand checks in OPEN-ITEMS
-- [ ] [63 Watching video and listening to music](phases/phase-63-watch-and-listen.md)
+- [x] [63 Watching video and listening to music](phases/phase-63-watch-and-listen.md): video play / pause / stop timed over
+  CDP in dev (about 1-3 s), music start seen, effects checked with the test buttons (2026-11-26); real music pause, perched
+  and full-screen checks in OPEN-ITEMS
 - [ ] [64 Better happy and worried animations](phases/phase-64-mood-animations.md)
 - [ ] [65 Character signature effects](phases/phase-65-signature-effects.md)
 - [ ] [66 Character voices](phases/phase-66-character-voices.md)
