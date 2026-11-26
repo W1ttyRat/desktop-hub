@@ -63,7 +63,11 @@ Live2D items are in the phase files (40, 42-48).
 - Real mouse press-and-drag and throw; wake from a nap by moving the mouse; music dance; full-screen app hides the pet.
 - Perch boots sit about 15 px above the window edge (measure and fix).
 - Zap travel and calm mode: no click blocking at the old or new spot; roaming asks questions without blocking clicks.
-- Hear the three voice profiles.
+- Phase 66: hear all three natural voices in dev and in the packaged build, also with the network off; the mouth timing
+  against the audio by eye (HUD and pet), gaps between sentences, "stop" when switching tabs or holding the mic, and the
+  Windows fallback voices before the download.
+- Voice personality: replace the placeholder voices with ones that fit each character (Nyx: kuudere).
+- Before any public release: settle the espeak-ng (GPL-3) question for the speech runtime (see DECISIONS "Voice").
 - CPU idle and roaming in Task Manager (never measured).
 - Phase 59: with real music, then stopped, the minimized pet strolls with the walk animation and goes back to idle. If it
   keeps dancing, some app still reports a "Playing" media session. Also by eye: tilted hair in the app panels and the

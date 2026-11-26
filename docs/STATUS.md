@@ -1,6 +1,6 @@
 # Status
 
-**Next up:** [phase 66](phases/phase-66-character-voices.md). The by-hand items of phases 42-53 and
+**Next up:** [phase 67](phases/phase-67-design-mockups.md). The by-hand items of phases 42-53 and 66 and
 [OPEN-ITEMS.md](OPEN-ITEMS.md) stay open.
 
 Phases 0-39 are built (old phase files are in git history). Their unchecked by-hand tests are in
@@ -55,7 +55,9 @@ Base: the `live2d` style from [phase 40](phases/phase-40-live2d-style.md) (Shard
   captured over CDP in dev (Shard, Volt, Nyx Live2D and Shard Smooth, 2026-11-26); by-eye checks in OPEN-ITEMS
 - [x] [65 Character signature effects](phases/phase-65-signature-effects.md): all three checked over CDP in dev
   (2026-11-26); packaged idle CPU / RAM, desktop pet and by-eye checks in OPEN-ITEMS
-- [ ] [66 Character voices](phases/phase-66-character-voices.md)
+- [ ] [66 Character voices](phases/phase-66-character-voices.md): built with placeholder voices; model download and all
+  three voices checked by events over CDP in dev and the packaged build (2026-11-26); listening, offline and by-eye
+  checks in OPEN-ITEMS
 - [ ] [67 Subpage design and the Mascot page](phases/phase-67-design-mockups.md)
 - [ ] [68 Design for the other subpages](phases/phase-68-design-rollout.md)
 

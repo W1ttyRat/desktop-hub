@@ -90,6 +90,21 @@ The full per-phase history is in git (`git log -p docs/DECISIONS.md`).
   of the speech bubble, so it works with bubbles off and on every page.
 
 ## Voice
+- Natural voices (phase 66): Kokoro v1.0 full precision through `sherpa-onnx-node` **pinned to 1.13.8**. On the test PC
+  (CPU, 4 threads) it made 4.4 s of speech in about 2.8 s; int8 took twice as long as playback, more threads did not
+  help. 2.x drops words that are not in its lexicon ("typecheck", "Vitest") and could not run Piper. Windows speech
+  below stays as the fallback and for speech-to-text.
+- Rejected: Piper. Its engine is GPL-3.0, voice licences differ per voice (`lessac` research only, `hfc_female`
+  non-commercial), and the clean ones (`kristin`, `ljspeech`) are real readers' voices.
+- **Open before any public release:** model weights are Apache-2.0 and the npm package says Apache-2.0, but 1.13.8
+  very likely links espeak-ng (GPL-3; not verified from its build) and the model ships `espeak-ng-data`. Voice
+  provenance: the Kokoro card does not say whether any voice is modelled on a real person.
+- Voices are placeholders (Shard `af_kore`, Volt `af_bella`, Nyx `af_heart`): the user wants more personality that
+  fits each character (Nyx: kuudere).
+- The model (350 MB download) is fetched on request into `userData/voice-models`, size and SHA-256 checked, unpacked
+  with Windows' `tar.exe`. Not bundled and not in git. The installer grows only by the runtime (now about 300 MB).
+- Synthesis runs in a utility process (stopped after 5 idle minutes), chunk by chunk with one chunk of lookahead. The
+  PowerShell host plays the WAVs; the mouth follows each clip's loudness (Kokoro gives no visemes here).
 - Windows `System.Speech` (offline, free, gives visemes). Audio and mic stay in main; text is passed only as base64.
   Rejected: Web Speech API, `speechSynthesis`, Whisper / cloud STT. OneCore voices are not visible to it.
 
