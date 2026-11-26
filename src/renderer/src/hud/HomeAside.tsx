@@ -1,5 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
-import { getHologram, subscribeHologram } from '../mascot/holoSetting'
+import { useEffect, useState } from 'react'
 import type { Report, ReportTarget } from '@shared/report'
 
 import { Frame } from './Frame'
@@ -9,13 +8,11 @@ import { mascotDirector } from '../mascot/director'
 import { attentionItems } from './homeBrief'
 
 
-/** The mascot on its ring motif with a speech line and actions. */
+/** The mascot with a speech line and actions. */
 export function MascotPanel({ onShowReport }: { onShowReport: () => void }): React.JSX.Element {
-  const holo = useSyncExternalStore(subscribeHologram, getHologram)
   return (
     <Frame className="aside-mascot" flip>
       <div className="aside-stage">
-        {holo && <span className="ring-motif" aria-hidden />}
         <Mascot />
       </div>
       <SpeechBubble />

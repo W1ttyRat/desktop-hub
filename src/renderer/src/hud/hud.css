@@ -1652,13 +1652,6 @@ pre {
 .readout-label { font-size: 12px; color: var(--text-dim); }
 .readout-value { font-family: var(--font-display); font-weight: 600; font-size: 17px; }
 .aside-stage { position: relative; display: grid; place-items: center; min-height: 180px; }
-.aside-stage > :not(.ring-motif) { position: relative; }
-.ring-motif {
-  position: absolute; inset: 0; margin: auto; width: 190px; height: 190px; border-radius: 50%;
-  background: repeating-radial-gradient(circle, transparent 0 22px, var(--edge) 22px 23px);
-  -webkit-mask-image: radial-gradient(circle, black 55%, transparent 72%);
-  mask-image: radial-gradient(circle, black 55%, transparent 72%);
-}
 .aside-actions { justify-content: center; flex-wrap: wrap; }
 .attention-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .attention-list li { font-size: 13px; }

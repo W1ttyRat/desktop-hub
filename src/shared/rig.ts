@@ -10,6 +10,14 @@ import type { Pose } from './pose'
 /** Canvas height / width of the full-body character. */
 export const MASCOT_ASPECT = 1.55
 
+/**
+ * Phase 59: extra canvas on each side, as a share of the figure box width, for hair and tilts that swing past the box
+ * (the widest body motion, `dance`, needs 0.19). The result still fits the square pet window.
+ */
+export const CANVAS_BLEED = 0.2
+/** The bleed in CSS px, snapped to whole device px so pixel art stays crisp. */
+export const canvasBleed = (width: number, dpr: number): number => Math.round(width * CANVAS_BLEED * dpr) / dpr
+
 export type MascotScale = 'small' | 'medium' | 'large'
 export const MASCOT_SCALES: readonly MascotScale[] = ['small', 'medium', 'large']
 export const isMascotScale = (v: unknown): v is MascotScale => v === 'small' || v === 'medium' || v === 'large'

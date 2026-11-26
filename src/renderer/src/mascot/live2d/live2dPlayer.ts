@@ -19,7 +19,7 @@ import {
   type Live2dModelId
 } from '@shared/live2d'
 import type { MascotInputs } from '@shared/mascot'
-import { GROUND, MASCOT_ASPECT } from '@shared/rig'
+import { CANVAS_BLEED, GROUND, MASCOT_ASPECT } from '@shared/rig'
 import { SHARD_AXIS_FRAC, type BodyMotion, type ClipName } from '@shared/sprites'
 import type { ModelView } from './loadModel'
 
@@ -28,7 +28,8 @@ export type Live2dStatus = 'idle' | 'loading' | 'ready' | 'failed'
 /** Height (px) the neutral model is measured at, and the hit grid's size. */
 const MEASURE_H = 400
 const HIT_H = 60
-const HIT_W = Math.ceil(HIT_H / MASCOT_ASPECT)
+/** The grid covers the whole canvas, side bleed included. */
+const HIT_W = Math.ceil((HIT_H / MASCOT_ASPECT) * (1 + 2 * CANVAS_BLEED))
 const HIT_EVERY_S = 0.2
 /** Canvases drawn in the same display frame share one model step. */
 const STEP_MIN_S = 0.004
@@ -141,6 +142,8 @@ export interface Live2dDraw {
   motion: BodyMotion
   /** Canvas size in CSS px. */
   width: number
+  /** Extra canvas on each side of `width`, so hair that swings past the figure box is not cut. */
+  bleed: number
   size: number
   dpr: number
   now: number
@@ -171,9 +174,11 @@ export function drawLive2d(ctx: CanvasRenderingContext2D, d: Live2dDraw): Live2d
   try {
     const v = f.view
     const w = Math.ceil(d.width * d.dpr)
+    const pad = Math.round(d.bleed * d.dpr)
+    const full = w + 2 * pad
     const h = Math.ceil(d.size * d.dpr)
     // The canvas only grows, so differently sized mascots in one window do not resize it every frame.
-    if (v.canvas.width < w || v.canvas.height < h) v.resize(Math.max(w, v.canvas.width), Math.max(h, v.canvas.height))
+    if (v.canvas.width < full || v.canvas.height < h) v.resize(Math.max(full, v.canvas.width), Math.max(h, v.canvas.height))
     const a = actor(d.char)
     const id = own ? wanted : d.char
     const dt = d.now - a.last
@@ -188,7 +193,8 @@ export function drawLive2d(ctx: CanvasRenderingContext2D, d: Live2dDraw): Live2d
       a.last = d.now
     }
     const at = placeModel(id, f.box, w, h)
-    v.render(a.params, at, Math.min(50, dt * 1000))
+    // Placed in the figure box, then shifted right by the bleed.
+    v.render(a.params, { ...at, x: at.x + pad }, Math.min(50, dt * 1000))
     // A model with moving legs only bobs; the standing model keeps the clip's whole-body walk motion.
     const upright = isSeatedModel(id) ? STILL : own && d.clip === 'walk' ? strideMotion(a.motion.stride) : d.motion
     const fx = d.width * SHARD_AXIS_FRAC
@@ -201,7 +207,7 @@ export function drawLive2d(ctx: CanvasRenderingContext2D, d: Live2dDraw): Live2d
       f.hitAt = d.now
       hitCtx ??= context(HIT_W, HIT_H)
       hitCtx.clearRect(0, 0, HIT_W, HIT_H)
-      hitCtx.drawImage(v.canvas, 0, 0, w, h, 0, 0, HIT_W, HIT_H)
+      hitCtx.drawImage(v.canvas, 0, 0, full, h, 0, 0, HIT_W, HIT_H)
       f.hit = hitCtx.getImageData(0, 0, HIT_W, HIT_H).data
     }
     ctx.save()
@@ -211,7 +217,7 @@ export function drawLive2d(ctx: CanvasRenderingContext2D, d: Live2dDraw): Live2d
       ctx.rotate(m.rot)
       ctx.scale(m.sx, m.sy)
       ctx.translate(-fx, -fy)
-      ctx.drawImage(v.canvas, 0, 0, w, h, 0, 0, d.width, d.size)
+      ctx.drawImage(v.canvas, 0, 0, full, h, -d.bleed, 0, d.width + 2 * d.bleed, d.size)
     } finally {
       ctx.restore()
     }
@@ -245,7 +251,7 @@ export function live2dHit(x: number, y: number): boolean | null {
   const s = Math.sin(m.rot)
   const px = (ox * c + oy * s) / m.sx + fx
   const py = (oy * c - ox * s) / m.sy + fy
-  const gx = Math.floor((px / d.width) * HIT_W)
+  const gx = Math.floor(((px + d.bleed) / (d.width + 2 * d.bleed)) * HIT_W)
   const gy = Math.floor((py / d.size) * HIT_H)
   if (gx < 0 || gy < 0 || gx >= HIT_W || gy >= HIT_H) return false
   return hit[(gy * HIT_W + gx) * 4 + 3] > 40

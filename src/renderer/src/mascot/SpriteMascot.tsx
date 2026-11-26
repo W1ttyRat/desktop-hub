@@ -1,11 +1,9 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { mascotController, MascotController, useFakeVisemes } from './MascotController'
-import { HologramLayer, type HoloColors } from './HologramLayer'
 import { usePointerInteractions } from './usePointerInteractions'
 import { clearLive2dHit, drawLive2d, live2dClipReady } from './live2d/live2dPlayer'
 import { drawSprite, isPacked, stripSet } from './spritePlayer'
 import { getArtStyle } from './artStyle'
-import { getHologram } from './holoSetting'
 import { getCharacter } from './characters'
 import { Glitch } from './glitch'
 import { GlitchPainter } from './glitchPaint'
@@ -13,9 +11,9 @@ import { themeKeys } from '@shared/recolor'
 import { isLive2dCharacter, LIVE2D_FALLBACK, usesStrip } from '@shared/live2d'
 import { ClipPlayback, clipFor, clipMotion } from '@shared/sprites'
 import { SHARD_AXIS_FRAC } from '@shared/sprites'
-import { GROUND, MASCOT_ASPECT, type MascotPlace } from '@shared/rig'
+import { GROUND, MASCOT_ASPECT, canvasBleed, type MascotPlace } from '@shared/rig'
 import { useDpr } from './useDpr'
-import { paintGap, paintReveal, zapLook, type ZapSource } from './zapPaint'
+import { paintGap, paintReveal, zapLook, type MascotColors, type ZapSource } from './zapPaint'
 
 interface Props {
   controller?: MascotController
@@ -30,7 +28,7 @@ interface Props {
   zap?: ZapSource
 }
 
-function readColors(): HoloColors {
+function readColors(): MascotColors {
   const cs = getComputedStyle(document.documentElement)
   const v = (n: string, d: string): string => cs.getPropertyValue(n).trim() || d
   return { primary: v('--primary', '#a56bff'), secondary: v('--secondary', '#4dffc3'), glow: v('--glow', '#a56bff88') }
@@ -44,16 +42,19 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
   const size = sizeProp ?? placeSize
   const dpr = useDpr()
   const width = Math.round(size / MASCOT_ASPECT)
+  // The canvas is wider than the figure box so tilted hair is not cut; negative margins keep the layout at `width`.
+  const bleed = canvasBleed(width, dpr)
+  const fullWidth = width + 2 * bleed
 
   useEffect(() => {
     const canvas = ref.current
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx) return
-    canvas.width = width * dpr
+    canvas.width = Math.round(fullWidth * dpr)
     canvas.height = size * dpr
     ctx.scale(dpr, dpr)
+    ctx.translate(bleed, 0) // x = 0 stays the figure box's left edge
 
-    const holo = new HologramLayer()
     const glitch = new Glitch()
     let painter: GlitchPainter | null = null
     let lastMood = ''
@@ -91,12 +92,8 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
       look.x += (s.lookX - look.x) * k
       look.y += (s.lookY - look.y) * k
 
-      ctx.clearRect(0, 0, width, size)
-      const busy = s.state === 'thinking' ? 1.5 : s.isTalking ? 1 : s.state === 'sleeping' ? -0.4 : 0
-      holo.update(dt, busy)
+      ctx.clearRect(-bleed, 0, fullWidth, size)
       const zv = zap?.view() ?? null
-      const showHolo = getHologram()
-      if (showHolo && zv?.phase !== 'gap') holo.drawBack(ctx, width, size, colors, t)
       const calm = zap?.calm ?? false
       const look2 = zv ? zapLook(zv, calm) : null
       const feetY = size * GROUND
@@ -132,6 +129,7 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
                   rate: pick.rate,
                   motion: clipMotion(cur.clip, t),
                   width,
+                  bleed,
                   size,
                   dpr,
                   now: t,
@@ -173,13 +171,13 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
         if (zv.phase === 'gap') paintGap(ctx, width, size, feetY, colors, calm)
         else {
           glitch.trigger(look2.glitch)
-          painter ??= new GlitchPainter(width, size, dpr)
+          painter ??= new GlitchPainter(width, bleed, size, dpr)
           drawPosed(painter.begin())
           ctx.save()
           ctx.globalAlpha = look2.alpha
           if (look2.reveal < 1) {
             ctx.beginPath()
-            ctx.rect(0, 0, width, size * look2.reveal)
+            ctx.rect(-bleed, 0, fullWidth, size * look2.reveal)
             ctx.clip()
           }
           painter.paint(ctx, glitch, colors)
@@ -187,24 +185,23 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
           if (zv.phase === 'in') paintReveal(ctx, width, size, feetY, colors, zv, look2, calm)
         }
       } else if (glitch.active) {
-        painter ??= new GlitchPainter(width, size, dpr)
+        painter ??= new GlitchPainter(width, bleed, size, dpr)
         drawPosed(painter.begin())
         painter.paint(ctx, glitch, colors)
       } else {
         drawPosed(ctx)
       }
-      if (showHolo && (!zv || zv.phase !== 'gap')) holo.drawFront(ctx, width, size, colors, t)
       raf = requestAnimationFrame(loop)
     }
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
-  }, [controller, size, width, dpr, fps, zap])
+  }, [controller, size, width, bleed, fullWidth, dpr, fps, zap])
 
   return (
     <canvas
       ref={ref}
       className="mascot-canvas"
-      style={{ width, height: size }}
+      style={{ width: fullWidth, height: size, margin: `0 ${-bleed}px` }}
       {...(pet ? {} : pointer)}
     />
   )

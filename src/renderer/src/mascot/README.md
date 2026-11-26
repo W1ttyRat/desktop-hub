@@ -1,6 +1,6 @@
 # mascot
 
-Original holographic mascots Shard, Volt and Nyx (soft-anime netrunners). All art is Illustrated (Gemini sheets packed by `npm run pack:ai`) and baked into Smooth and Pixel strips (`npm run bake:styles`, listed in `resources/mascot/baked.json`). The player (`spritePlayer.ts`) plays the strips; nothing is drawn live except the hologram layer and the glitch/zap effects.
+Original holographic mascots Shard, Volt and Nyx (soft-anime netrunners). All art is Illustrated (Gemini sheets packed by `npm run pack:ai`) and baked into Smooth and Pixel strips (`npm run bake:styles`, listed in `resources/mascot/baked.json`). The player (`spritePlayer.ts`) plays the strips; nothing is drawn live except the glitch/zap effects. The canvas is wider than the figure box by `CANVAS_BLEED` per side (negative margins), so tilted hair is not cut.
 
 **Characters and styles:** `characters.ts` picks Shard / Volt / Nyx, `artStyle.ts` picks Illustrated / Smooth / Pixel (and Live2D for all three) per character. `pictureLayout.ts` (tested) places the figure and hit-tests alpha.
 
@@ -14,7 +14,6 @@ Original holographic mascots Shard, Volt and Nyx (soft-anime netrunners). All ar
   from session events (`director.ts`).
 - `SpriteMascot.tsx` — rAF canvas renderer (sprite player), mouse look + click poke, reads colors from theme tokens.
 - `glitch.ts` (pure, tested) + `glitchPaint.ts` — RGB-split + sliced-band glitch on poke, mood change and rare idle bursts; offscreen buffers only while active.
-- `HologramLayer.ts` — particles, scanlines, scan sweep, projector rings.
 - `MascotDebugPanel.tsx` — buttons for every state/emotion/trigger (on the HUD home screen).
 
 Triggers (`blink`, `poke`) are counters: a renderer plays the animation whenever the number changes.

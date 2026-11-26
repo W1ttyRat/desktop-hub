@@ -1,5 +1,11 @@
 import type { ZapView } from '@shared/zap'
-import type { HoloColors } from './HologramLayer'
+
+/** Theme colours the glitch and zap effects paint with. */
+export interface MascotColors {
+  primary: string
+  secondary: string
+  glow: string
+}
 
 /** Where a zap source plugs into the canvas: the roam layer's runner, the pet window's one-shot effect. */
 export interface ZapSource {
@@ -37,7 +43,7 @@ export function zapLook(v: ZapView, calm: boolean): ZapLook {
 }
 
 /** Short static in the gap: a few bright scanlines and a vertical line where the body is about to appear. */
-export function paintGap(ctx: CanvasRenderingContext2D, w: number, h: number, feetY: number, colors: HoloColors, calm: boolean): void {
+export function paintGap(ctx: CanvasRenderingContext2D, w: number, h: number, feetY: number, colors: MascotColors, calm: boolean): void {
   if (calm) return
   ctx.save()
   const cx = w / 2
@@ -55,7 +61,7 @@ export function paintGap(ctx: CanvasRenderingContext2D, w: number, h: number, fe
 }
 
 /** Bright edge of the scanline reveal and the shock ring on the floor. */
-export function paintReveal(ctx: CanvasMascot2D, w: number, h: number, feetY: number, colors: HoloColors, v: ZapView, look: ZapLook, calm: boolean): void {
+export function paintReveal(ctx: CanvasMascot2D, w: number, h: number, feetY: number, colors: MascotColors, v: ZapView, look: ZapLook, calm: boolean): void {
   ctx.save()
   const y = h * look.reveal
   if (look.reveal < 1) {

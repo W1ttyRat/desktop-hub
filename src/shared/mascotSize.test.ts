@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { initialMascot, reduceMascot } from './mascot'
 import { sanitizePetOptions } from './petOptions'
-import { MASCOT_LIMITS, presetOf, presetSizes, sanitizeSizes } from './rig'
+import { MASCOT_ASPECT, MASCOT_LIMITS, canvasBleed, presetOf, presetSizes, sanitizeSizes } from './rig'
 import { limitPerches, type Perch } from './roam'
 import { petGeo } from './sprites'
 
@@ -54,5 +54,17 @@ describe('mascot sizes (phase 58)', () => {
     expect(limitPerches(perches, vp, 'right').map((p) => p.id)).toEqual(['floor', 'r'])
     expect(limitPerches(perches, vp, 'bottom').map((p) => p.id)).toEqual(['floor', 'r'])
     expect(limitPerches(perches, vp, 'off')).toEqual([])
+  })
+})
+
+describe('canvasBleed', () => {
+  it('keeps the widened canvas inside the square pet window at every size, in whole device px', () => {
+    for (const h of [MASCOT_LIMITS.pet.min, 281, MASCOT_LIMITS.pet.max])
+      for (const dpr of [1, 1.25, 1.5]) {
+        const w = Math.round(h / MASCOT_ASPECT)
+        const b = canvasBleed(w, dpr)
+        expect(w + 2 * b).toBeLessThanOrEqual(h)
+        expect(b * dpr).toBeCloseTo(Math.round(b * dpr))
+      }
   })
 })

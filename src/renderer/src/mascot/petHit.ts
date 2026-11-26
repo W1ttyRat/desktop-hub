@@ -1,4 +1,4 @@
-import { MASCOT_ASPECT } from '@shared/rig'
+import { CANVAS_BLEED, MASCOT_ASPECT } from '@shared/rig'
 import { live2dHit } from './live2d/live2dPlayer'
 import { spriteHit } from './spritePlayer'
 
@@ -10,7 +10,7 @@ export function isOverMascot(x: number, y: number, size: number, height: number 
   const cw = height / MASCOT_ASPECT
   const nx = (x - (size - cw) / 2) / cw
   const ny = (y - (size - height)) / height
-  if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return false
+  if (nx < -CANVAS_BLEED || nx > 1 + CANVAS_BLEED || ny < 0 || ny > 1) return false
   const cx = (facing === 1 ? nx : 1 - nx) * cw
   const cy = ny * height
   return (live2dHit(cx, cy) ?? spriteHit(cx, cy)) === true

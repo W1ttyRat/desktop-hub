@@ -41,6 +41,7 @@ const draw = (now: number): Live2dDraw => ({
   rate: 1,
   motion: { dx: 0, dy: 0, rot: 0, sx: 1, sy: 1 },
   width: 100,
+  bleed: 0,
   size: 200,
   dpr: 1,
   now,
