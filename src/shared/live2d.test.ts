@@ -76,12 +76,12 @@ describe('rules', () => {
 })
 
 describe('sitting', () => {
-  it("draws both perch clips with Shard's seated model, and nothing new for Volt", () => {
+  it("draws both perch clips with Shard's seated model, and nothing seated for Volt", () => {
     expect(modelFor('shard', 'perch')).toBe('shard-sit')
     expect(modelFor('shard', 'perch_music')).toBe('shard-sit')
     expect(modelFor('volt', 'perch')).toBe('volt')
     expect(extraModels('shard')).toEqual(['shard-walk', 'shard-sit'])
-    expect(extraModels('volt')).toEqual([])
+    expect(extraModels('volt')).toEqual(['volt-walk'])
   })
   it('puts the seat on the perch line without growing the shorter figure', () => {
     const box = { left: 10, right: 550, top: 40, bottom: 1290, feetX: 308 }
@@ -240,10 +240,18 @@ describe('Live2dMotion', () => {
 })
 
 describe('walking', () => {
-  it('only Shard walks on a second model', () => {
+  it('walks each character on its own second model', () => {
     expect(modelFor('shard', 'walk')).toBe('shard-walk')
     expect(modelFor('shard', 'idle')).toBe('shard')
-    expect(modelFor('volt', 'walk')).toBe('volt')
+    expect(modelFor('volt', 'walk')).toBe('volt-walk')
+    expect(modelFor('volt', 'idle')).toBe('volt')
+  })
+  it("swings Volt's longer legs less than Shard's", () => {
+    const peak = (char: 'shard' | 'volt', rate: number): number => {
+      const m = new Live2dMotion(char, () => 1)
+      return Math.max(...Array.from({ length: 120 }, () => m.step(frame({}, rate), 1 / 60).ParamWalk))
+    }
+    for (const rate of [1, 1.7]) expect(peak('volt', rate) / peak('shard', rate)).toBeCloseTo(0.85, 1)
   })
   it('stands still when not walking', () => {
     const out = run(new Live2dMotion('shard'), frame(), 1)

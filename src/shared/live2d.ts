@@ -8,10 +8,11 @@ export type Live2dCharacter = (typeof LIVE2D_CHARACTERS)[number]
 export const isLive2dCharacter = (c: string): c is Live2dCharacter => (LIVE2D_CHARACTERS as readonly string[]).includes(c)
 
 /** A model on disk: the standing one is named after the character; poses it cannot make have their own (phase 42). */
-export type Live2dModelId = Live2dCharacter | 'shard-walk' | 'shard-sit'
+export type Live2dModelId = Live2dCharacter | 'shard-walk' | 'shard-sit' | 'volt-walk'
 /** An entry naming the standing model itself means it draws that clip, so no strip (phase 44). */
 const CLIP_MODELS: Partial<Record<Live2dCharacter, Partial<Record<ClipName, Live2dModelId>>>> = {
-  shard: { walk: 'shard-walk', perch: 'shard-sit', perch_music: 'shard-sit', sleep: 'shard', laydown: 'shard', laydown_sleep: 'shard' }
+  shard: { walk: 'shard-walk', perch: 'shard-sit', perch_music: 'shard-sit', sleep: 'shard', laydown: 'shard', laydown_sleep: 'shard' },
+  volt: { walk: 'volt-walk' }
 }
 /** The model that draws this clip. A character without a model for it uses the standing one. */
 export const modelFor = (char: Live2dCharacter, clip: ClipName): Live2dModelId => CLIP_MODELS[char]?.[clip] ?? char
@@ -21,10 +22,14 @@ export const extraModels = (char: Live2dCharacter): Live2dModelId[] => [...new S
 /** Strides (both legs) per second at walking speed; running multiplies it by the clip rate. */
 const STRIDE_HZ = 1.4
 /**
- * Leg swing while walking (running uses the full swing). Running covers 2.5x the ground with only 1.7x the strides, so
- * one swing size would slide the feet; these match the roamer's speeds at the medium size.
+ * `ParamWalk` size while walking and running. Running covers 2.5x the ground with only 1.7x the strides, so one swing
+ * size would slide the feet; these match the roamer's speeds at the medium size. Volt's legs are about 18% longer for
+ * the same figure height, so she swings less.
  */
-const WALK_SWING = 0.65
+const SWING: Record<Live2dCharacter, { walk: number; run: number }> = {
+  shard: { walk: 0.65, run: 1 },
+  volt: { walk: 0.55, run: 0.85 }
+}
 /** Body bob as a fraction of the figure height. */
 const STRIDE_BOB = 0.012
 
@@ -344,7 +349,7 @@ export class Live2dMotion {
     const frontTo = this.char === 'shard' ? dy * 0.8 + lift + Math.sin(t * 1.3) * 0.3 : push * 0.7 + Math.sin(t * 1.3) * 0.2
     return {
       // Swing is -1..1 (which leg is forward); step lifts the leg on its way forward. Models without legs ignore both.
-      ParamWalk: Math.sin(this.stride) * (f.walk > 1 ? 1 : WALK_SWING),
+      ParamWalk: Math.sin(this.stride) * SWING[this.char][f.walk > 1 ? 'run' : 'walk'],
       ParamStep: f.walk > 0 ? Math.cos(this.stride) : 0,
       ParamLegSwing: legSwing,
       ParamAngleX: lx * g.angleX,
