@@ -171,3 +171,19 @@ before downloading, it is not in git).
 - Art checklist: 2000+ px tall figure, flat background, no glow or glitch effects on the outline, arms clear of the coat, then separate
   images with the same framing for: bald head/full face, each hair piece, body without arms, closed eyes, open mouth, 3/4 head.
 - FREE limits used: 28/100 meshes, 25/50 deformers, 27/30 parameters, 1 texture. PRO not needed yet.
+
+## Walking model (Shard, phase 42, 2026-11-26)
+- `art-src/shard-layers/split_shard_walk.py` -> `shard_walk.ora` -> Krita Save As `.psd` -> `shard_walk.cmo3`. Seven layers,
+  mesh interval 40 outside / 60 inside, no auto deformers: everything by hand.
+- Per leg: warp "Leg Step" around the mesh, then a rotation deformer "Hip" as its parent. The rotation appears in the wrong
+  place: set the warp's Deformer to Root, drag the rotation to the hip, set the warp's Deformer back. The status bar shows
+  the cursor in PSD pixels (hips: far 375,945 and near 280,945).
+- `ParamWalk` -1/0/1: positive angle is clockwise. +1 = far leg -16, near leg +16; -1 the opposite.
+- `ParamStep` -1/0/1: box-select the two lower bezier rows of the warp and press Up 12 times (far leg at +1, near at -1).
+  Dragging one green point moves only that point; arrow keys move the whole selection.
+- Head rotation at the neck (Angle Z, +-30 -> +-15 degrees), a Breath warp over head rotation and torso, lids opacity 100 at
+  EyeOpen 0 and 0 at 1.
+- Export as SDK 4.0; copy `shard_walk.moc3` to `resources/live2d/shard-walk/shard-walk.moc3` (hyphen) and
+  `shard_walk.2048/texture_00.png` next to it.
+- Testing: the roamer chooses walks itself. Turn "nap when I'm away" off while testing (restore after); the Mascot panel
+  preview copies the walk at a large size.
