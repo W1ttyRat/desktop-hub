@@ -9,13 +9,14 @@ export const isLive2dCharacter = (c: string): c is Live2dCharacter => (LIVE2D_CH
 
 /** A model on disk: the standing one is named after the character; poses it cannot make have their own (phase 42). */
 export type Live2dModelId = Live2dCharacter | 'shard-walk' | 'shard-sit'
+/** An entry naming the standing model itself means it draws that clip, so no strip (phase 44). */
 const CLIP_MODELS: Partial<Record<Live2dCharacter, Partial<Record<ClipName, Live2dModelId>>>> = {
-  shard: { walk: 'shard-walk', perch: 'shard-sit', perch_music: 'shard-sit' }
+  shard: { walk: 'shard-walk', perch: 'shard-sit', perch_music: 'shard-sit', sleep: 'shard', laydown: 'shard', laydown_sleep: 'shard' }
 }
 /** The model that draws this clip. A character without a model for it uses the standing one. */
 export const modelFor = (char: Live2dCharacter, clip: ClipName): Live2dModelId => CLIP_MODELS[char]?.[clip] ?? char
 /** The character's models besides the standing one. */
-export const extraModels = (char: Live2dCharacter): Live2dModelId[] => [...new Set(Object.values(CLIP_MODELS[char] ?? {}))]
+export const extraModels = (char: Live2dCharacter): Live2dModelId[] => [...new Set(Object.values(CLIP_MODELS[char] ?? {}))].filter((id) => id !== char)
 
 /** Strides (both legs) per second at walking speed; running multiplies it by the clip rate. */
 const STRIDE_HZ = 1.4
@@ -32,18 +33,62 @@ export function strideMotion(phase: number): BodyMotion {
   return { dy: -Math.abs(Math.cos(phase)) * STRIDE_BOB, dx: 0, rot: 0, sx: 1, sy: 1 }
 }
 
+/** Seconds to lie down or get up; must fit in the `laydown` (1 s) and `wake` (0.75 s) clips. */
+const LIE_S = 0.7
+/** Share of the canvas width a lying figure may fill. */
+const LIE_FIT = 0.98
+
+/** A standing figure measured from its feet point, CSS px. */
+export interface FigureSpan {
+  left: number
+  right: number
+  height: number
+}
+
+/**
+ * Lays a standing figure down about its feet, head to the left (phase 44; mirrored with the canvas): `lie` 0 stands,
+ * 1 is flat. It shrinks as far as the canvas width needs, rests its lowest point on the ground line and slides to the
+ * middle. `feet` is the feet point's x. `dx` / `dy` are fractions of the canvas height `size`, like every body motion.
+ */
+export function lieMotion(lie: number, fig: FigureSpan, width: number, size: number, feet: number): BodyMotion {
+  if (lie <= 0) return { dy: 0, dx: 0, rot: 0, sx: 1, sy: 1 }
+  const rot = (-Math.PI / 2) * lie
+  const cos = Math.cos(rot)
+  const sin = Math.sin(rot)
+  const corners = [-fig.left, fig.right].flatMap((x) => [-fig.height, 0].map((y) => ({ x: x * cos - y * sin, y: x * sin + y * cos })))
+  const minX = Math.min(...corners.map((c) => c.x))
+  const maxX = Math.max(...corners.map((c) => c.x))
+  const maxY = Math.max(...corners.map((c) => c.y))
+  // Never below the standing width, so a figure that already fills the canvas does not shrink as it starts.
+  const s = Math.min(1, Math.max(width * LIE_FIT, fig.left + fig.right) / (maxX - minX))
+  const centred = (width / 2 - feet - ((minX + maxX) / 2) * s) * lie
+  const dx = clamp(centred, -feet - minX * s, width - feet - maxX * s)
+  return { dy: (-Math.max(0, maxY) * s) / size, dx: dx / size, rot, sx: s, sy: s }
+}
+
+/** One body motion on top of another (the first is the outer one). */
+export const addMotion = (a: BodyMotion, b: BodyMotion): BodyMotion => ({
+  dy: a.dy + b.dy,
+  dx: a.dx + b.dx,
+  rot: a.rot + b.rot,
+  sx: a.sx * b.sx,
+  sy: a.sy * b.sy
+})
+
 /** What the user can pick: a strip style, or the Live2D model where the character has one. */
 export type MascotStyle = ArtStyle | 'live2d'
-/** Shown while the Live2D model is missing or failed, and for seated / lying clips. */
+/** Shown while the Live2D model is missing or failed, and for clips a character has no model for. */
 export const LIVE2D_FALLBACK: ArtStyle = 'illustrated'
 
 const STRIP_CLIPS: readonly ClipName[] = ['perch', 'perch_music', 'laydown', 'laydown_sleep', 'sleep']
 /**
- * The standing model only stands: seated, lying and sleeping clips use the fallback strip when the character has that
- * art, unless its own model for the clip is ready to be drawn.
+ * Seated, lying and sleeping clips use the fallback strip when the character has that art and nothing to draw them
+ * with: no table entry, or a model of their own that is not ready.
  */
-export const usesStrip = (char: Live2dCharacter, clip: ClipName, packed: boolean, ownReady: boolean): boolean =>
-  packed && STRIP_CLIPS.includes(clip) && (modelFor(char, clip) === char || !ownReady)
+export function usesStrip(char: Live2dCharacter, clip: ClipName, packed: boolean, ownReady: boolean): boolean {
+  const own = CLIP_MODELS[char]?.[clip]
+  return packed && STRIP_CLIPS.includes(clip) && own !== char && (own === undefined || !ownReady)
+}
 
 /** The row of a seated model's art that rests on the edge, in model px (`LEDGE_TOP` in `split_shard_sit.py`). */
 const SEAT_Y: Partial<Record<Live2dModelId, number>> = { 'shard-sit': 871 }
@@ -178,6 +223,13 @@ export interface Live2dFrame {
   sit?: 'perch' | 'perch_music'
 }
 
+/** Breathing speed, radians per second. */
+const BREATH_RATE = 1.6
+const SLEEP_BREATH_RATE = 0.9
+/** Asleep: how far the head hangs (look units) and how much it nods with each breath (parameter degrees). */
+const SLEEP_DROOP = 0.8
+const SLEEP_NOD = 2.5
+
 /** Beats per second while music plays. The media host only says that something plays, so the tempo is fixed. */
 export const BEAT_HZ = 1.7
 /** Idle leg swing while sitting: cycles per second and size. */
@@ -187,6 +239,10 @@ const IDLE_SWING = 0.45
 /** Keeps the moving state of one character (shared by its models) and gives the parameter values per frame. */
 export class Live2dMotion {
   private t = 0
+  /** A phase, not a function of `t`, so a change of breathing speed does not jump. */
+  private breath = 0
+  /** 0 awake .. 1 asleep, eased. */
+  private doze = 0
   private nextBlink = 2
   private blinkFor = 0
   private seenBlink: number | null = null
@@ -202,6 +258,12 @@ export class Live2dMotion {
   private readonly side = new Spring(60, 5)
   private readonly front = new Spring(90, 7)
   private readonly coat = new Spring(40, 4)
+  /** Linear progress of lying down, 0..1. */
+  private lying = 0
+  /** How far down the figure is, 0 standing .. 1 flat, eased. */
+  get lie(): number {
+    return this.lying * this.lying * (3 - 2 * this.lying)
+  }
   /** Where the legs are in the stride, radians; 0 while not walking so a walk starts from the stance. */
   stride = 0
   constructor(
@@ -216,14 +278,20 @@ export class Live2dMotion {
     const t = (this.t += dt)
     const asleep = s.state === 'sleeping' || s.pose === 'sleep' || s.pose === 'laydown_sleep'
 
+    const toFloor = s.pose === 'laydown' || s.pose === 'laydown_sleep'
+    this.lying = clamp(this.lying + (toFloor ? dt : -dt) / LIE_S, 0, 1)
+
     this.stride = f.walk > 0 ? (this.stride + dt * f.walk * STRIDE_HZ * 2 * Math.PI) % (2 * Math.PI) : 0
 
     // Head and eyes follow the look vector (the canvas is mirrored when facing left; lookY is positive downward).
     const k = 1 - Math.exp(-dt * 9)
     const dx = (asleep ? 0 : clamp(s.lookX, -1, 1) * s.facing) - this.easeX
-    const dy = (asleep ? -0.6 : -clamp(s.lookY, -1, 1)) - this.easeY
+    const dy = (asleep ? -SLEEP_DROOP : -clamp(s.lookY, -1, 1)) - this.easeY
     this.easeX += dx * k
     this.easeY += dy * k
+    this.doze += ((asleep ? 1 : 0) - this.doze) * (1 - Math.exp(-dt * 4))
+    this.breath = (this.breath + dt * (asleep ? SLEEP_BREATH_RATE : BREATH_RATE)) % (2 * Math.PI)
+    const breath = Math.sin(this.breath)
     const lx = this.easeX
     const ly = this.easeY
 
@@ -280,11 +348,11 @@ export class Live2dMotion {
       ParamStep: f.walk > 0 ? Math.cos(this.stride) : 0,
       ParamLegSwing: legSwing,
       ParamAngleX: lx * g.angleX,
-      ParamAngleY: ly * g.angleY - nod * BEAT_NOD,
+      ParamAngleY: ly * g.angleY - nod * BEAT_NOD + this.doze * breath * SLEEP_NOD,
       ParamAngleZ: -lx * g.angleZ + (music ? beat * BEAT_TILT : Math.sin(t * 0.9) * g.sway),
       ParamEyeBallX: lx * 0.7,
       ParamEyeBallY: ly * 0.7,
-      ParamBreath: (Math.sin(t * 1.6) + 1) / 2,
+      ParamBreath: (breath + 1) / 2,
       ParamBodyAngleZ: lx * g.bodyZ + Math.sin(t * 0.7) * g.bodySway,
       ParamHairSide: this.side.step(push + Math.sin(t * 1.1 + 0.8) * 0.3, dt),
       ParamHairFront: this.front.step(frontTo, dt),

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   BEAT_HZ,
   extraModels,
+  lieMotion,
   figureBox,
   isLive2dCharacter,
   Live2dMotion,
@@ -58,9 +59,15 @@ describe('rules', () => {
   })
   it('uses the strip for seated, lying and sleeping clips that have art', () => {
     expect(usesStrip('volt', 'perch', true, true)).toBe(true)
-    expect(usesStrip('shard', 'sleep', true, true)).toBe(true)
+    expect(usesStrip('volt', 'sleep', true, true)).toBe(true)
     expect(usesStrip('volt', 'perch_music', false, true)).toBe(false)
     expect(usesStrip('shard', 'walk', true, false)).toBe(false)
+  })
+  it('draws Shard sleeping and lying with the standing model, never a strip', () => {
+    for (const clip of ['sleep', 'laydown', 'laydown_sleep'] as const) {
+      expect(modelFor('shard', clip)).toBe('shard')
+      expect(usesStrip('shard', clip, true, false)).toBe(false)
+    }
   })
   it('keeps the perch strip for Shard only until the seated model is ready', () => {
     expect(usesStrip('shard', 'perch', true, false)).toBe(true)
@@ -107,6 +114,55 @@ describe('sitting', () => {
   })
 })
 
+describe('lying down', () => {
+  const fig = { left: 90, right: 80, height: 290 }
+  const [width, size, feet] = [200, 310, 92]
+  /** Bounds of the figure box after the motion, canvas px. */
+  const bounds = (lie: number): { minX: number; maxX: number; minY: number; maxY: number } => {
+    const m = lieMotion(lie, fig, width, size, feet)
+    const pts = [-fig.left, fig.right].flatMap((x) =>
+      [-fig.height, 0].map((y) => ({
+        x: feet + m.dx * size + (x * m.sx * Math.cos(m.rot) - y * m.sy * Math.sin(m.rot)),
+        y: size * GROUND + m.dy * size + (x * m.sx * Math.sin(m.rot) + y * m.sy * Math.cos(m.rot))
+      }))
+    )
+    const xs = pts.map((p) => p.x)
+    const ys = pts.map((p) => p.y)
+    return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) }
+  }
+  it('leaves a standing figure alone', () => {
+    expect(lieMotion(0, fig, width, size, feet)).toEqual({ dx: 0, dy: 0, rot: 0, sx: 1, sy: 1 })
+    expect(lieMotion(0.001, fig, width, size, feet).sx).toBeCloseTo(1, 2)
+  })
+  it('stays inside the canvas and above the ground all the way down', () => {
+    for (let i = 0; i <= 20; i++) {
+      const b = bounds(i / 20)
+      expect(b.minX).toBeGreaterThanOrEqual(-0.01)
+      expect(b.maxX).toBeLessThanOrEqual(width + 0.01)
+      expect(b.minY).toBeGreaterThanOrEqual(0)
+      expect(b.maxY).toBeLessThanOrEqual(size * GROUND + 0.01)
+    }
+  })
+  it('ends flat on the ground line, in the middle', () => {
+    const b = bounds(1)
+    expect(b.maxY).toBeCloseTo(size * GROUND)
+    expect((b.minX + b.maxX) / 2).toBeCloseTo(width / 2)
+    expect(b.maxX - b.minX).toBeCloseTo(width * 0.98)
+  })
+  it('lies down within the laydown clip and gets up within the wake clip', () => {
+    const m = new Live2dMotion('shard', () => 1)
+    run(m, frame({ pose: 'laydown' }), 0.35)
+    expect(m.lie).toBeGreaterThan(0.2)
+    expect(m.lie).toBeLessThan(0.8)
+    run(m, frame({ pose: 'laydown' }), 0.65)
+    expect(m.lie).toBe(1)
+    run(m, frame({ pose: 'laydown_sleep' }), 0.2)
+    expect(m.lie).toBe(1)
+    run(m, frame(), 0.75)
+    expect(m.lie).toBe(0)
+  })
+})
+
 describe('windowDrag', () => {
   const from = { x: 100, y: 100 }
   const to = { x: 700, y: 90 }
@@ -135,6 +191,27 @@ describe('Live2dMotion', () => {
   it('keeps the eyes shut while sleeping', () => {
     expect(run(new Live2dMotion('volt'), frame({ state: 'sleeping' }), 1).ParamEyeROpen).toBe(0)
     expect(run(new Live2dMotion('shard'), frame({ pose: 'laydown_sleep' }), 1).ParamEyeLOpen).toBe(0)
+  })
+  it('hangs the head and breathes slower asleep, without a jump when it falls asleep', () => {
+    const m = new Live2dMotion('shard', () => 1)
+    const dt = 1 / 60
+    let prev = run(m, frame(), 1.3).ParamBreath
+    /** Breaths (peaks) in a minute; also checks that no frame jumps. */
+    const peaks = (f: Live2dFrame): number => {
+      let rising = true
+      let count = 0
+      for (let i = 0; i < 3600; i++) {
+        const b = m.step(f, dt).ParamBreath
+        expect(Math.abs(b - prev)).toBeLessThan(0.03)
+        if (rising && b < prev) count++
+        rising = b > prev
+        prev = b
+      }
+      return count
+    }
+    const awake = peaks(frame())
+    expect(peaks(frame({ pose: 'sleep' }))).toBeLessThan(awake * 0.7)
+    expect(run(m, frame({ pose: 'sleep' }), 1).ParamAngleY).toBeLessThan(-10)
   })
   it('opens the mouth for visemes only while talking', () => {
     const m = new Live2dMotion('shard')

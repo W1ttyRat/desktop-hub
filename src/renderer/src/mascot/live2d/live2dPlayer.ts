@@ -4,9 +4,11 @@
  * have more than one model (standing, walking, seated); they share one motion state.
  */
 import {
+  addMotion,
   extraModels,
   figureBox,
   isSeatedModel,
+  lieMotion,
   Live2dMotion,
   modelFor,
   placeModel,
@@ -185,11 +187,17 @@ export function drawLive2d(ctx: CanvasRenderingContext2D, d: Live2dDraw): Live2d
       a.win = { x, y }
       a.last = d.now
     }
-    v.render(a.params, placeModel(id, f.box, w, h), Math.min(50, dt * 1000))
+    const at = placeModel(id, f.box, w, h)
+    v.render(a.params, at, Math.min(50, dt * 1000))
     // A model with moving legs only bobs; the standing model keeps the clip's whole-body walk motion.
-    const m = isSeatedModel(id) ? STILL : own && d.clip === 'walk' ? strideMotion(a.motion.stride) : d.motion
+    const upright = isSeatedModel(id) ? STILL : own && d.clip === 'walk' ? strideMotion(a.motion.stride) : d.motion
     const fx = d.width * SHARD_AXIS_FRAC
     const fy = d.size * GROUND
+    // Only Shard lies down; Volt behaves as before until phase 48.
+    const css = (at.scale * d.size) / h
+    const span = { left: (f.box.feetX - f.box.left) * css, right: (f.box.right - f.box.feetX) * css, height: (f.box.bottom - f.box.top) * css }
+    const lie = d.char === 'shard' && !isSeatedModel(id) ? a.motion.lie : 0
+    const m = addMotion(lieMotion(lie, span, d.width, d.size, fx), upright)
     if (!f.hit || d.now - f.hitAt > HIT_EVERY_S) {
       f.hitAt = d.now
       hitCtx ??= context(HIT_W, HIT_H)
