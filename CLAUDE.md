@@ -12,6 +12,11 @@ and has an original holographic 2D mascot that also lives on the desktop as an a
 4. One phase per session: after a phase's done check, start the next phase in a **new session**, not this one.
 Phase 0-39 files were removed (see git history). Keep 40-48 until 48 is done: later phases reference earlier ones.
 
+- No progress narration between tool calls, including GUI work (Cubism, Krita): no "X is done, next I'm Y".
+  Write mid-task only for a question, blocker or risky action. If a harness reminder asks for an update, send a few words.
+- Don't `cat` whole docs or scripts: use Grep or line ranges. Never read a saved tool-result file whole.
+- Screenshots and image reads add up: take them only when needed, as small as possible, and don't reopen seen images.
+
 ## Stack
 Electron + React + TypeScript (electron-vite), electron-builder (Windows NSIS), `@anthropic-ai/claude-agent-sdk`
 in the main process, electron-store, Vitest.
