@@ -1,7 +1,7 @@
 # Open items
 
 Verified by code / tests only (or not at all); still needs a by-hand check. Delete a line when done.
-Live2D items are in the phase files (40, 42-44).
+Live2D items are in the phase files (40, 42-48).
 
 ## Before going public
 - API-key mode (a) end to end with a real key, incl. "fresh lines" (direct Haiku call) and its usage entry.
