@@ -65,8 +65,8 @@ Dev tools are `devDependencies`, run via npm scripts or `npx`. Git hooks use `si
 
 ## Doc index
 - `docs/STATUS.md` — progress + next up (read first)
-- `docs/phases/phase-40 … phase-68` — goal, tasks, files, done check (40-53 Live2D, 54-58 project list and UI freedom,
-  59-68 mascot fixes, features and design)
+- `docs/phases/phase-40 … phase-81` — goal, tasks, files, done check (40-53 Live2D, 54-58 project list and UI freedom,
+  59-68 mascot fixes, features and design, 69-81 ideas from similar apps)
 - `docs/OPEN-ITEMS.md` — by-hand checks still open
 - `docs/ARCHITECTURE.md` — processes, IPC, session design, mascot inputs, theme tokens
 - `docs/DECISIONS.md` — short decision log (incl. SDK packaging findings)

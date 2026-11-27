@@ -1,6 +1,6 @@
 # Status
 
-**Next up:** no planned phase left. The by-hand items of phases 42-53, 66 and 67 and
+**Next up:** [phase 69](phases/phase-69-session-worktrees.md). The by-hand items of phases 42-53, 66 and 67 and
 [OPEN-ITEMS.md](OPEN-ITEMS.md) stay open.
 
 Phases 0-39 are built (old phase files are in git history). Their unchecked by-hand tests are in
@@ -63,6 +63,21 @@ Base: the `live2d` style from [phase 40](phases/phase-40-live2d-style.md) (Shard
   OPEN-ITEMS
 - [x] [68 Design for the other subpages](phases/phase-68-design-rollout.md): every subpage opened in all 3 themes, no
   sideways overflow; layout edit, a preset and compact density checked over CDP in dev (2026-11-26)
+
+## Ideas from similar apps (phases 69-81, in order)
+- [ ] [69 Session worktrees](phases/phase-69-session-worktrees.md)
+- [ ] [70 React to Claude sessions outside the hub](phases/phase-70-outside-sessions.md)
+- [ ] [71 Better speech recognition and a wake word](phases/phase-71-speech-recognition.md)
+- [ ] [72 Mascot bond](phases/phase-72-mascot-bond.md)
+- [ ] [73 Mini-games with the mascot](phases/phase-73-mini-games.md)
+- [ ] [74 Character packs](phases/phase-74-character-packs.md)
+- [ ] [75 Permission presets](phases/phase-75-permission-presets.md)
+- [ ] [76 Rewind](phases/phase-76-rewind.md)
+- [ ] [77 Images in chat](phases/phase-77-chat-images.md)
+- [ ] [78 Taskbar signals](phases/phase-78-taskbar-signals.md)
+- [ ] [79 Changes after each turn](phases/phase-79-turn-diff.md)
+- [ ] [80 First-run setup](phases/phase-80-first-run.md)
+- [ ] [81 Animated mascot replies](phases/phase-81-animated-replies.md)
 
 ## Standalone Live2D pets
 `shard-pet/` and `volt-pet/` run on their own; they are not part of the hub mascot system.

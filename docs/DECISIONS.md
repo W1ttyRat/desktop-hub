@@ -209,3 +209,8 @@ The full per-phase history is in git (`git log -p docs/DECISIONS.md`).
   The choice is kept in localStorage. Short option lists became segmented buttons and the character a portrait picker.
 - Phase 68: the other Home subpages use `SubPage` + `SectionCard` and the shared controls. Inside a Dashboard grid
   cell, cards lose their own frame. The Projects page keeps its own design.
+- Phases 69-81 planned from a look at Capri Desktop, Claude Code GUIs (Conclave, FleetCode, Code Bar) and AI desktop
+  pets. Worktrees are opt-in per session ("New branch"), with a setting to make them the default. Outside sessions:
+  read `~/.claude/projects` logs read-only; optional hooks go only into the user-level `~/.claude/settings.json`,
+  never a repo's `.claude/` (no git diffs in other repos). Speech: Parakeet via sherpa-onnx (~600 MB is fine).
+  Games: tic-tac-toe and chess. Permission presets apply to sessions, since the mascot has no PC actions of its own.
