@@ -23,4 +23,10 @@ Thumbs.db
 
 # project-local download caches (electron, electron-builder)
 .cache/
+
+# local art sources, outputs and Cubism projects
 art-src/
+
+# local standalone rig previews
+/volt-pet/
+/shard-pet/
