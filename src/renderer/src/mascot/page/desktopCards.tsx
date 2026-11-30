@@ -56,6 +56,7 @@ export function CompanionCard(): React.JSX.Element {
       <Toggle label="Watch videos" help={MEDIA_HELP} testId="companion-watch" checked={comp.watch} disabled={calm} onChange={(watch) => set({ watch })} />
       <Toggle label="Dance when music plays" help={MEDIA_HELP} testId="companion-dance" checked={comp.dance} disabled={calm} onChange={(dance) => set({ dance })} />
       <Toggle label="Stay during full-screen video" help="When off, the desktop pet hides while anything is full screen" testId="companion-fullscreen" checked={comp.fullscreenStay} onChange={(fullscreenStay) => set({ fullscreenStay })} />
+      <Toggle label="Mischief mode" help="Now and then the desktop pet pulls your cursor for a moment, hides behind a window or nudges one. Never while you type or something is full screen. Off in calm mode" testId="companion-mischief" checked={comp.mischief} disabled={calm} onChange={(mischief) => set({ mischief })} />
     </>
   )
 }

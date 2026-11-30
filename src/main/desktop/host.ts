@@ -83,6 +83,17 @@ export class DesktopHost {
     this.maybeStop()
   }
 
+  /** Mischief (phase 72); each does nothing while the child is not running. */
+  tug(dx: number, ms: number): void {
+    this.send({ c: 'tug', dx: Math.round(dx), ms })
+  }
+  nudge(id: number, dx: number): void {
+    this.send({ c: 'nudge', id, dx })
+  }
+  behind(pet: number, id: number): void {
+    this.send({ c: 'behind', pet, id })
+  }
+
   private maybeStop(): void {
     if (this.hz === 0 && !this.media) this.stop()
   }

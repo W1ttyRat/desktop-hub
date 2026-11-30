@@ -1,4 +1,6 @@
-import { powerMonitor, screen, type BrowserWindow } from 'electron'
+import { app, powerMonitor, screen, type BrowserWindow } from 'electron'
+import { mayMischief, mischiefGap } from '@shared/mischief'
+import { playPrank } from './mischief'
 import { DEFAULT_COMPANION, fullscreenOnTop, sanitizeCompanion, shouldNap, toWinRects, type CompanionSettings } from '@shared/desktop'
 import { PerchRider, canPerchOn, freeSpans, pickPerch, type Area, type Perch, type WinRect } from '@shared/perch'
 import { releaseVelocity, startBody, stepToss, type Body, type Sample, type Surface } from '@shared/toss'
@@ -9,7 +11,7 @@ import { sanitizeNotify } from '@shared/tasks'
 import { settings } from '../store/settings'
 import { DesktopHost } from '../desktop/host'
 
-type Mode = 'free' | 'perched' | 'dragging' | 'flying' | 'landing' | 'napping'
+type Mode = 'free' | 'perched' | 'dragging' | 'flying' | 'landing' | 'napping' | 'mischief'
 type Pt = { x: number; y: number }
 
 export interface CompanionDeps {
@@ -30,11 +32,14 @@ export interface CompanionDeps {
   /** Tell the HUD what its mascot should react to. */
   setHudMedia(kind: MediaKind): void
   calm(): boolean
+  /** Phase 72: false drops the pet out of always-on-top (to hide behind a window), true restores the option. */
+  setOnTop(on: boolean): void
 }
 
 const FOLLOW_MS = 30
 const FLY_MS = 16
 const NAP_CHECK_MS = 5000
+const PRANK_LIMIT_MS = 20_000
 const LAND_MS = (specOf('land').frames / specOf('land').fps) * 1000 + 60
 const LAYDOWN_MS = (specOf('laydown').frames / specOf('laydown').fps) * 1000
 
@@ -65,6 +70,7 @@ export class Companion {
   private lastMoveAt = 0
   private napSince = 0
   private moving = false
+  private nextPrankAt = 0
 
   constructor(private d: CompanionDeps) {
     this.host = new DesktopHost({ onWins: (l) => this.onWins(l), onMedia: (p) => this.onMedia(p) })
@@ -100,13 +106,18 @@ export class Companion {
   onShow(): void {
     this.shown = true
     this.applyRates()
-    this.napTimer ??= setInterval(() => this.napCheck(), NAP_CHECK_MS)
+    this.nextPrankAt = Date.now() + this.prankGap()
+    this.napTimer ??= setInterval(() => {
+      this.napCheck()
+      this.prankCheck()
+    }, NAP_CHECK_MS)
     this.applyPose()
   }
 
   onHide(): void {
     this.shown = false
     this.stopAll()
+    if (this.mode === 'mischief') this.d.setOnTop(true)
     this.mode = 'free'
     this.rider = null
     this.fullscreen = false
@@ -190,6 +201,8 @@ export class Companion {
         return this.d.setPose(Date.now() - this.napSince >= LAYDOWN_MS ? 'laydown_sleep' : 'laydown')
       case 'perched':
         return this.d.setPose(mediaPetPose(this.playing(), true))
+      case 'mischief':
+        return this.d.setPose(null)
       default:
         return this.d.setPose(mediaPetPose(this.playing(), false))
     }
@@ -298,7 +311,7 @@ export class Companion {
 
   /** Called by the pet's periodic stroll request. Returns true when the companion handled it (perched somewhere). */
   onWalkRequest(): boolean {
-    if (this.mode === 'napping' || this.mode === 'dragging' || this.mode === 'flying' || this.mode === 'landing') return true
+    if (this.mode === 'mischief' || this.mode === 'napping' || this.mode === 'dragging' || this.mode === 'flying' || this.mode === 'landing') return true
     if (!this.canPerch()) return false
     const calm = this.d.calm()
     if (this.mode === 'perched') {
@@ -371,6 +384,7 @@ export class Companion {
 
   onDragStart(): void {
     this.stopAll()
+    if (this.mode === 'mischief') this.d.setOnTop(true)
     this.rider = null
     this.mode = 'dragging'
     this.samples = []
@@ -454,6 +468,76 @@ export class Companion {
         this.applyPose()
       }, LAND_MS)
     )
+  }
+
+  // ---- mischief (phase 72) --------------------------------------------------------------------------------------
+
+  private prankGap(): number {
+    // Dev only: a short fixed gap, so mischief can be checked without waiting minutes.
+    const test = app.isPackaged ? 0 : Number(process.env.HUB_MISCHIEF_S) * 1000
+    return test > 0 ? test : mischiefGap(Math.random())
+  }
+
+  private mayPrank(atRest: boolean): boolean {
+    return mayMischief({
+      enabled: this.cfg.mischief,
+      calm: this.d.calm(),
+      atRest,
+      free: this.shown && this.d.visible() && this.d.allowPerch(),
+      fullscreen: this.fullscreen,
+      watching: this.playing() === 'video',
+      idleS: powerMonitor.getSystemIdleTime()
+    })
+  }
+
+  private prankCheck(): void {
+    if (Date.now() < this.nextPrankAt || !this.mayPrank(this.mode === 'free' || this.mode === 'perched')) return
+    const win = this.d.win()
+    const from = this.winPos()
+    if (!win || !from) return
+    const before = this.mode
+    const perch = this.rider
+    this.stopFollow()
+    this.mode = 'mischief'
+    this.rider = null
+    const started = playPrank({
+      host: this.host,
+      size: this.d.size(),
+      from,
+      wins: this.wins,
+      petHandle: Number(win.getNativeWindowHandle().readBigUInt64LE(0)),
+      zapTo: (pos, done) => this.d.zapTo(pos, () => (this.mode === 'mischief' ? done() : undefined)),
+      place: (p) => this.place(p),
+      setOnTop: (on) => this.d.setOnTop(on),
+      face: (dir) => this.d.setPose(null, dir),
+      still: () => this.mode === 'mischief' && this.mayPrank(true),
+      later: (fn, ms) => this.timers.push(setTimeout(() => (this.mode === 'mischief' ? fn() : undefined), ms)),
+      done: () => {
+        this.clearTimers()
+        this.mode = perch ? 'perched' : 'free'
+        this.rider = perch
+        this.applyPose()
+        if (perch) this.ride()
+        this.applyRates()
+      }
+    })
+    if (!started) {
+      this.mode = before
+      this.rider = perch
+      return
+    }
+    this.nextPrankAt = Date.now() + this.prankGap()
+    // A jump cut short (the pet options or size changed) never calls back, so no prank may last for ever.
+    this.timers.push(
+      setTimeout(() => {
+        if (this.mode !== 'mischief') return
+        this.d.setOnTop(true)
+        this.mode = 'free'
+        this.applyRates()
+        this.applyPose()
+      }, PRANK_LIMIT_MS)
+    )
+    this.applyPose()
   }
 
   // ---- nap ----------------------------------------------------------------------------------------------------

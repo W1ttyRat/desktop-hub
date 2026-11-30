@@ -76,9 +76,11 @@ export interface CompanionSettings {
   watch: boolean
   /** Keep the pet on screen while a video plays full screen. */
   fullscreenStay: boolean
+  /** Phase 72: now and then the pet plays a prank (cursor, windows). Off by default. */
+  mischief: boolean
 }
 
-export const DEFAULT_COMPANION: CompanionSettings = { perch: true, nap: true, napMinutes: 10, dance: true, watch: true, fullscreenStay: false }
+export const DEFAULT_COMPANION: CompanionSettings = { perch: true, nap: true, napMinutes: 10, dance: true, watch: true, fullscreenStay: false, mischief: false }
 export const NAP_MINUTES_RANGE = { min: 1, max: 120 } as const
 
 export function sanitizeCompanion(raw: unknown): CompanionSettings {
@@ -91,7 +93,8 @@ export function sanitizeCompanion(raw: unknown): CompanionSettings {
     napMinutes: Math.min(NAP_MINUTES_RANGE.max, Math.max(NAP_MINUTES_RANGE.min, n)),
     dance: b(r.dance, DEFAULT_COMPANION.dance),
     watch: b(r.watch, DEFAULT_COMPANION.watch),
-    fullscreenStay: b(r.fullscreenStay, DEFAULT_COMPANION.fullscreenStay)
+    fullscreenStay: b(r.fullscreenStay, DEFAULT_COMPANION.fullscreenStay),
+    mischief: b(r.mischief, DEFAULT_COMPANION.mischief)
   }
 }
 
