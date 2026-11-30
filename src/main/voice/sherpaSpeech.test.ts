@@ -1,4 +1,6 @@
-import{ existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+// The real models, with Windows speech reading the test sentences into WAV files. Set HUB_SPEECH_MODELS to a folder
+// holding both unpacked models (the app's userData/voice-models works); skipped otherwise.
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -9,8 +11,6 @@ import { VoiceHost } from './host'
 import { loadSpotter, loadTranscriber } from './sherpaSpeech'
 import { PARAKEET, WAKE_MODEL } from './voiceModel'
 
-// The real models, with Windows speech reading the test sentences into WAV files. Set HUB_SPEECH_MODELS to a folder
-// holding both unpacked models (the app's userData/voice-models works); skipped otherwise.
 const root = process.env.HUB_SPEECH_MODELS ?? ''
 const live = process.platform === 'win32' && root !== '' && existsSync(join(root, PARAKEET.name))
 const dir = live ? mkdtempSync(join(tmpdir(), 'hub-sherpa-')) : ''
