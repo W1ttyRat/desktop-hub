@@ -33,6 +33,8 @@ export class PersonaSpeaker {
   bondLevel: () => number = () => 0
   /** Fresh lines fetched ahead of time, one per event: a Claude call takes seconds, a bubble must be instant. */
   private stock = new Map<PersonaEvent, string>()
+  /** Bumped when the stock is dropped, so a fetch still on its way is ignored. */
+  private generation = 0
 
   constructor(
     private fetchFresh: (e: PersonaEvent) => Promise<string | null>,
@@ -69,9 +71,10 @@ export class PersonaSpeaker {
   /** Ask for the next fresh line for that event in the background (rate limited); it is shown on a later occurrence. */
   private refill(event: PersonaEvent): void {
     if (this.stock.has(event) || !this.limiter.allowFresh()) return
+    const mine = this.generation
     this.fetchFresh(event).then(
       (text) => {
-        if (text) this.stock.set(event, text)
+        if (text && mine === this.generation) this.stock.set(event, text)
       },
       () => undefined
     )
@@ -79,6 +82,7 @@ export class PersonaSpeaker {
 
   /** Lines fetched ahead of time belong to the character that was chosen then. */
   forgetStock(): void {
+    this.generation++
     this.stock.clear()
   }
 
