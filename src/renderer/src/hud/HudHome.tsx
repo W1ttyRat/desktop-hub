@@ -23,6 +23,7 @@ import { linksInBrowser, setLinksInBrowser } from './Markdown'
 import { PanelGrid } from './PanelGrid'
 import { useShell } from './shellStore'
 import { MascotDebugPanel } from '../mascot/MascotDebugPanel'
+import { GamesPage } from '../games/GamesPage'
 import { SectionCard, SubPage, Toggle } from '../ui/controls'
 
 interface Props {
@@ -170,6 +171,7 @@ export function HudHome({ auth, theme, onTheme, onResetAuth, onOpenSession, onOp
           </SubPage>
         )}
         {section === 'mascot' && <MascotDebugPanel />}
+        {section === 'games' && <GamesPage />}
         {section === 'appearance' && <AppearancePanel theme={theme} onTheme={onTheme} />}
         {section === 'settings' && (
           <SubPage title="Link status">

@@ -90,6 +90,12 @@ const P: Record<HomeSection, React.JSX.Element> = {
       <path d="M12 4c-1-2 1.5-3 2.5-1.5" />
     </>
   ),
+  games: (
+    <>
+      <path d="M8 8h8a5 5 0 015 5.5c0 4-2.500 5-4 3.500L15 15H9l-2 2c-1.500 1.500-4 .500-4-3.500A5 5 0 018 8z" />
+      <path d="M7.500 11.500h3M9 10v3M15.500 11h.01M17 12.500h.01" />
+    </>
+  ),
   appearance: (
     <>
       <circle cx="12" cy="12" r="9" />
@@ -115,6 +121,7 @@ export const SECTION_LABELS: Record<HomeSection, string> = {
   stats: 'Statistics',
   routines: 'Routines',
   mascot: 'Mascot',
+  games: 'Games',
   appearance: 'Appearance',
   settings: 'Settings'
 }

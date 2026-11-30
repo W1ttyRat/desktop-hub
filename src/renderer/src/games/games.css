@@ -1,0 +1,40 @@
+/* Phase 73: the Games page. Colours come from the theme tokens, except the two piece colours, which must stay light and dark. */
+.games-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 300px); gap: 12px; align-items: start; }
+.games-mascot { display: flex; flex-direction: column; gap: 8px; padding: 12px; }
+@container (max-width: 640px) {
+  .games-layout { grid-template-columns: minmax(0, 1fr); }
+}
+.game-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.game-status { margin: 10px 0; }
+.game-credit { margin: 10px 0 0; }
+/* The mascot sits beside the board here, so the roaming one stays away (unless it has a question to ask). */
+body:has(.games-layout) .roam-layer:not(:has(.roam-ask)) { display: none; }
+
+.ttt-board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: min(100%, 320px); margin: 0 auto; }
+.ttt-cell { aspect-ratio: 1; padding: 0; border: 1px solid var(--edge); border-radius: 3px; background: var(--panel2); color: var(--text); font-family: var(--font-display); font-size: 48px; font-weight: 600; cursor: pointer; }
+.ttt-cell[aria-disabled='true'] { cursor: default; }
+.ttt-cell:not([aria-disabled='true']):hover { border-color: var(--secondary); }
+.ttt-cell.ttt-x { color: var(--primary); }
+.ttt-cell.ttt-o { color: var(--secondary); }
+.ttt-cell.ttt-win { border-color: var(--secondary); background: color-mix(in srgb, var(--secondary) 24%, var(--panel2)); }
+
+/* The board is square and also fits a low window. */
+.chess-board { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); aspect-ratio: 1; width: min(100%, 520px, max(280px, 100vh - 370px)); margin: 0 auto; border: 1px solid var(--edge); container-type: inline-size; }
+.chess-square { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; padding: 0; border: 0; color: var(--text); font: inherit; cursor: pointer; }
+.chess-square.sq-light { background: color-mix(in srgb, var(--primary) 62%, var(--bg)); }
+.chess-square.sq-dark { background: color-mix(in srgb, var(--primary) 30%, var(--bg)); }
+.chess-square.is-last { box-shadow: inset 0 0 0 99px color-mix(in srgb, var(--secondary) 28%, transparent); }
+.chess-square.is-selected { box-shadow: inset 0 0 0 3px var(--secondary); }
+.chess-square.is-check { box-shadow: inset 0 0 0 99px color-mix(in srgb, var(--danger) 60%, transparent); }
+.chess-square.is-target::after { content: ''; position: absolute; width: 28%; height: 28%; border-radius: 50%; background: color-mix(in srgb, var(--secondary) 75%, transparent); pointer-events: none; }
+.chess-square.is-capture::after { content: ''; position: absolute; inset: 4%; border: 3px solid var(--secondary); border-radius: 50%; pointer-events: none; }
+.chess-square:focus-visible { outline: 2px solid var(--secondary); outline-offset: -4px; }
+.chess-piece { font-family: 'Segoe UI Symbol', sans-serif; font-size: 9.5cqw; line-height: 1; user-select: none; }
+.chess-piece[draggable='true'] { cursor: grab; }
+.chess-piece.piece-white { color: #f7f5ee; text-shadow: 0 0 1px #000, 0 0 2px #000, 0 0 3px #000; }
+.chess-piece.piece-black { color: #0b0b0d; text-shadow: 0 0 1px #fff, 0 0 2px rgba(255, 255, 255, 0.7); }
+.chess-rank, .chess-file { position: absolute; font-size: 10px; line-height: 1; opacity: 0.8; pointer-events: none; }
+.chess-rank { top: 2px; left: 2px; }
+.chess-file { right: 2px; bottom: 2px; }
+.chess-promote { font-family: 'Segoe UI Symbol', sans-serif; font-size: 22px; line-height: 1.1; }
+.chess-moves { max-height: 4.5em; overflow-y: auto; margin: 10px 0 0; font-family: var(--font-mono); font-size: 12px; }

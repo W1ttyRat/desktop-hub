@@ -26,7 +26,7 @@ export type CollapseKey = (typeof COLLAPSE_KEYS)[number]
 
 /** Home rail sections, in their default order. */
 export const HOME_SECTIONS = [
-  'projects', 'dashboard', 'scratch', 'prompt', 'alerts', 'report', 'usage', 'stats', 'routines', 'mascot', 'appearance', 'settings'
+  'projects', 'dashboard', 'scratch', 'prompt', 'alerts', 'report', 'usage', 'stats', 'routines', 'mascot', 'games', 'appearance', 'settings'
 ] as const
 export type HomeSection = (typeof HOME_SECTIONS)[number]
 /** Never hidden: they hold the way back. */

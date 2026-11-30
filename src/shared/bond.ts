@@ -6,7 +6,7 @@ export const BOND_MAX = 1000
 export const BOND_THRESHOLDS = [0, 100, 250, 500, 800] as const
 export const BOND_NAMES = ['New', 'Familiar', 'Friend', 'Close', 'Inseparable'] as const
 
-/** `game` is for the mini-games of phase 73. */
+/** `game` is a mini-game won against the mascot. */
 export const BOND_GAINS = { minute: 0.5, session: 8, pat: 3, game: 5 } as const
 export type BondGain = keyof typeof BOND_GAINS
 

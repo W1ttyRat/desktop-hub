@@ -52,7 +52,8 @@ export function readBreakSettings(saved: string | null, legacy: string | null): 
 export type BreakState = { phase: 'none' } | { phase: 'offer' } | { phase: 'running'; endsAt: number } | { phase: 'over' }
 export const NO_BREAK: BreakState = { phase: 'none' }
 
-export const BREAK_ACTIONS = ['start', 'snooze', 'cancel', 'dismiss'] as const
+/** `play` opens the mini-games (phase 73); the countdown goes on. */
+export const BREAK_ACTIONS = ['start', 'snooze', 'cancel', 'dismiss', 'play'] as const
 export type BreakAction = (typeof BREAK_ACTIONS)[number]
 
 export const isBreakAction = (v: unknown): v is BreakAction => (BREAK_ACTIONS as readonly string[]).includes(v as string)

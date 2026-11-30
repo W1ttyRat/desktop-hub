@@ -20,7 +20,11 @@ export const PERSONA_EVENTS = [
   'todo',
   'dirty',
   'remark',
-  'stat'
+  'stat',
+  'goodmove',
+  'gamewon',
+  'gamelost',
+  'gamedraw'
 ] as const
 export type PersonaEvent = (typeof PERSONA_EVENTS)[number]
 
@@ -92,6 +96,11 @@ export const LINE_BANK: Record<PersonaEvent, readonly string[]> = {
   dirty: ['Lots of uncommitted changes over here.', 'That working tree is looking busy.', 'Unsaved work in git. Just saying.'],
   remark: ['Nice view from up here.', 'Just patrolling.', 'All quiet on the panel front.', 'I live here now. Hope that is fine.'],
   stat: ['Record day. Your usage chart just did a little jump.', 'That is a new high on the cost chart. Impressive, or alarming.', 'Big day on the graphs. I would frame it.'],
+  // Phase 73: mini-games. "gamewon" and "gamelost" are from the user's side.
+  goodmove: ['Ooh. Nice move.', 'I saw that. Well played.', 'Hey, that was actually good.', 'You are making this hard.'],
+  gamewon: ['You win. I was going easy. Probably.', 'Beaten! Well played.', 'Fine, that one is yours. Rematch?'],
+  gamelost: ['I win! Do not feel bad. Feel a little bad.', 'Victory is mine. Rematch?', 'That is a point for the hologram.'],
+  gamedraw: ['A draw. We are evenly matched.', 'Nobody wins. Nobody cries.', 'Draw. Again?'],
   sleepy: ['I am just resting my eyes.', 'Wake me when something breaks.', 'Zzz. Pretend you did not see that.']
 }
 
@@ -138,7 +147,7 @@ export interface RateLimits {
 export const defaultRateLimits: RateLimits = { bubbleGapMs: 6000, freshGapMs: 45_000, freshPerHour: 20 }
 
 /** Events that matter enough to bypass the bubble gap (still never faster than `minUrgentGapMs`). */
-const URGENT: ReadonlySet<PersonaEvent> = new Set(['permission', 'error', 'praise', 'break', 'breakover'])
+const URGENT: ReadonlySet<PersonaEvent> = new Set(['permission', 'error', 'praise', 'break', 'breakover', 'gamewon', 'gamelost', 'gamedraw'])
 const minUrgentGapMs = 1500
 
 export class PersonaRateLimiter {

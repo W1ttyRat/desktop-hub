@@ -187,6 +187,20 @@ export function App(): React.JSX.Element {
     []
   )
 
+  // Phase 73: "Play" on the break countdown goes to the Games page.
+  useEffect(() => {
+    mascotDirector.onPlay = () => {
+      live.current.setActive(null)
+      setPage(null)
+      setTasksOpen(false)
+      setPalette(false)
+      setHomeRequest((r) => ({ section: 'games', n: (r?.n ?? 0) + 1 }))
+    }
+    return () => {
+      mascotDirector.onPlay = null
+    }
+  }, [])
+
   // A session tab, a project page or a Home request takes over from the browser tab.
   useEffect(() => {
     if (sessions.active !== null) browser.setActive(null)
