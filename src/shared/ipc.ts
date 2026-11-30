@@ -14,7 +14,8 @@ import type { CompanionSettings } from './desktop'
 import type { MediaKind } from './media'
 import type { Pose } from './pose'
 import type { PersonaEvent } from './persona'
-import type { VoiceEvent, VoiceCharacter } from './voice'
+import type { VoiceEvent, VoiceCharacter, DownloadId } from './voice'
+import type { MicLight, SpeechEngine } from './speech'
 import type { VoiceModelStatus } from './neuralSpeech'
 import type { HotkeySettings, HotkeyState, QuickPromptRequest } from './hotkey'
 import type { PhoneSettings, PhoneState } from './phone'
@@ -262,16 +263,27 @@ export interface HubApi {
   voice: {
     /** Start the voice engine early (hover the mic) so the first press is not slow. */
     warm(): Promise<void>
-    /** Opens the microphone; rejects with a readable message when unavailable. */
+    /** `parakeet` once its model is installed: record in the renderer and call `transcribe`. */
+    engine(): Promise<SpeechEngine>
+    /** Windows recognition: main opens the microphone; rejects with a readable message when unavailable. */
     startListening(): Promise<void>
-    /** Closes the microphone and resolves with what was heard ('' = nothing). */
+    /** Windows recognition: closes the microphone and resolves with what was heard ('' = nothing). */
     stopListening(): Promise<string>
+    /** Parakeet: one utterance of 16 kHz mono audio ('' = nothing heard). The audio is not stored. */
+    transcribe(samples: Float32Array): Promise<string>
+    /** Loads the wake-word spotter for "Hey <character>"; then feed it with `wakeAudio` and watch for `wake`. */
+    wakeStart(character: VoiceCharacter): Promise<void>
+    wakeAudio(samples: Float32Array): void
+    wakeStop(): Promise<void>
+    /** Says whether the microphone is open, for the pet's light. */
+    setMicLight(light: MicLight): void
+    micLight(): Promise<MicLight>
     /** Speak `text` aloud (replaces anything being spoken); events follow on `onEvent`. */
     /** `character` picks that mascot's voice profile (pitch / rate / voice); omitted = the default voice. */
     speak(text: string, character?: VoiceCharacter): Promise<void>
-    /** The natural voices' download. `installModel` returns at once; progress comes as `model` events. */
-    modelStatus(): Promise<VoiceModelStatus>
-    installModel(): Promise<void>
+    /** The model downloads (default: the natural voices). `installModel` returns at once; progress comes as `model` events. */
+    modelStatus(model?: DownloadId): Promise<VoiceModelStatus>
+    installModel(model?: DownloadId): Promise<void>
     stopSpeaking(): Promise<void>
     onEvent(cb: (e: VoiceEvent) => void): () => void
   }
@@ -575,6 +587,13 @@ export const IPC = {
   voiceWarm: 'voice:warm',
   voiceListenStart: 'voice:listen-start',
   voiceListenStop: 'voice:listen-stop',
+  voiceEngine: 'voice:engine',
+  voiceTranscribe: 'voice:transcribe',
+  voiceWakeStart: 'voice:wake-start',
+  voiceWakeAudio: 'voice:wake-audio',
+  voiceWakeStop: 'voice:wake-stop',
+  voiceMicSet: 'voice:mic-set',
+  voiceMicGet: 'voice:mic-get',
   voiceSpeak: 'voice:speak',
   voiceStopSpeak: 'voice:stop-speak',
   voiceModelStatus: 'voice:model-status',

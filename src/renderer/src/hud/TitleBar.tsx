@@ -1,4 +1,6 @@
+import { MicLightDot } from './MicLightDot'
 import { TasksButton } from './TasksDrawer'
+import { setWakeWord, useWakeWordState } from './wakeWord'
 
 interface Props {
   tasksOpen?: boolean
@@ -6,6 +8,7 @@ interface Props {
 }
 
 export function TitleBar({ tasksOpen = false, onToggleTasks }: Props): React.JSX.Element {
+  const { note } = useWakeWordState()
   return (
     <header className="titlebar">
       <div className="brand">
@@ -19,6 +22,13 @@ export function TitleBar({ tasksOpen = false, onToggleTasks }: Props): React.JSX
         <span className="brand-sub">powered by Claude</span>
       </div>
       <div className="titlebar-actions">
+        {/* Here, because the wake word also works with no session open. */}
+        {note && (
+          <span className="error wake-note" role="status" title={note}>
+            {note}
+          </span>
+        )}
+        <MicLightDot onClick={() => setWakeWord(false)} />
         {onToggleTasks && <TasksButton open={tasksOpen} onToggle={onToggleTasks} />}
         <button className="win-btn" title="Minimize" aria-label="Minimize" onClick={() => window.hub.window.minimize()}>
           <svg viewBox="0 0 14 14" aria-hidden>

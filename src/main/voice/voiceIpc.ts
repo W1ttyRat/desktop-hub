@@ -2,15 +2,21 @@ import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { BrowserWindow, app, ipcMain, net } from 'electron'
 import { IPC } from '@shared/ipc'
-import { MAX_SPOKEN_CHARS, VOICE_PROFILES, isVoiceCharacter, type VoiceCharacter, type VoiceEvent } from '@shared/voice'
+import type { VoiceModelStatus } from '@shared/neuralSpeech'
+import { isAudioChunk, isMicLight, type MicLight } from '@shared/speech'
+import { MAX_SPOKEN_CHARS, VOICE_PROFILES, isVoiceCharacter, type DownloadId, type VoiceCharacter, type VoiceEvent } from '@shared/voice'
 import { VoiceHost } from './host'
 import { NeuralSpeaker } from './neuralSpeaker'
+import { RecognizerClient } from './recognizer'
+import { SpeechInput } from './speechInput'
 import { SynthClient } from './synth'
-import { VoiceModel } from './voiceModel'
+import { KOKORO, PARAKEET, VoiceModel, WAKE_MODEL, installAll, statusOfAll, type ModelSpec } from './voiceModel'
 
 let host: VoiceHost | null = null
 let neural: NeuralSpeaker | null = null
-let model: VoiceModel | null = null
+let speech: SpeechInput | null = null
+let micLight: MicLight = 'off'
+const models = new Map<ModelSpec, VoiceModel>()
 const synthClient = new SynthClient()
 /** Bumped by every speak and stop, so a late fallback never talks over a newer request. */
 let request = 0
@@ -33,13 +39,52 @@ function getHost(): VoiceHost {
   return host
 }
 
-function getModel(): VoiceModel {
-  model ??= new VoiceModel(
-    join(app.getPath('userData'), 'voice-models'),
-    (status) => send({ kind: 'model', status }),
-    (url) => net.fetch(url)
-  )
-  return model
+const modelRoot = (): string => join(app.getPath('userData'), 'voice-models')
+
+/** The models behind each download button. */
+const DOWNLOADS: Record<DownloadId, readonly ModelSpec[]> = { voices: [KOKORO], speech: [PARAKEET, WAKE_MODEL] }
+const downloadId = (v: unknown): DownloadId => (v === 'speech' ? 'speech' : 'voices')
+
+function getModel(spec: ModelSpec = KOKORO): VoiceModel {
+  let m = models.get(spec)
+  if (!m) {
+    const id: DownloadId = DOWNLOADS.voices.includes(spec) ? 'voices' : 'speech'
+    m = new VoiceModel(
+      modelRoot(),
+      () => send({ kind: 'model', model: id, status: downloadStatus(id) }),
+      (url) => net.fetch(url),
+      spec
+    )
+    models.set(spec, m)
+  }
+  return m
+}
+
+const downloadModels = (id: DownloadId): VoiceModel[] => DOWNLOADS[id].map((spec) => getModel(spec))
+const downloadStatus = (id: DownloadId): VoiceModelStatus => statusOfAll(downloadModels(id))
+
+function getSpeech(): SpeechInput {
+  const part = (spec: ModelSpec): { dir: string; ready(): boolean } => ({
+    dir: getModel(spec).dir,
+    ready: () => getModel(spec).status().state === 'ready'
+  })
+  speech ??= new SpeechInput({
+    asr: part(PARAKEET),
+    kws: part(WAKE_MODEL),
+    // Parakeet holds a lot of memory, so it is dropped when idle; the wake word's small model stays while it is on.
+    asrClient: new RecognizerClient('Speech recognition', 5 * 60_000),
+    wakeClient: new RecognizerClient('Wake word', 0),
+    dataDir: modelRoot(),
+    onWake: () => send({ kind: 'wake' }),
+    onError: (message) => send({ kind: 'wake-error', message })
+  })
+  return speech
+}
+
+function setMicLight(light: MicLight): void {
+  if (light === micLight) return
+  micLight = light
+  send({ kind: 'mic', light })
 }
 
 function getNeural(): NeuralSpeaker {
@@ -80,8 +125,28 @@ async function speak(text: string, character?: VoiceCharacter): Promise<void> {
 
 export function registerVoiceIpc(): void {
   ipcMain.handle(IPC.voiceWarm, async () => {
-    await getHost().start()
+    if (getSpeech().engine() === 'parakeet') await getSpeech().warm()
+    else await getHost().start()
   })
+  ipcMain.handle(IPC.voiceEngine, () => getSpeech().engine())
+  ipcMain.handle(IPC.voiceTranscribe, (_e, samples: unknown) => {
+    // An empty recording is not an error, just nothing heard.
+    if (samples instanceof Float32Array && samples.length === 0) return ''
+    if (!isAudioChunk(samples)) throw new Error('Invalid audio')
+    return getSpeech().transcribe(samples)
+  })
+  ipcMain.handle(IPC.voiceWakeStart, async (_e, character: unknown) => {
+    if (!isVoiceCharacter(character)) throw new Error('Unknown character')
+    await getSpeech().startWake(character)
+  })
+  ipcMain.on(IPC.voiceWakeAudio, (_e, samples: unknown) => {
+    if (isAudioChunk(samples)) speech?.wakeAudio(samples)
+  })
+  ipcMain.handle(IPC.voiceWakeStop, () => speech?.stopWake())
+  ipcMain.on(IPC.voiceMicSet, (_e, light: unknown) => {
+    if (isMicLight(light)) setMicLight(light)
+  })
+  ipcMain.handle(IPC.voiceMicGet, () => micLight)
   ipcMain.handle(IPC.voiceListenStart, () => getHost().startListening())
   ipcMain.handle(IPC.voiceListenStop, () => getHost().stopListening())
   ipcMain.handle(IPC.voiceSpeak, async (_e, text: unknown, character: unknown) => {
@@ -89,14 +154,15 @@ export function registerVoiceIpc(): void {
     await speak(text.slice(0, MAX_SPOKEN_CHARS * 2), isVoiceCharacter(character) ? character : undefined)
   })
   ipcMain.handle(IPC.voiceStopSpeak, () => stopSpeaking())
-  ipcMain.handle(IPC.voiceModelStatus, () => getModel().status())
+  ipcMain.handle(IPC.voiceModelStatus, (_e, id: unknown) => downloadStatus(downloadId(id)))
   // Progress arrives as `model` voice events.
-  ipcMain.handle(IPC.voiceModelInstall, () => void getModel().install())
+  ipcMain.handle(IPC.voiceModelInstall, (_e, id: unknown) => void installAll(downloadModels(downloadId(id))))
 }
 
 export function shutdownVoice(): void {
   neural?.stop()
   synthClient.stop()
+  speech?.shutdown()
   host?.shutdown()
   host = null
 }

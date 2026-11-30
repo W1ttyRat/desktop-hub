@@ -1,4 +1,4 @@
-// Downloads, verifies and unpacks the Kokoro model into the user's data folder. It is never in git or the installer.
+// Downloads, verifies and unpacks a speech model into the user's data folder. Models are never in git or the installer.
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
@@ -6,22 +6,42 @@ import { mkdir, open, rename, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import type { VoiceModelStatus } from '@shared/neuralSpeech'
+import { KWS_FILES } from './sherpaSpeech'
 
 export interface ModelSpec {
   name: string
   url: string
   bytes: number
   sha256: string
+  /** Files that must be there for the model to count as installed. */
+  needed: readonly string[]
 }
 
 export const KOKORO: ModelSpec = {
   name: 'kokoro-multi-lang-v1_0',
   url: 'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_0.tar.bz2',
   bytes: 349_886_476,
-  sha256: '60703707bc05ccd48d60e1eb723f38b07d6e474795a0b6a588d7220400e0f7a4'
+  sha256: '60703707bc05ccd48d60e1eb723f38b07d6e474795a0b6a588d7220400e0f7a4',
+  needed: ['model.onnx', 'voices.bin', 'tokens.txt', 'lexicon-us-en.txt', 'espeak-ng-data']
 }
 
-const NEEDED = ['model.onnx', 'voices.bin', 'tokens.txt', 'lexicon-us-en.txt', 'espeak-ng-data']
+/** Speech to text (phase 71): Parakeet TDT 0.6b v2, English, int8. */
+export const PARAKEET: ModelSpec = {
+  name: 'sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8',
+  url: 'https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2',
+  bytes: 482_440_461,
+  sha256: '6fc4426b54aa549a0019b8a75b8dea59164e71790a37ac56a045ad57f915f714',
+  needed: ['encoder.int8.onnx', 'decoder.int8.onnx', 'joiner.int8.onnx', 'tokens.txt']
+}
+
+/** The wake-word spotter (phase 71). */
+export const WAKE_MODEL: ModelSpec = {
+  name: 'sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01',
+  url: 'https://github.com/k2-fsa/sherpa-onnx/releases/download/kws-models/sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01.tar.bz2',
+  bytes: 17_626_723,
+  sha256: 'f170013b4716e41b62b9bfd809687c207cef798ef9bc6534d524e17af9b6561a',
+  needed: KWS_FILES
+}
 
 /** Windows' own tar reads .tar.bz2; the full path keeps another `tar` on PATH out of it. */
 const systemTar = (archive: string, into: string): Promise<unknown> =>
@@ -45,7 +65,7 @@ export class VoiceModel {
 
   status(): VoiceModelStatus {
     if (this.busy) return this.busy
-    return NEEDED.every((f) => existsSync(join(this.dir, f))) ? { state: 'ready' } : { state: 'missing' }
+    return this.spec.needed.every((f) => existsSync(join(this.dir, f))) ? { state: 'ready' } : { state: 'missing' }
   }
 
   private set(s: VoiceModel['busy']): void {
@@ -99,5 +119,20 @@ export class VoiceModel {
     } finally {
       await file.close()
     }
+  }
+}
+
+type Part = Pick<VoiceModel, 'status' | 'install'>
+
+/** One status for models downloaded together: whatever the first unfinished one reports. */
+export function statusOfAll(parts: readonly Part[]): VoiceModelStatus {
+  return parts.map((p) => p.status()).find((s) => s.state !== 'ready') ?? { state: 'ready' }
+}
+
+/** Installs them one after another; stops at the first that fails. */
+export async function installAll(parts: readonly Part[]): Promise<void> {
+  for (const p of parts) {
+    await p.install()
+    if (p.status().state !== 'ready') return
   }
 }

@@ -93,7 +93,18 @@ The full per-phase history is in git (`git log -p docs/DECISIONS.md`).
 - Natural voices (phase 66): Kokoro v1.0 full precision through `sherpa-onnx-node` **pinned to 1.13.8**. On the test PC
   (CPU, 4 threads) it made 4.4 s of speech in about 2.8 s; int8 took twice as long as playback, more threads did not
   help. 2.x drops words that are not in its lexicon ("typecheck", "Vitest") and could not run Piper. Windows speech
-  below stays as the fallback and for speech-to-text.
+  below stays as the fallback.
+- Speech to text (phase 71): Parakeet TDT 0.6b **v2** int8 (English, like the old recognizer) through the same
+  sherpa-onnx runtime; v3 is multilingual (Estonian too) if that is ever wanted. About 480 MB download plus the 17 MB
+  gigaspeech wake-word model, one button. `System.Speech` is used until it is installed, and after Parakeet has failed
+  once (until restart).
+- Mic (phase 71): for Parakeet and the wake word the HUD renderer records (`getUserMedia` + AudioWorklet, 16 kHz) and
+  sends the samples to main; the Windows fallback still records in main. Audio stays in memory, never on disk. Each
+  model runs in its own utility process, so transcribing never stalls the wake word.
+- Wake word (phase 71): "Hey <character>", off by default, only while the HUD process runs (also minimized or in the
+  tray). The phrases are hand-stored BPE tokens (cut once from the model's `bpe.model`; Nyx also as "Nix" / "Nicks").
+  A loudness check ends the sentence (no extra VAD model). The text goes to the open session, else the one open last;
+  the microphone is ignored while the mascot speaks or during hold to talk.
 - Rejected: Piper. Its engine is GPL-3.0, voice licences differ per voice (`lessac` research only, `hfc_female`
   non-commercial), and the clean ones (`kristin`, `ljspeech`) are real readers' voices.
 - **Open before any public release:** model weights are Apache-2.0 and the npm package says Apache-2.0, but 1.13.8
@@ -105,7 +116,7 @@ The full per-phase history is in git (`git log -p docs/DECISIONS.md`).
   with Windows' `tar.exe`. Not bundled and not in git. The installer grows only by the runtime (now about 300 MB).
 - Synthesis runs in a utility process (stopped after 5 idle minutes), chunk by chunk with one chunk of lookahead. The
   PowerShell host plays the WAVs; the mouth follows each clip's loudness (Kokoro gives no visemes here).
-- Windows `System.Speech` (offline, free, gives visemes). Audio and mic stay in main; text is passed only as base64.
+- Windows `System.Speech` (offline, free, gives visemes). Its mic stays in main; text is passed only as base64.
   Rejected: Web Speech API, `speechSynthesis`, Whisper / cloud STT. OneCore voices are not visible to it.
 
 ## Mascot and art
