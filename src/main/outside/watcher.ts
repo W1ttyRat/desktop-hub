@@ -4,8 +4,8 @@ import { closeSync, fstatSync, openSync, readSync, watch, type FSWatcher } from 
 import { join } from 'node:path'
 import { parseLogLine, type LogRecord } from './parser'
 
-/** <project folder>/<session id>.jsonl. Deeper files (subagents, tool results) are not sessions. */
-export const SESSION_LOG = /^[^\\/]+[\\/][0-9a-f]{8}-[0-9a-f-]{27}\.jsonl$/i
+/** <project folder>/<session id>.jsonl, and that session's subagent logs in <session id>/subagents/. */
+export const FOLLOWED_LOG = /^[^\\/]+[\\/][0-9a-f]{8}-[0-9a-f-]{27}([\\/]subagents[\\/]agent-[^\\/]+)?\.jsonl$/i
 
 const MAX_READ = 4 * 1024 * 1024
 /** First look at a log that existed before: only its tail can hold new lines. */
@@ -58,7 +58,7 @@ export class LogWatcher {
     if (this.fsw) return
     try {
       this.fsw = watch(this.root, { recursive: true }, (_event, name) => {
-        if (typeof name === 'string' && SESSION_LOG.test(name)) this.read(join(this.root, name))
+        if (typeof name === 'string' && FOLLOWED_LOG.test(name)) this.read(join(this.root, name))
       })
       this.fsw.on('error', () => {
         this.fsw?.close()

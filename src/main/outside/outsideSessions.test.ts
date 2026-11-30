@@ -3,7 +3,7 @@ import { TaskTracker } from '../tasks/tracker'
 import { HubSessions } from './hubSessions'
 import { parseHookEvent } from './hookPipe'
 import { EXPIRE_MS, OutsideSessions } from './outsideSessions'
-import type { OutsideSignal } from './parser'
+import { parseLogLine, type OutsideSignal } from './parser'
 
 let time: number
 let tracker: TaskTracker
@@ -52,6 +52,20 @@ describe('outside sessions', () => {
     expect(get()?.state).toBe('waiting')
     log({ kind: 'tool_result' }, time + 500)
     expect(get()).toMatchObject({ state: 'running', permission: null })
+  })
+
+  it("takes a subagent's tool result as the answer, without listing an unseen session", () => {
+    const side = JSON.stringify({
+      type: 'user', isSidechain: true, sessionId: 's1', cwd: 'C:\\code\\proj', timestamp: new Date(2_000_000).toISOString(),
+      message: { content: [{ type: 'tool_result', content: 'x' }] }
+    })
+    outside.onRecord(parseLogLine(side)!)
+    expect(tracker.list()).toEqual([])
+    log({ kind: 'prompt' })
+    ask()
+    outside.onRecord(parseLogLine(side)!)
+    expect(get()).toMatchObject({ state: 'running', permission: null })
+    expect(tracker.list()).toHaveLength(1)
   })
 
   it('does not list a session for a stray result or interrupt', () => {

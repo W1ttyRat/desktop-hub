@@ -60,12 +60,14 @@ export function parseLogLine(raw: string): LogRecord | null {
     return null
   }
   if (line.type !== 'user' && line.type !== 'assistant') return null
-  if (line.isSidechain === true || line.isMeta === true || line.isCompactSummary === true) return null
+  if (line.isMeta === true || line.isCompactSummary === true) return null
   const sessionId = str(line.sessionId)
   const cwd = str(line.cwd)
   const time = Date.parse(str(line.timestamp))
   if (!sessionId || !cwd || Number.isNaN(time)) return null
-  const signals = line.type === 'user' ? userSignals(obj(line.message).content) : assistantSignals(line)
+  let signals = line.type === 'user' ? userSignals(obj(line.message).content) : assistantSignals(line)
+  // A subagent's lines carry its parent's session id. Only its tool results count: they show a question was answered.
+  if (line.isSidechain === true) signals = signals.filter((s) => s.kind === 'tool_result')
   if (!signals.length) return null
   return { sessionId, cwd, time, entrypoint: str(line.entrypoint), signals }
 }
