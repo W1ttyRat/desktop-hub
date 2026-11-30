@@ -36,3 +36,10 @@ Shard: crystals around the shoulders. Volt: electric arcs on the ribbons and coa
 `src/shared/signature.ts` (tested) holds the strength per mood, the event boost and the shapes; `signaturePaint.ts`
 draws them after the figure, anchored on it and inside its body motion. The hit-tests read the figure alone, so effects
 never take clicks. Off switch on the Mascot page; calm mode shows a still picture.
+
+## Bond, head pats and mischief (phase 72)
+
+`src/shared/bond.ts` (tested): points, levels, decay, the head-stroke detector and the pat effects; `bondStore.ts` saves
+one entry per character. A press that starts on the head (HUD canvas, roaming mascot, desktop pet) strokes it and is not
+a click; leaving the head turns it into a drag. Mischief: rules in `src/shared/mischief.ts` (tested), pranks in
+`main/windows/mischief.ts`. `HUB_MISCHIEF_S` (unpackaged only) sets a short gap for testing.

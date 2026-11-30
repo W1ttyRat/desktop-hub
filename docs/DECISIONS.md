@@ -242,3 +242,7 @@ The full per-phase history is in git (`git log -p docs/DECISIONS.md`).
 - PR 2 review fixes: resuming a session whose worktree was removed opens a closed tab with the history only. Removing a
   worktree asks first when ignored files would be lost (dependency and build folders excluded). The permission hook gives
   no tool use id, so a logged result answers a request by the tool name and input of its call.
+- Phase 72: the bond is saved per character in localStorage, like the other mascot settings. It loses 8 points a day
+  after a day without that character. Pats earn at most once per 30 s; mini-games get their gain in phase 73. "Never
+  during typing" reads no keys: mischief needs 3 s without any keyboard or mouse input (and under 90 s, so someone is
+  there). The desktop host moves the cursor and other windows only on command, and lets the cursor go if the user moves it.
