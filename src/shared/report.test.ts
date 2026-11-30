@@ -48,6 +48,11 @@ describe('isStartupLaunch', () => {
 })
 
 describe('tasksCard', () => {
+  it('leaves outside sessions out, since their text comes from logs that are never stored or sent', () => {
+    const c = tasksCard([task({ id: '1', state: 'waiting', outside: true }), task({ id: '2', state: 'failed', outside: true })])
+    expect(c).toMatchObject({ count: 0, items: [] })
+  })
+
   it('lists only waiting and failed, waiting first', () => {
     const c = tasksCard([
       task({ id: '1', state: 'running', summary: 'x' }),
