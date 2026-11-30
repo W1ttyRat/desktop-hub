@@ -1,6 +1,6 @@
 // IPC: Character pack contracts.
 import type { BuiltinLive2d } from '../mascot/live2d'
-import type { PackId, PackInfo } from '../packs/manifest'
+import type { PackId, PackInfo, PackPose } from '../packs/manifest'
 
 export type PackImportResult = { status: 'imported'; pack: PackInfo } | { status: 'invalid'; problems: string[] } | { status: 'canceled' }
 
@@ -15,8 +15,8 @@ export interface PacksApi {
     /** Asks where to save; false when canceled. */
     export(character: BuiltinLive2d): Promise<boolean>
     remove(id: PackId): Promise<void>
-    /** The pack's model files by their path in the pack. */
-    files(id: PackId): Promise<Record<string, Uint8Array>>
+    /** One pose's model files by their path in the pack. */
+    files(id: PackId, pose: PackPose): Promise<Record<string, Uint8Array>>
     onChanged(cb: (packs: PackInfo[]) => void): () => void
   }
 }

@@ -19,7 +19,8 @@ import {
   slugFor,
   type PackId,
   type PackInfo,
-  type PackManifest
+  type PackManifest,
+  type PackPose
 } from '@shared/packs/manifest'
 
 /** One file of a pack being imported; read only after every entry passed the checks. */
@@ -142,8 +143,8 @@ export interface PackStore {
   install(path: string, name?: string): Promise<PackInfo>
   remove(id: PackId): Promise<void>
   manifest(id: PackId): Promise<PackManifest>
-  /** The model files, by their path in the pack. */
-  files(id: PackId): Promise<Record<string, Uint8Array>>
+  /** One pose's model files, by their path in the pack. */
+  files(id: PackId, pose: PackPose): Promise<Record<string, Uint8Array>>
 }
 
 export function createPackStore(root: string, reserved: readonly string[] = []): PackStore {
@@ -203,9 +204,10 @@ export function createPackStore(root: string, reserved: readonly string[] = []):
     async remove(id) {
       await rm(dirOf(id), { recursive: true, force: true })
     },
-    async files(id) {
-      const m = await manifest(id)
-      const names = referencedFiles(m).filter((n) => n !== m.portrait)
+    async files(id, pose) {
+      const model = (await manifest(id)).models[pose]
+      if (!model) return fail(`The pack has no ${pose} model`)
+      const names = [...new Set([model.moc, ...model.textures])]
       return Object.fromEntries(await Promise.all(names.map(async (n) => [n, new Uint8Array(await readFile(join(dirOf(id), n)))] as const)))
     }
   }

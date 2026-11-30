@@ -49,7 +49,7 @@ const api: HubApi = {
     importFile: (file, name) => ipcRenderer.invoke(IPC.packsImportPath, webUtils.getPathForFile(file), name),
     export: (character) => ipcRenderer.invoke(IPC.packsExport, character),
     remove: (id) => ipcRenderer.invoke(IPC.packsRemove, id),
-    files: (id) => ipcRenderer.invoke(IPC.packsFiles, id),
+    files: (id, pose) => ipcRenderer.invoke(IPC.packsFiles, id, pose),
     onChanged: (cb) => {
       const listener = (_e: Electron.IpcRendererEvent, packs: Parameters<typeof cb>[0]): void => cb(packs)
       ipcRenderer.on(IPC.packsChanged, listener)

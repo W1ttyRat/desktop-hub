@@ -70,6 +70,9 @@ export interface PackManifest {
   models: { stand: PackModel; walk?: PackModel; sit?: PackModel & { seat: PackSeat } }
 }
 
+export type PackPose = keyof PackManifest['models']
+export const isPackPose = (v: unknown): v is PackPose => v === 'stand' || v === 'walk' || v === 'sit'
+
 /** What the renderer knows about an installed pack. */
 export interface PackInfo {
   id: PackId

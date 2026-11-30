@@ -4,7 +4,7 @@ import { IPC } from '@shared/ipc'
 import type { PackImportResult } from '@shared/ipc/packs'
 import { LIVE2D_CHARACTERS, type BuiltinLive2d } from '@shared/mascot/live2d'
 import { builtinManifest } from '@shared/packs/builtin'
-import { isPackId, PackError, type PackId } from '@shared/packs/manifest'
+import { isPackId, isPackPose, PackError, type PackId } from '@shared/packs/manifest'
 import { exportBuiltin } from './exportBuiltin'
 import { packStore } from './packs'
 
@@ -38,7 +38,10 @@ const parent = (e: IpcMainInvokeEvent): BrowserWindow => {
 
 export function registerPacksIpc(): void {
   ipcMain.handle(IPC.packsList, () => packStore().list())
-  ipcMain.handle(IPC.packsFiles, (_e, id: unknown) => packStore().files(toId(id)))
+  ipcMain.handle(IPC.packsFiles, (_e, id: unknown, pose: unknown) => {
+    if (!isPackPose(pose)) throw new Error('Unknown pose')
+    return packStore().files(toId(id), pose)
+  })
   ipcMain.handle(IPC.packsRemove, async (_e, id: unknown) => {
     await packStore().remove(toId(id))
     await changed()

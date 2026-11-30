@@ -1,5 +1,5 @@
 // Where a Live2D model's files come from: the app's own bundle, or an installed pack's bytes as blob URLs.
-import { isPackId } from '@shared/packs/manifest'
+import { isPackId, type PackPose } from '@shared/packs/manifest'
 import type { Live2dModelId } from '@shared/mascot/live2d'
 import { packById } from '../packs'
 
@@ -25,11 +25,12 @@ async function builtinSource(id: Live2dModelId): Promise<ModelSource> {
 
 /** A pack's model ids are `pack:<slug>` (standing) and `pack:<slug>#walk` / `#sit`. */
 export async function modelSource(id: Live2dModelId): Promise<ModelSource> {
-  const [char, pose = 'stand'] = id.split('#')
+  const [char, suffix = 'stand'] = id.split('#')
   if (!isPackId(char)) return builtinSource(id)
-  const model = packById(char)?.manifest.models[pose as 'stand' | 'walk' | 'sit']
+  const pose = suffix as PackPose
+  const model = packById(char)?.manifest.models[pose]
   if (!model) throw new Error(`no ${pose} model in ${char}`)
-  const bytes = await window.hub.packs.files(char)
+  const bytes = await window.hub.packs.files(char, pose)
   const made: string[] = []
   const blobUrl = (path: string, type: string): string => {
     const data = bytes[path]

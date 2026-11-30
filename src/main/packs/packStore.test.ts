@@ -51,7 +51,8 @@ describe('pack store', () => {
     expect(pack.id).toBe('pack:spark')
     expect(pack.manifest.name).toBe('Spark')
     expect(pack.portrait).toMatch(/^data:image\/png;base64,/)
-    expect(Object.keys(await store.files(pack.id)).sort()).toEqual(referencedFiles(manifest).filter((f) => f !== 'portrait.png').sort())
+    const walk = manifest.models.walk!
+    expect(Object.keys(await store.files(pack.id, 'walk')).sort()).toEqual([walk.moc, ...walk.textures].sort())
     expect((await store.list()).map((p) => p.id)).toEqual(['pack:spark'])
   })
 
