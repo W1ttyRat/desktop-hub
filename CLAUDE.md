@@ -53,7 +53,10 @@ IPC types are in `src/shared/ipc.ts`, the bridge in `src/preload/index.ts`. Pure
 - Branches `feat/`, `fix/`, `docs/`, `chore/`, `ci/`, `refactor/`, `test/`; Conventional Commits (`feat: add rewind`).
 - One issue per session; the PR that finishes it says `Closes #<n>`. Tick tasks in the issue. When done, don't suggest
   or start the next issue.
-- New work is a new issue labelled by type (`enhancement`, `bug`, ...). No phases.
+- New work is a new issue. No phases. Every issue gets both a label (`enhancement`, `bug`, `documentation`,
+  `refactor`, ...) and a GitHub issue type: `Bug` (something broken), `Feature` (new app behaviour) or `Task`
+  (everything else). `gh issue create --label <label>`, then set the type with
+  `gh api -X PATCH "repos/{owner}/{repo}/issues/<n>" -f type=<Type>`.
 
 ## Coding rules
 - TypeScript strict; no `any` across IPC. All IPC channels and payloads are typed in `src/shared/`.
