@@ -95,9 +95,9 @@ export class Perching {
     const { c } = this
     // Maximized window: jump to the taskbar (bottom of the work area under the current spot).
     const cur = c.pos.winPos()
-    const area = c.pos.areaAt(cur ? c.pos.feetOf(cur) : { x: 0, y: 0 })
-    if (!cur || !area) return this.drop()
+    if (!cur) return this.drop()
     const f = c.pos.feetOf(cur)
+    const area = c.pos.areaAt(f)
     c.mode = 'free'
     c.pos.stopFollow()
     const ok = c.d.zapTo(c.pos.fromFeet({ x: f.x, y: area.y + area.height }), () => c.applyPose())

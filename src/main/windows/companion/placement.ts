@@ -22,9 +22,8 @@ export class Placement {
     return screen.getAllDisplays().map((d) => d.workArea)
   }
 
-  areaAt(p: Pt): Area | null {
-    const as = this.areas()
-    return as.find((a) => p.x >= a.x && p.x <= a.x + a.width) ?? as[0] ?? null
+  areaAt(p: Pt): Area {
+    return screen.getDisplayNearestPoint({ x: Math.round(p.x), y: Math.round(p.y) }).workArea
   }
 
   figureH(): number {
