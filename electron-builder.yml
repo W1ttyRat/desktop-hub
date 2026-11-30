@@ -6,6 +6,9 @@ directories:
 files:
   - out/**
   - package.json
+  # Read by main to export a built-in character as a pack (src/main/packs/exportBuiltin.ts).
+  - resources/live2d/*/*.{moc3,png}
+  - resources/mascot/illustrated*/idle.png
   - '!**/*.map'
 asar: true
 # The Agent SDK spawns a native claude.exe from its platform package; it can't run from inside app.asar.

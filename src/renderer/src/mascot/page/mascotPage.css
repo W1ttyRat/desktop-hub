@@ -14,6 +14,13 @@
 .mp-floor { width: 170px; height: 16px; margin-top: -14px; border: 1px solid var(--primary); border-radius: 50%; box-shadow: 0 0 16px color-mix(in srgb, var(--primary) 50%, transparent); pointer-events: none; }
 .mp-stage .speech-slot, .mp-scan-left .speech-slot { justify-content: center; }
 
+/* Character packs; the outline shows where a dragged pack may be dropped. */
+.mp-packs { display: flex; flex-direction: column; gap: 8px; border: 1px dashed transparent; }
+.mp-packs.over { border-color: var(--secondary); }
+.mp-packs p { margin: 0; }
+.mp-packs .row { flex-wrap: wrap; }
+.mp-pack { justify-content: space-between; }
+
 /* A: Command deck */
 .mp-deck { display: grid; grid-template-columns: minmax(250px, auto) minmax(0, 1fr); gap: 14px; align-items: start; }
 .mp-deck > aside { position: sticky; top: 0; max-width: 340px; }

@@ -2,14 +2,14 @@
 import { useState, useSyncExternalStore } from 'react'
 import { SectionCard } from '../../ui/controls'
 import { getCharacter, subscribeCharacter } from '../characters'
-import { CHARACTER_LABELS } from '../pictureLayout'
+import { useCharacterLabel } from '../packs'
 import type { AnimationTest } from '../useAnimationTest'
 import { Card, type CardId } from './cards'
 import { CharacterPicker, Stage } from './parts'
 
 const TABS: { id: string; label: string; cards: CardId[] }[] = [
   { id: 'behaviour', label: 'Behaviour', cards: ['bond', 'claude', 'you'] },
-  { id: 'look', label: 'Look', cards: ['look', 'size'] },
+  { id: 'look', label: 'Look', cards: ['look', 'size', 'packs'] },
   { id: 'desktop', label: 'Desktop', cards: ['movement', 'pet', 'companion'] },
   { id: 'speech', label: 'Speech and breaks', cards: ['speech', 'breaks'] },
   { id: 'lab', label: 'Test lab', cards: ['anims', 'events'] }
@@ -18,11 +18,12 @@ const TABS: { id: string; label: string; cards: CardId[] }[] = [
 export function LayoutDeck({ test }: { test: AnimationTest }): React.JSX.Element {
   const [tab, setTab] = useState('behaviour')
   const character = useSyncExternalStore(subscribeCharacter, getCharacter)
+  const label = useCharacterLabel(character)
   const current = TABS.find((t) => t.id === tab) ?? TABS[0]
   return (
     <div className="mp-deck">
       <aside>
-        <SectionCard title={CHARACTER_LABELS[character]}>
+        <SectionCard title={label}>
           <Stage test={test} />
           <CharacterPicker />
         </SectionCard>

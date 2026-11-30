@@ -4,6 +4,7 @@ import type { AnimationTest } from '../useAnimationTest'
 import { BondCard } from './bondCard'
 import { CompanionCard, PetWindowCard } from './desktopCards'
 import { LookCard, MovementCard, SizeCard } from './lookCards'
+import { PacksCard } from './packsCard'
 import { ClaudeReactions, YouReactions } from './reactionCards'
 import { BreakCardSettings, SpeechCard } from './speechCards'
 import { TestAnimationsCard, TestEventsCard } from './testCards'
@@ -14,6 +15,7 @@ const CARDS = {
   you: ['You', () => <YouReactions />],
   look: ['Appearance', () => <LookCard />],
   size: ['Size', () => <SizeCard />],
+  packs: ['Character packs', () => <PacksCard />],
   movement: ['Movement', () => <MovementCard />],
   pet: ['Desktop pet window', () => <PetWindowCard />],
   companion: ['On the desktop', () => <CompanionCard />],

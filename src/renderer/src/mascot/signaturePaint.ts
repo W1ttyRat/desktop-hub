@@ -5,7 +5,7 @@
  */
 import { arcs, crystals, haloGlow, type ArcSpot, type SignatureFrame } from '@shared/mascot/signature'
 import type { BodyMotion } from '@shared/mascot/sprites'
-import type { MascotCharacter } from './pictureLayout'
+import type { SignatureEffect } from '@shared/packs/manifest'
 
 /** The figure just drawn, in canvas CSS px before its body motion. */
 export interface FigureAnchor {
@@ -130,15 +130,16 @@ function paintHalo(ctx: CanvasRenderingContext2D, a: FigureAnchor, f: SignatureF
   ctx.fill()
 }
 
-export function paintSignature(ctx: CanvasRenderingContext2D, char: MascotCharacter, a: FigureAnchor, f: SignatureFrame, seated: boolean): void {
+export function paintSignature(ctx: CanvasRenderingContext2D, effect: SignatureEffect, a: FigureAnchor, f: SignatureFrame, seated: boolean): void {
+  if (effect === 'none') return
   const m = a.motion
   ctx.save()
   ctx.translate(a.x + m.dx * a.size, a.pivotY + m.dy * a.size)
   ctx.rotate(m.rot)
   ctx.scale(m.sx, m.sy)
   ctx.translate(-a.x, -a.pivotY)
-  if (char === 'shard') paintCrystals(ctx, a, f, seated)
-  else if (char === 'volt') paintArcs(ctx, a, f, seated)
+  if (effect === 'crystals') paintCrystals(ctx, a, f, seated)
+  else if (effect === 'arcs') paintArcs(ctx, a, f, seated)
   else paintHalo(ctx, a, f)
   ctx.restore()
 }

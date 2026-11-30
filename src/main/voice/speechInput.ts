@@ -75,13 +75,13 @@ export class SpeechInput {
     return this.asrCall(() => this.d.asrClient.call({ c: 'transcribe', modelDir: this.d.asr.dir, samples }))
   }
 
-  async startWake(character: VoiceCharacter): Promise<void> {
+  async startWake(character: string, keywords: readonly string[] = WAKE_KEYWORDS[character as VoiceCharacter]): Promise<void> {
     this.assertWakeAvailable()
     if (!this.d.asr.ready() || !this.d.kws.ready()) throw new Error('The wake word needs the better speech recognition download.')
     const mine = ++this.wakeRequest
     this.wakeOn = true
-    const keywordsFile = join(this.d.dataDir, `wake-${character}.txt`)
-    await writeFile(keywordsFile, WAKE_KEYWORDS[character].join('\n') + '\n', 'utf8')
+    const keywordsFile = join(this.d.dataDir, `wake-${character.replace(/[^a-z0-9-]/g, '-')}.txt`)
+    await writeFile(keywordsFile, keywords.join('\n') + '\n', 'utf8')
     // Parakeet may have failed while the file was being written.
     this.assertWakeAvailable()
     // Switched off or restarted while the file was being written.

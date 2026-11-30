@@ -8,6 +8,8 @@ import { apiKeyForDirectCall, chooseAuth, childEnvForCurrentAuth, getAuthState, 
 import { freshPersonaLine } from './claude/persona'
 import { oneShot } from './claude/ping'
 import { registerProjectIpc } from './projects/service'
+import { registerPacksIpc } from './packs/packsIpc'
+import { packManifest } from './packs/packs'
 import { registerSessionIpc } from './claude/sessionIpc'
 import { createNotesStore } from './store/notes'
 import { createSessionOrgStore } from './store/sessionOrg'
@@ -85,13 +87,14 @@ export function registerIpc(): void {
     }
   })
 
-  ipcMain.handle(IPC.personaFreshLine, async (_e, event: unknown, bond: unknown): Promise<string | null> => {
+  ipcMain.handle(IPC.personaFreshLine, async (_e, event: unknown, bond: unknown, character: unknown): Promise<string | null> => {
     if (!PERSONA_EVENTS.includes(event as PersonaEvent)) return null
     try {
       const { mode, env } = childEnvForCurrentAuth()
       return await freshPersonaLine(event as PersonaEvent, {
         mode,
         bond: isBondLevel(bond) ? bond : 0,
+        persona: (await packManifest(character))?.persona,
         apiKey: mode === 'api-key' ? apiKeyForDirectCall() : null,
         env,
         onUsage: (model, t) => recordDirect('persona', model, t),
@@ -107,6 +110,7 @@ export function registerIpc(): void {
   })
 
   registerProjectIpc()
+  registerPacksIpc()
   registerSessionIpc()
   registerVoiceIpc()
   registerTerminalIpc()

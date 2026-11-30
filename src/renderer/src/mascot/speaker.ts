@@ -77,6 +77,11 @@ export class PersonaSpeaker {
     )
   }
 
+  /** Lines fetched ahead of time belong to the character that was chosen then. */
+  forgetStock(): void {
+    this.stock.clear()
+  }
+
   clear(): void {
     this.seq++
     this.set(null)

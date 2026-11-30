@@ -1,6 +1,7 @@
 import { isLive2dCharacter, type MascotStyle } from '@shared/mascot/live2d'
 import { ART_STYLES, DEFAULT_ART_STYLE, isArtStyle } from '@shared/mascot/sprites'
-import { MASCOT_CHARACTERS, type MascotCharacter } from './pictureLayout'
+import { isPackId } from '@shared/packs/manifest'
+import { MASCOT_CHARACTERS, type BuiltinCharacter, type MascotCharacter } from './pictureLayout'
 
 /**
  * Phase 37d: the art style (Smooth / Pixel / Illustrated, plus Live2D where there is a model, phase 40) is chosen per character. Stored in localStorage, which the
@@ -11,7 +12,7 @@ const key = (c: MascotCharacter): string => `mascot.artStyle.${c}`
 const LEGACY = 'mascot.artStyle'
 
 /** The styles a character can be shown in. */
-export const stylesOf = (c: MascotCharacter): readonly MascotStyle[] => (isLive2dCharacter(c) ? [...ART_STYLES, 'live2d'] : ART_STYLES)
+export const stylesOf = (c: MascotCharacter): readonly MascotStyle[] => (isPackId(c) ? ['live2d'] : isLive2dCharacter(c) ? [...ART_STYLES, 'live2d'] : ART_STYLES)
 
 function read(c: MascotCharacter): MascotStyle {
   try {
@@ -23,7 +24,7 @@ function read(c: MascotCharacter): MascotStyle {
   }
 }
 
-const current = Object.fromEntries(MASCOT_CHARACTERS.map((c) => [c, read(c)])) as Record<MascotCharacter, MascotStyle>
+const current = Object.fromEntries(MASCOT_CHARACTERS.map((c) => [c, read(c)])) as Record<BuiltinCharacter, MascotStyle>
 const listeners = new Set<() => void>()
 const emit = (): void => listeners.forEach((l) => l())
 
@@ -36,9 +37,11 @@ window.addEventListener('storage', (e) => {
   emit()
 })
 
-export const getArtStyle = (c: MascotCharacter): MascotStyle => current[c]
+/** A pack has no strips: it is always Live2D. */
+export const getArtStyle = (c: MascotCharacter): MascotStyle => (isPackId(c) ? 'live2d' : current[c])
 
 export function setArtStyle(c: MascotCharacter, s: MascotStyle): void {
+  if (isPackId(c)) return
   current[c] = s
   try {
     localStorage.setItem(key(c), s)

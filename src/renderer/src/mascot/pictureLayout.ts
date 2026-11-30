@@ -1,19 +1,22 @@
+import type { Live2dCharacter } from '@shared/mascot/live2d'
 import { GROUND } from '@shared/mascot/rig'
+import { isPackId } from '@shared/packs/manifest'
 
 /** Mascot characters: the sprite Shard (phase 33) and the AI-drawn pictures Volt and Nyx (cut from Gemini character sheets). */
 export const MASCOT_CHARACTERS = ['shard', 'volt', 'nyx'] as const
-export type MascotCharacter = (typeof MASCOT_CHARACTERS)[number]
-export const DEFAULT_CHARACTER: MascotCharacter = 'shard'
+/** The characters with art in the app; installed packs add Live2D-only ones. */
+export type BuiltinCharacter = (typeof MASCOT_CHARACTERS)[number]
+export type MascotCharacter = Live2dCharacter
+export const DEFAULT_CHARACTER: BuiltinCharacter = 'shard'
 
-export const CHARACTER_LABELS: Record<MascotCharacter, string> = {
+export const CHARACTER_LABELS: Record<BuiltinCharacter, string> = {
   shard: 'Shard',
   volt: 'Volt',
   nyx: 'Nyx'
 }
 
-export function isMascotCharacter(v: unknown): v is MascotCharacter {
-  return typeof v === 'string' && (MASCOT_CHARACTERS as readonly string[]).includes(v)
-}
+export const isBuiltinCharacter = (v: unknown): v is BuiltinCharacter => typeof v === 'string' && (MASCOT_CHARACTERS as readonly string[]).includes(v)
+export const isMascotCharacter = (v: unknown): v is MascotCharacter => isBuiltinCharacter(v) || isPackId(v)
 
 export interface Box {
   x: number

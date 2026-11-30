@@ -4,6 +4,7 @@ import './theme/themes.css'
 import { applyTheme } from './theme/themes'
 import { Mascot } from './mascot/Mascot'
 import { MascotController } from './mascot/MascotController'
+import { initPacks } from './mascot/packs'
 import { isAtHead, isOverMascot } from './mascot/petHit'
 import { PatStroke } from '@shared/mascot/bond'
 import { initialMascot, type MascotInputs } from '@shared/mascot/mascot'
@@ -194,6 +195,7 @@ function Pet(): React.JSX.Element {
   )
 }
 
+initPacks()
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Pet />

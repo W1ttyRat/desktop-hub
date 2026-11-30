@@ -21,7 +21,7 @@ interface Part {
 const PARTS: Part[] = [
   { id: 'mind', name: 'Mind', hint: 'Reactions', side: 'left', top: 0.12, x: 0.5, y: 0.2, cards: ['bond', 'claude', 'you'] },
   { id: 'voice', name: 'Voice', hint: 'Speech and breaks', side: 'right', top: 0.2, x: 0.51, y: 0.42, cards: ['speech', 'breaks'] },
-  { id: 'form', name: 'Form', hint: 'Look and size', side: 'left', top: 0.42, x: 0.47, y: 0.55, cards: ['look', 'size'] },
+  { id: 'form', name: 'Form', hint: 'Look and size', side: 'left', top: 0.42, x: 0.47, y: 0.55, cards: ['look', 'size', 'packs'] },
   { id: 'reach', name: 'Reach', hint: 'Desktop pet', side: 'right', top: 0.47, x: 0.62, y: 0.62, cards: ['pet', 'companion'] },
   { id: 'stride', name: 'Stride', hint: 'Movement', side: 'left', top: 0.72, x: 0.46, y: 0.88, cards: ['movement'] },
   { id: 'diag', name: 'Diagnostics', hint: 'Test lab', side: 'right', top: 0.74, x: 0.54, y: 0.74, cards: ['anims', 'events'] }

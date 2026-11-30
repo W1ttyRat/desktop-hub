@@ -1,5 +1,6 @@
 // IPC: Voice and quick-prompt contracts.
-import type { VoiceEvent, VoiceCharacter, DownloadId } from '../voice/voice'
+import type { VoiceEvent, DownloadId } from '../voice/voice'
+import type { Live2dCharacter } from '../mascot/live2d'
 import type { MicLight, SpeechEngine } from '../voice/speech'
 import type { VoiceModelStatus } from '../voice/neuralSpeech'
 import type { HotkeySettings, HotkeyState, QuickPromptRequest } from '../ui/hotkey'
@@ -18,7 +19,7 @@ export interface VoiceApi {
     /** Parakeet: one utterance of 16 kHz mono audio ('' = nothing heard). The audio is not stored. */
     transcribe(samples: Float32Array): Promise<string>
     /** Loads the wake-word spotter for "Hey <character>"; then feed it with `wakeAudio` and watch for `wake`. */
-    wakeStart(character: VoiceCharacter): Promise<void>
+    wakeStart(character: Live2dCharacter): Promise<void>
     wakeAudio(samples: Float32Array): void
     wakeStop(): Promise<void>
     /** Says whether the microphone is open, for the pet's light. */
@@ -26,7 +27,7 @@ export interface VoiceApi {
     micLight(): Promise<MicLight>
     /** Speak `text` aloud (replaces anything being spoken); events follow on `onEvent`. */
     /** `character` picks that mascot's voice profile (pitch / rate / voice); omitted = the default voice. */
-    speak(text: string, character?: VoiceCharacter): Promise<void>
+    speak(text: string, character?: Live2dCharacter): Promise<void>
     /** The model downloads (default: the natural voices). `installModel` returns at once; progress comes as `model` events. */
     modelStatus(model?: DownloadId): Promise<VoiceModelStatus>
     installModel(model?: DownloadId): Promise<void>

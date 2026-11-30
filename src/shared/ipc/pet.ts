@@ -8,6 +8,7 @@ import type { CompanionSettings } from '../pet/desktop'
 import type { MediaKind } from '../pet/media'
 import type { Pose } from '../mascot/pose'
 import type { PersonaEvent } from '../mascot/persona'
+import type { Live2dCharacter } from '../mascot/live2d'
 
 /** Part of `window.hub`; see HubApi in ./index. */
 export interface PetApi {
@@ -70,7 +71,8 @@ export interface PetApi {
   }
   persona: {
     /** One fresh line from Claude for `event`, or null (failure/timeout/not signed in): use the bank then. */
-    freshLine(event: PersonaEvent, bond: number): Promise<string | null>
+    /** `character` picks an installed pack's persona. */
+    freshLine(event: PersonaEvent, bond: number, character: Live2dCharacter): Promise<string | null>
   }
 }
 

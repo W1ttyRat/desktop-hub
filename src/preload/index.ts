@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import { IPC, type HubApi, type Project, type SessionEvent } from '@shared/ipc'
 import type { MascotInputs } from '@shared/mascot/mascot'
 import type { BreakAction, BreakState } from '@shared/pet/breaks'
@@ -42,6 +42,19 @@ const api: HubApi = {
     choose: (choice) => ipcRenderer.invoke(IPC.authChoose, choice),
     reset: () => ipcRenderer.invoke(IPC.authReset),
     ping: () => ipcRenderer.invoke(IPC.authPing)
+  },
+  packs: {
+    list: () => ipcRenderer.invoke(IPC.packsList),
+    import: (kind, name) => ipcRenderer.invoke(IPC.packsImport, kind, name),
+    importFile: (file, name) => ipcRenderer.invoke(IPC.packsImportPath, webUtils.getPathForFile(file), name),
+    export: (character) => ipcRenderer.invoke(IPC.packsExport, character),
+    remove: (id) => ipcRenderer.invoke(IPC.packsRemove, id),
+    files: (id) => ipcRenderer.invoke(IPC.packsFiles, id),
+    onChanged: (cb) => {
+      const listener = (_e: Electron.IpcRendererEvent, packs: Parameters<typeof cb>[0]): void => cb(packs)
+      ipcRenderer.on(IPC.packsChanged, listener)
+      return () => ipcRenderer.removeListener(IPC.packsChanged, listener)
+    }
   },
   projects: {
     list: () => ipcRenderer.invoke(IPC.projectsList),
@@ -201,7 +214,7 @@ const api: HubApi = {
     }
   },
   persona: {
-    freshLine: (event, bond) => ipcRenderer.invoke(IPC.personaFreshLine, event, bond)
+    freshLine: (event, bond, character) => ipcRenderer.invoke(IPC.personaFreshLine, event, bond, character)
   },
   voice: {
     warm: () => ipcRenderer.invoke(IPC.voiceWarm),
