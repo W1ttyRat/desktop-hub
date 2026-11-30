@@ -29,9 +29,8 @@ Original holographic mascots Shard, Volt and Nyx (soft-anime netrunners).
 - The pet hit-test reads a small alpha grid sampled about 5 times a second (`live2dHit`); the roaming layer uses box hit.
 - No theme recolour, no per-joint physics beyond the springs.
 - Known art limits (a fix needs a new layer split): Volt shows a few dots beside the brows at the gaze limits, thin hair
-  slivers when a pigtail swings out and a faint eyelid crease; `volt-pet/model/` has the old texture
-  (`scripts/clean-volt-texture.py` can fix it; never run it on the walk atlas). Faint leotard-edge lines show on
-  Shard's swung thighs. Seated heads of Shard and Volt are smaller than standing ones.
+  slivers when a pigtail swings out and a faint eyelid crease. Faint leotard-edge lines show on Shard's
+  swung thighs. Seated heads of Shard and Volt are smaller than standing ones.
 
 ## Code
 - `src/shared/mascot.ts`: input types and the pure `reduceMascot` reducer. `MascotController.ts` holds inputs;

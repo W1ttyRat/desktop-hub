@@ -12,7 +12,6 @@
 - **renderer** (`src/renderer/src/`): `hud/` (layout, project grid, tabs, chat, permissions), `mascot/` (see its
   README), `games/` (own tic-tac-toe minimax; chess.js + Stockfish worker), `charts/` (SVG kit), `theme/`, `ui/`.
 - **shared** (`src/shared/`): IPC contracts, session events, pure tested logic.
-- `shard-pet/` and `volt-pet/` are standalone apps, not part of the hub.
 
 ## IPC
 All channels are typed in `src/shared/ipc/`. The renderer calls `window.hub.<area>.<fn>()` (invoke / handle); main
