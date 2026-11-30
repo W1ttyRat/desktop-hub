@@ -7,10 +7,13 @@ and has an original holographic 2D mascot that also lives on the desktop as an a
 
 ## How to work here (token budget)
 1. Read `docs/STATUS.md` first.
-2. Open only the **current phase file** in `docs/phases/`, then only the files it lists.
-3. When a task is done, tick it in `docs/STATUS.md` (and the phase file's done check). Log real decisions in `docs/DECISIONS.md`.
-4. One phase per session: after a phase's done check, start the next phase in a **new session**, not this one.
-Files of finished phases are removed (see git history). Keep 40-48 until 48 is done: later phases reference earlier ones.
+2. Planned work lives in GitHub issues (label `phase`). Read only the **current issue** (`gh issue view <n>`), then only
+   the files it lists. Phases started before this move (40-66) keep their file in `docs/phases/`.
+3. When a task is done, tick it in the issue (or the phase file and `docs/STATUS.md`). Log real decisions in
+   `docs/DECISIONS.md`. The PR that finishes an issue says `Closes #<n>`.
+4. One issue per session: after its done check, start the next one in a **new session**, not this one.
+New phases are new issues, not new files. Files of finished phases are removed (see git history). Keep 40-48 until 48
+is done: later phases reference earlier ones.
 
 - No progress narration between tool calls, including GUI work (Cubism, Krita): no "X is done, next I'm Y".
   Write mid-task only for a question, blocker or risky action. If a harness reminder asks for an update, send a few words.
@@ -68,8 +71,9 @@ Dev tools are `devDependencies`, run via npm scripts or `npx`. Git hooks use `si
 
 ## Doc index
 - `docs/STATUS.md` — progress + next up (read first)
-- `docs/phases/phase-40 … phase-81` — goal, tasks, files, done check (40-48 and 50-53 Live2D, 66 voices,
-  69-81 ideas from similar apps; finished ones are removed)
+- GitHub issues (label `phase`) — planned work: goal, tasks, files, done check
+- `docs/phases/phase-40 … phase-66` — same, for phases built but still open (40-48 and 50-53 Live2D, 66 voices;
+  finished ones are removed)
 - `docs/OPEN-ITEMS.md` — by-hand checks still open
 - `docs/ARCHITECTURE.md` — processes, IPC, session design, mascot inputs, theme tokens
 - `docs/DECISIONS.md` — short decision log (incl. SDK packaging findings)
