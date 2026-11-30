@@ -57,9 +57,9 @@ function getManager(): SessionManager {
     getEnv: () => childEnvForCurrentAuth().env,
     executablePath: claudeExecutablePath,
     emit: broadcast,
-    onOpen: (tabId, cwd) => {
+    onOpen: (tabId, cwd, dir) => {
       tracker.openSession(tabId, cwd)
-      hubSessions.open(tabId)
+      hubSessions.open(tabId, dir)
       limits().sessionsChanged()
     },
     onClose: (tabId) => {

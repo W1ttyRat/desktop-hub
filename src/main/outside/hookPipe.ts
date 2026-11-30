@@ -3,7 +3,7 @@ import { createServer, type Server } from 'node:net'
 import type { HookSignal } from './outsideSessions'
 
 const MAX_BYTES = 1024 * 1024
-const MAX_INPUT = 4000
+export const MAX_INPUT = 4000
 
 export function parseHookEvent(raw: string): HookSignal | null {
   let o: Record<string, unknown>

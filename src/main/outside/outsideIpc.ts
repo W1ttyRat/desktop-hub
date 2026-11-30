@@ -98,7 +98,7 @@ function apply(wanted: OutsideSettings): void {
 }
 
 export function startOutside(): void {
-  sessions = new OutsideSessions(tracker, (id, entrypoint) => hubSessions.owns(id, entrypoint))
+  sessions = new OutsideSessions(tracker, (id, entrypoint, cwd) => hubSessions.owns(id, entrypoint, cwd))
   const s = stored()
   if (s.hooks) {
     try {
