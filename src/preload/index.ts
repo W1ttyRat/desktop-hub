@@ -134,6 +134,12 @@ const api: HubApi = {
     dragMove: () => ipcRenderer.send(IPC.petDragMove),
     dragEnd: () => ipcRenderer.send(IPC.petDragEnd),
     click: () => ipcRenderer.send(IPC.petClick),
+    pat: () => ipcRenderer.send(IPC.petPat),
+    onPatted: (cb) => {
+      const listener = (): void => cb()
+      ipcRenderer.on(IPC.petPatted, listener)
+      return () => ipcRenderer.removeListener(IPC.petPatted, listener)
+    },
     onCursor: (cb) => {
       const listener = (_e: Electron.IpcRendererEvent, g: { x: number; y: number; dist: number } | null): void => cb(g)
       ipcRenderer.on(IPC.petCursor, listener)
@@ -195,7 +201,7 @@ const api: HubApi = {
     }
   },
   persona: {
-    freshLine: (event) => ipcRenderer.invoke(IPC.personaFreshLine, event)
+    freshLine: (event, bond) => ipcRenderer.invoke(IPC.personaFreshLine, event, bond)
   },
   voice: {
     warm: () => ipcRenderer.invoke(IPC.voiceWarm),

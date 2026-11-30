@@ -48,6 +48,9 @@ export interface MascotInputs {
   /** Trigger counters: the renderer fires an animation whenever the count changes. */
   blink: number
   poke: number
+  /** Phase 72: head pats, and the bond level at the last one (it picks the pat effects). */
+  pat: number
+  patLevel: number
   /** Mouth shape 0..VISEME_COUNT-1; 0 = closed. */
   visemeIndex: number
   /** Phase 27: body pose and facing (Rive ignores them). */
@@ -64,6 +67,7 @@ export type MascotAction =
   | { type: 'look'; x: number; y: number }
   | { type: 'blink' }
   | { type: 'poke' }
+  | { type: 'pat'; level: number }
   | { type: 'viseme'; index: number }
   | { type: 'pose'; pose: Pose; facing?: Facing }
   | { type: 'sizes'; sizes: MascotSizes }
@@ -76,6 +80,8 @@ export const initialMascot: MascotInputs = {
   lookY: 0,
   blink: 0,
   poke: 0,
+  pat: 0,
+  patLevel: 0,
   visemeIndex: 0,
   pose: 'stand',
   facing: 1,
@@ -121,6 +127,8 @@ export function reduceMascot(s: MascotInputs, a: MascotAction): MascotInputs {
       return { ...s, blink: s.blink + 1 }
     case 'poke':
       return { ...s, poke: s.poke + 1 }
+    case 'pat':
+      return { ...s, pat: s.pat + 1, patLevel: a.level }
     case 'pose':
       if (s.pose === a.pose && s.facing === (a.facing ?? s.facing)) return s
       return { ...s, pose: a.pose, facing: a.facing ?? s.facing }

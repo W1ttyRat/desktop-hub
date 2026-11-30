@@ -4,7 +4,8 @@ import './theme/themes.css'
 import { applyTheme } from './theme/themes'
 import { Mascot } from './mascot/Mascot'
 import { MascotController } from './mascot/MascotController'
-import { isOverMascot } from './mascot/petHit'
+import { isAtHead, isOverMascot } from './mascot/petHit'
+import { PatStroke } from '@shared/bond'
 import { initialMascot, type MascotInputs } from '@shared/mascot'
 import type { Facing, Pose } from '@shared/pose'
 import { forcedPoseWins } from '@shared/desktop'
@@ -110,7 +111,8 @@ function Pet(): React.JSX.Element {
     }
     scheduleStroll()
     let interactive = false
-    let press: { x: number; y: number; dragging: boolean } | null = null
+    // Phase 72: a press that starts on the head strokes it; it only becomes a drag once the pointer leaves the head.
+    let press: { x: number; y: number; dragging: boolean; head: PatStroke | null; patted: boolean } | null = null
     // Main resets the window to click-through on every show; forget any stale hover/press state too.
     const offShown = window.hub.pet.onShown(() => {
       interactive = false
@@ -130,9 +132,18 @@ function Pet(): React.JSX.Element {
     /** The window is a square that follows the pet size, so the live window width is its edge. */
     const over = (e: MouseEvent): boolean =>
       !zapping() && isOverMascot(e.clientX, e.clientY, window.innerWidth, lastIn.sizes.pet, petController.getInputs().facing)
+    const atHead = (e: MouseEvent): boolean => isAtHead(e.clientY, window.innerWidth, lastIn.sizes.pet)
     const overCard = (e: MouseEvent): boolean => e.target instanceof Element && e.target.closest('.break-card') !== null
     const onMove = (e: MouseEvent): void => {
       if (press) {
+        if (press.head && over(e) && atHead(e)) {
+          if (press.head.move(e.screenX, performance.now())) {
+            press.patted = true
+            window.hub.pet.pat()
+          }
+          return
+        }
+        press.head = null
         if (!press.dragging && Math.hypot(e.screenX - press.x, e.screenY - press.y) > DRAG_PX) {
           press.dragging = true
           window.hub.pet.dragStart()
@@ -143,14 +154,15 @@ function Pet(): React.JSX.Element {
       setInteractive((!zapping() && overCard(e)) || over(e))
     }
     const onDown = (e: MouseEvent): void => {
-      if (e.button === 0 && !overCard(e) && over(e)) press = { x: e.screenX, y: e.screenY, dragging: false }
+      if (e.button !== 0 || overCard(e) || !over(e)) return
+      press = { x: e.screenX, y: e.screenY, dragging: false, head: atHead(e) ? new PatStroke() : null, patted: false }
     }
     const onUp = (e: MouseEvent): void => {
       const p = press
       press = null
       if (!p) return
       if (p.dragging) window.hub.pet.dragEnd()
-      else window.hub.pet.click()
+      else if (!p.patted) window.hub.pet.click() // a pat must not bring the hub back
       setInteractive(over(e))
     }
     window.addEventListener('mousemove', onMove)

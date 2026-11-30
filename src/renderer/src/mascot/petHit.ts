@@ -1,6 +1,10 @@
+import { HEAD_FRAC } from '@shared/bond'
 import { CANVAS_BLEED, MASCOT_ASPECT } from '@shared/rig'
 import { live2dHit } from './live2d/live2dPlayer'
 import { spriteHit } from './spritePlayer'
+
+/** Phase 72: is `y` (window px) at head height? The figure stands at the bottom of the window. */
+export const isAtHead = (y: number, size: number, height: number = size): boolean => y - (size - height) <= height * HEAD_FRAC
 
 /**
  * The pet's hit area: the drawn pixels, i.e. the alpha of the frame the sprite player drew last (phase 33) or of the Live2D figure (phase 40). `height` is the character's height in px, standing

@@ -528,3 +528,45 @@ describe('phase 70 outside sessions', () => {
     expect(c.getInputs().state).toBe('idle')
   })
 })
+
+describe('phase 72 bond and head pats', () => {
+  let gains: string[]
+  let level: number
+  beforeEach(() => {
+    gains = []
+    level = 0
+    d.bond = { add: (g) => void gains.push(g), level: () => level }
+  })
+
+  it('reacts to a pat, longer with a closer bond', () => {
+    level = 3
+    d.headPat()
+    expect(c.getInputs()).toMatchObject({ state: 'happy', pat: 1, patLevel: 3 })
+    expect(gains).toEqual(['pat'])
+    advance(T.pettingHold + 100)
+    expect(c.getInputs().state).toBe('happy')
+    advance(3 * T.patBonus)
+    expect(c.getInputs().state).toBe('idle')
+  })
+
+  it('ignores pats while interactions are off', () => {
+    d.setToggle('interactions', false)
+    d.headPat()
+    expect(gains).toEqual([])
+  })
+
+  it('counts a finished session, not a failed one', () => {
+    d.onSession(ev({ kind: 'result', costUsd: 0, isError: true }))
+    d.onSession(ev({ kind: 'result', costUsd: 0, isError: false }))
+    expect(gains).toEqual(['session'])
+  })
+
+  it('counts a minute together only while awake', () => {
+    d.onSession(ev({ kind: 'user', id: '1', text: 'hi' }))
+    advance(T.togetherStep)
+    d.onSession(ev({ kind: 'status', status: 'closed' }))
+    expect(gains).toEqual(['minute'])
+    advance(T.togetherStep * 3)
+    expect(gains).toEqual(['minute'])
+  })
+})

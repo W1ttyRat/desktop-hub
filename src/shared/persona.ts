@@ -95,9 +95,23 @@ export const LINE_BANK: Record<PersonaEvent, readonly string[]> = {
   sleepy: ['I am just resting my eyes.', 'Wake me when something breaks.', 'Zzz. Pretend you did not see that.']
 }
 
+/** Phase 72: extra lines unlocked by the bond; entry `i` needs bond level `i + 1`. */
+export const BOND_LINES: Partial<Record<PersonaEvent, readonly (readonly string[])[]>> = {
+  petted: [
+    ['Oh, a head pat. I could get used to this.'],
+    ['You always find the right spot.', 'Best part of my day. Do not quote me.'],
+    ['I saved this spot just for you.'],
+    ['Ten out of ten. You have had practice with me.']
+  ],
+  done: [[], ['Nice one, partner.'], ['We make a good team.'], ['Us again. Unstoppable.']],
+  hover: [[], ['Hi, friend.'], ['I was hoping you would come by.'], []],
+  wake: [[], ['There you are. I kept your spot warm.'], ['Missed you. A little.'], []],
+  morning: [[], [], ['Good morning, you. Ready when you are.'], ['Another day together. I like these.']]
+}
+
 /** Pick a bank line for `event`, avoiding `last` when there is a choice. `rand` is injected for tests. */
-export function pickBankLine(event: PersonaEvent, rand: () => number = Math.random, last?: string): string {
-  const all = LINE_BANK[event]
+export function pickBankLine(event: PersonaEvent, rand: () => number = Math.random, last?: string, bond = 0): string {
+  const all = [...LINE_BANK[event], ...(BOND_LINES[event]?.slice(0, bond).flat() ?? [])]
   const pool = all.length > 1 ? all.filter((l) => l !== last) : all
   return pool[Math.min(pool.length - 1, Math.floor(rand() * pool.length))]
 }

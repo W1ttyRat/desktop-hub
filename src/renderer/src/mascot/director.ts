@@ -1,4 +1,5 @@
 import type { SessionEvent } from '@shared/ipc'
+import type { BondGain } from '@shared/bond'
 import type { Task, TaskState } from '@shared/tasks'
 import { defaultToggles, type MascotState, type MascotSystemEvent, type MascotToggles } from '@shared/mascot'
 import type { PersonaEvent } from '@shared/persona'
@@ -21,7 +22,10 @@ export const T = {
   pointerQuiet: 5000,
   /** Petting = this many horizontal direction changes within the window. */
   pettingTurns: 4,
-  pettingWindow: 1500
+  pettingWindow: 1500,
+  /** Phase 72: extra happy time per bond level after a head pat. */
+  patBonus: 400,
+  togetherStep: 60_000
 }
 
 /** Phase 31: count a poke / praise in the event log (kind only). Silent where there is no window (tests). */
@@ -84,6 +88,9 @@ export class MascotDirector {
   toggles: MascotToggles = { ...defaultToggles }
   /** Phase 7: set by the persona bubble. Called only for events the enabled layers produced. */
   speak: ((e: PersonaEvent) => void) | null = null
+  /** Phase 72: the current character's bond, set by the host. */
+  bond: { add(gain: BondGain): void; level(): number } | null = null
+  private togetherAt: number
   private sleepyFired = false
   private tabs = new Map<string, TabActivity>()
   private resultHold: Hold | null = null
@@ -118,6 +125,7 @@ export class MascotDirector {
     this.gate = new ReactionGate(SPECS, now)
     this.breaks = new BreakTracker(now)
     this.lastActivityAt = now()
+    this.togetherAt = this.lastActivityAt
     this.nextBlinkAt = this.lastActivityAt + this.blinkGap()
   }
 
@@ -306,6 +314,7 @@ export class MascotDirector {
         this.resultHold = e.isError
           ? { state: 'sad', until: t + T.sadHold }
           : { state: 'happy', until: t + T.happyHold }
+        if (!e.isError) this.bond?.add('session')
         this.say(e.isError ? 'error' : 'done')
         break
     }
@@ -347,6 +356,7 @@ export class MascotDirector {
         this.touch()
         const failed = task.state === 'failed'
         this.resultHold = { state: failed ? 'sad' : 'happy', until: t + (failed ? T.sadHold : T.happyHold) }
+        if (!failed && task.outside) this.bond?.add('session')
         this.say(failed ? 'error' : 'done')
       }
     }
@@ -437,6 +447,25 @@ export class MascotDirector {
     this.apply()
   }
 
+  /** Phase 72: a stroke over the head. A higher bond gets a longer happy reaction and more effects. */
+  headPat(): void {
+    if (!this.toggles.interactions) return
+    this.touch()
+    this.bond?.add('pat')
+    const level = this.bond?.level() ?? 0
+    this.c.dispatch({ type: 'pat', level })
+    this.interactHold = { state: 'happy', until: this.now() + T.pettingHold + level * T.patBonus }
+    this.say('petted')
+    this.apply()
+  }
+
+  /** One bond step for every full minute the mascot is awake. */
+  private together(t: number): void {
+    if (t - this.togetherAt < T.togetherStep) return
+    this.togetherAt = t
+    if (!this.sleeping(t) || this.tabsBusy()) this.bond?.add('minute')
+  }
+
   dragStart(): void {
     if (!this.toggles.interactions) return
     this.dragging = true
@@ -506,6 +535,7 @@ export class MascotDirector {
       this.say('morning')
     }
     this.lastHour = h
+    this.together(t)
     if (this.tabsBusy()) this.breaks.activity() // waiting on Claude is still time at the PC
     this.checkBreak()
 
