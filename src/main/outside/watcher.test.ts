@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { LogRecord } from './parser'
-import { LogWatcher, SESSION_LOG } from './watcher'
+import { FOLLOWED_LOG, LogWatcher } from './watcher'
 
 const NAME = '01234567-89ab-cdef-0123-456789abcdef.jsonl'
 let root: string
@@ -27,10 +27,12 @@ afterEach(() => {
 })
 
 describe('LogWatcher', () => {
-  it('follows only session logs, not subagent files', () => {
-    expect(SESSION_LOG.test(`proj\\${NAME}`)).toBe(true)
-    expect(SESSION_LOG.test(`proj\\x\\subagents\\${NAME}`)).toBe(false)
-    expect(SESSION_LOG.test('proj\\notes.jsonl')).toBe(false)
+  it('follows session logs and their subagent logs only', () => {
+    const session = NAME.replace('.jsonl', '')
+    expect(FOLLOWED_LOG.test(`proj\\${NAME}`)).toBe(true)
+    expect(FOLLOWED_LOG.test(`proj\\${session}\\subagents\\agent-a1b2.jsonl`)).toBe(true)
+    expect(FOLLOWED_LOG.test(`proj\\${session}\\tool-results\\agent-a1b2.jsonl`)).toBe(false)
+    expect(FOLLOWED_LOG.test('proj\\notes.jsonl')).toBe(false)
   })
 
   it('passes on new lines once, waiting for a half-written line to end', () => {
@@ -53,6 +55,14 @@ describe('LogWatcher', () => {
     appendFileSync(file, line('new'))
     watcher.read(file)
     expect(ids()).toEqual(['new'])
+  })
+
+  it('notices a subagent log by itself', async () => {
+    const dir = join(root, 'proj', NAME.replace('.jsonl', ''), 'subagents')
+    mkdirSync(dir, { recursive: true })
+    watcher.start()
+    writeFileSync(join(dir, 'agent-a1b2.jsonl'), line('sub'))
+    await expect.poll(() => (watcher.poll(), ids()), { timeout: 5000 }).toEqual(['sub'])
   })
 
   it('notices appends by itself', async () => {

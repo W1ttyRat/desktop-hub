@@ -37,8 +37,19 @@ describe('parseLogLine', () => {
     expect(parseLogLine(raw)?.signals).toEqual([{ kind: 'error', error: 'API Error: 529' }])
   })
 
-  it('ignores side chains, meta lines, local commands, other record types and junk', () => {
-    expect(parseLogLine(line('user', { content: 'x' }, { isSidechain: true }))).toBeNull()
+  it("keeps only a subagent's tool results", () => {
+    const side = { isSidechain: true }
+    expect(kinds(line('user', { content: [{ type: 'tool_result', content: 'x' }] }, side))).toEqual(['tool_result'])
+    expect(parseLogLine(line('user', { content: 'task for the subagent' }, side))).toBeNull()
+    expect(parseLogLine(line('user', { content: '[Request interrupted by user]' }, side))).toBeNull()
+    expect(parseLogLine(line('assistant', {
+      content: [{ type: 'text', text: 'Done.' }, { type: 'tool_use', name: 'Bash', input: {} }], stop_reason: 'end_turn'
+    }, side))).toBeNull()
+    const apiError = { content: [{ type: 'text', text: 'API Error' }] }
+    expect(parseLogLine(line('assistant', apiError, { ...side, isApiErrorMessage: true }))).toBeNull()
+  })
+
+  it('ignores meta lines, local commands, other record types and junk', () => {
     expect(parseLogLine(line('user', { content: 'x' }, { isMeta: true }))).toBeNull()
     expect(parseLogLine(line('user', { content: 'x' }, { isCompactSummary: true }))).toBeNull()
     expect(parseLogLine(line('user', { content: '<command-name>/clear</command-name>' }))).toBeNull()
