@@ -204,7 +204,7 @@ The full per-phase history is in git (`git log -p docs/DECISIONS.md`).
   switch on the Mascot page and show a still picture in calm mode. Strength follows mood; a poke, praise or turning
   happy (a finished task) boosts it for a few seconds.
 - Phase 67: the user picked all three mockups, switchable on the Mascot page and in Appearance: Command deck
-  (default), Bento wall and Anatomy scan (`docs/mockups/phase-67/`). Each setting is written once as a card
+  (default), Bento wall and Anatomy scan (mockups in git history). Each setting is written once as a card
   (`mascot/page/cards.tsx`); the layouts only place cards. Shared controls live in `renderer/src/ui/` for phase 68.
   The choice is kept in localStorage. Short option lists became segmented buttons and the character a portrait picker.
 - Phase 68: the other Home subpages use `SubPage` + `SectionCard` and the shared controls. Inside a Dashboard grid
@@ -214,3 +214,7 @@ The full per-phase history is in git (`git log -p docs/DECISIONS.md`).
   read `~/.claude/projects` logs read-only; optional hooks go only into the user-level `~/.claude/settings.json`,
   never a repo's `.claude/` (no git diffs in other repos). Speech: Parakeet via sherpa-onnx (~600 MB is fine).
   Games: tic-tac-toe and chess. Permission presets apply to sessions, since the mascot has no PC actions of its own.
+- Phase 69: a worktree session stays filed under the project (permissions, trust, session index, usage); only the SDK
+  `cwd`, the terminal and the Git panel use the worktree folder. The base branch is kept in git config
+  (`branch.<name>.hubBase`), so worktrees left by a crash can still be merged or removed. A merge with conflicts is
+  aborted and the files are listed. Branches are deleted only when git sees them as merged.
