@@ -17,7 +17,10 @@ export function registerOptionsIpc(s: PetState, stroll: Stroll, companion: Compa
     s.options = sanitizePetOptions(raw)
     const { options, win } = s
     if (options.locked || !options.stroll) stroll.stop()
-    if (options.locked) s.drag = null
+    if (options.locked && s.drag) {
+      s.drag = null
+      companion.onDragCancel()
+    }
     if (win && !win.isDestroyed()) {
       applyWindowOptions(s, win)
       const home = preferredArea(options.monitor)
