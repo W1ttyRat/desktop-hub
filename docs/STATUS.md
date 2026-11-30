@@ -1,7 +1,8 @@
 # Status
 
-**Next up:** [phase 72](phases/phase-72-mascot-bond.md). The by-hand items of phases 42-53, 66 and 67 and
-[OPEN-ITEMS.md](OPEN-ITEMS.md) stay open.
+**Next up:** [phase 72](https://github.com/W1ttyRat/desktop-hub/issues/3). Phases not yet started are
+[GitHub issues](https://github.com/W1ttyRat/desktop-hub/issues?q=is%3Aissue+label%3Aphase); their progress is tracked
+there, not here. The by-hand items of phases 42-53, 66 and 67 and [OPEN-ITEMS.md](OPEN-ITEMS.md) stay open.
 
 Phases 0-39 are built (files of finished phases are in git history). Their unchecked by-hand tests are in
 [OPEN-ITEMS.md](OPEN-ITEMS.md).
@@ -73,16 +74,7 @@ Base: the `live2d` style from [phase 40](phases/phase-40-live2d-style.md) (Shard
 - [x] 71 Better speech recognition and a wake word: typecheck and tests green; the real models read test WAVs, and
   in the built app (fake microphone, over CDP) the download, wake word, pet light and a run with the app's network
   blocked worked (2026-11-30); real microphone checks in OPEN-ITEMS
-- [ ] [72 Mascot bond](phases/phase-72-mascot-bond.md)
-- [ ] [73 Mini-games with the mascot](phases/phase-73-mini-games.md)
-- [ ] [74 Character packs](phases/phase-74-character-packs.md)
-- [ ] [75 Permission presets](phases/phase-75-permission-presets.md)
-- [ ] [76 Rewind](phases/phase-76-rewind.md)
-- [ ] [77 Images in chat](phases/phase-77-chat-images.md)
-- [ ] [78 Taskbar signals](phases/phase-78-taskbar-signals.md)
-- [ ] [79 Changes after each turn](phases/phase-79-turn-diff.md)
-- [ ] [80 First-run setup](phases/phase-80-first-run.md)
-- [ ] [81 Animated mascot replies](phases/phase-81-animated-replies.md)
+- 72-81: GitHub issues #3-#12, in the same order
 
 ## Standalone Live2D pets
 `shard-pet/` and `volt-pet/` run on their own; they are not part of the hub mascot system.

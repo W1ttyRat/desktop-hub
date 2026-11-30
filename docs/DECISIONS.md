@@ -237,3 +237,5 @@ The full per-phase history is in git (`git log -p docs/DECISIONS.md`).
   from userData that writes the event to a named pipe (one pipe per userData folder), prints nothing and exits 0.
   Approving gives no event, so a task stays "waiting" until the tool's result is logged. The hub's own sessions are
   skipped (`DESKTOP_HUB_SESSION` for the hook, session ids for the logs); its one-shot queries no longer write logs.
+- 2026-11-30: planned work moved from phase files to GitHub issues (label `phase`); phases 72-81 are issues #3-#12.
+  Phases already built but open (40-66) stay as files.
