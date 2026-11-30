@@ -170,7 +170,14 @@ all. Older detail: `git log -p docs/DECISIONS.md`.
 - A per-character style, rendered offscreen and blitted into the mascot canvas so zap, glitch and pet geometry work.
   Illustrated is the fallback. One WebGL renderer per window (Cubism shader singleton).
 - CSP unchanged: `@pixi/unsafe-eval` instead of `unsafe-eval`.
-- Cubism Core is tracked in git (user decision, private repo); review Live2D's licence before going public.
+- Cubism Core is not in git; it is downloaded by hand (`resources/live2d/README.md`). The Live2D licence (v2.1, checked
+  2026-11-30) allows redistribution only as part of an application and bars putting its code under a non-Live2D licence,
+  so a public repo must not carry the file. No download script: the official download requires accepting the licence.
+  CI and fresh clones build without it (Illustrated fallback). Giving others a build that has Core brings its own terms
+  (art. 2 publication licence and exemptions, art. 5 redistribution conditions).
+- Before the repo is public, remove Core from history with `git filter-repo`, and publish the result as a new GitHub
+  repository. A force push can't change GitHub's `refs/pull/*`, which still hold the file, and GitHub Support only
+  removes sensitive data. Never push old clones or branches to the new repository.
 - Stay on Cubism FREE; walk and seated rigs are separate models to fit the caps, without separate hair / iris layers.
 - Physics is damped springs in code, not `physics3.json` (pixi-live2d-display evaluates it too early).
 - Walking uses a mirrored 3/4 model (user's choice: real stride). Leg swing walk / run: Shard 0.65 / 1.0, Volt 0.55 /
@@ -187,6 +194,8 @@ all. Older detail: `git log -p docs/DECISIONS.md`.
   the pixel grid, draws the halo, and swings the ponytail 10 degrees in (wider shrank her ~23%).
 - `art-src/` is fully local and untracked; the split scripts are tracked in `scripts/art/`. The standalone rig-preview
   apps are no longer tracked (the hub and model making don't use them; they stay in git history).
+- The removed `volt-pet/` and `shard-pet/` files may stay in history: they are own code, own model exports and
+  npm lock files. Their ignored `vendor/` folder (Cubism Core) and `node_modules/` were never committed.
 
 ## Workflow
 - No GitHub wiki, no code-graph tool (Graphify) and no automatic Copilot review: a wiki saves no reading and can't

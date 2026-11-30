@@ -21,7 +21,8 @@ Original holographic mascots Shard, Volt and Nyx (soft-anime netrunners).
 - `live2d/live2dPlayer.ts` (figure, blit, hit grid, fallback), `live2d/loadModel.ts` (Core, pixi, model; loaded on
   demand), parameters and model per clip in `src/shared/mascot/live2d.ts` (tested). Rig method: `docs/live2d-pet-workflow.md`.
 - One shared offscreen WebGL canvas per window, blitted by `SpriteMascot` where a strip would be drawn.
-- Cubism Core is a plain `<script src>` from our bundle, loaded before the library (which throws without it).
+- Cubism Core is a plain `<script src>` from our bundle, loaded before the library (which throws without it). It is
+  not in git: see `resources/live2d/README.md`.
 - Model files live in `resources/live2d/<model>/` (after a Cubism re-export copy `<model>.moc3` and `texture_00.png`),
   found with `import.meta.glob(...?url)`, so a missing file is an empty glob. The settings object uses resolved URLs.
 - `pixi-live2d-display` wrongly depends on `gh-pages`; `overrides` in package.json lifts it past the advisories.
