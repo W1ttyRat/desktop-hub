@@ -183,7 +183,7 @@ interface Gains {
 const BEAT_NOD = 14
 const BEAT_TILT = 8
 
-/** Shard and Volt: same values as their standalone pets; Volt's rig shows gaps beyond these angles. */
+/** Volt's rig shows gaps beyond these angles. */
 const GAINS: Record<Live2dCharacter, Gains> = {
   shard: { angleX: 24, angleY: 18, angleZ: 6, sway: 3, bodyZ: 3, bodySway: 2, droop: 0.8, dip: 18 },
   volt: { angleX: 17, angleY: 14, angleZ: 4, sway: 2, bodyZ: 2.5, bodySway: 1.5, droop: 0.8, dip: 14 },

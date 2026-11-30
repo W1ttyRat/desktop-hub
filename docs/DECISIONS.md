@@ -185,6 +185,8 @@ all. Older detail: `git log -p docs/DECISIONS.md`.
   (breaks the cutout); standing art is on green (magenta is too close to her purples), front view 3:4 (1792x2400).
 - Nyx walk comes from older `nyx-sheet.jpg`: `split_nyx_walk.py` drops halo and loose squares, redraws hair tips, blurs
   the pixel grid, draws the halo, and swings the ponytail 10 degrees in (wider shrank her ~23%).
+- `art-src/` is fully local and untracked; the split scripts are tracked in `scripts/art/`. The standalone rig-preview
+  apps are no longer tracked (the hub and model making don't use them; they stay in git history).
 
 ## Workflow
 - No GitHub wiki, no code-graph tool (Graphify) and no automatic Copilot review: a wiki saves no reading and can't

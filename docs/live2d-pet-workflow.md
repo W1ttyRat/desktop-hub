@@ -1,22 +1,22 @@
 # Live2D pet workflow
 
-Flat anime sheet -> layered Cubism model -> hub (or a standalone pet). Done with computer control plus Python split
+Flat anime sheet -> layered Cubism model -> hub. Done with computer control plus Python split
 scripts; no Krita or Cubism MCP server.
 
 ## Pipeline
 ```
 art-src/ai/<sheet>.jpg (flat key background)
-  -> art-src/<name>-layers/split_*.py   (key, split into layers, fill hidden parts)
+  -> scripts/art/split_*.py              (key, split into layers, fill hidden parts)
   -> .ora (layers + groups) -> Krita Save As .psd (converter only)
   -> Cubism: PSD -> meshes, deformers, parameters, .cmo3
-  -> Export For Runtime, moc3 SDK 4.0 -> resources/live2d/<model>/ (or <name>-pet/model/)
+  -> Export For Runtime, moc3 SDK 4.0 -> resources/live2d/<model>/
 ```
 Current method: Shard's standing steps (`split_shard.py`), also used for Volt (`split_volt_v2.py`, rig `volt2.cmo3`)
 and Nyx. `split_volt.py`, `volt_front_v5.cmo3` and `shard_front.cmo3` are superseded.
 
 ## Local-only files (back them up)
-`art-src/` is gitignored except the `split_*.py` scripts, so they can't run from a fresh clone. Run them from the repo
-root.
+`art-src/` is local only (gitignored), so the split scripts in `scripts/art/` can't run from a fresh clone. Run them from
+the repo root: they read `art-src/ai/` and write to `art-src/<name>-layers/`.
 - Inputs in `art-src/ai/`: `shard-sheet-v2.jpg` (`split_shard.py`, `split_shard_walk.py`), `ai-perch.jpg`
   (`split_shard_sit.py`), `volt-sheet-d.jpg` (`split_volt.py`, `split_volt_v2.py`, `split_volt_walk.py`),
   `volt-ai-perch.jpg` (`split_volt_sit.py`), `nyx-sheet-live2d.jpg` (`split_nyx.py`), `nyx-sheet.jpg`
@@ -27,8 +27,7 @@ root.
 
 ## Tools and computer control
 - `request_access`: `"Krita (x64)"`, `"Live2D Cubism Editor 5.3"`, plus `java.exe`
-  (`c:\program files\live2d cubism 5.3\app\jre\bin\java.exe`) or screenshots show Cubism masked. A standalone pet also
-  needs its `electron.exe`.
+  (`c:\program files\live2d cubism 5.3\app\jre\bin\java.exe`) or screenshots show Cubism masked.
 - `open_application` often doesn't focus: click the taskbar icon or window title. Keys are refused while Claude's window
   has focus. A locked screen or a `shellhost.exe` window blocks control.
 - Shell for everything non-GUI. `ctrl+o` -> type path -> Enter works in both apps.
@@ -143,17 +142,3 @@ Open `.ora`, Save As `.psd` (ctrl+shift+s). New name per iteration so an import 
   the selection, visible only when the key is reopened.
 - Dragging the centre of an unselected warp moves the whole warp: box-select points.
 - "Add parameter" inserts after the selected row.
-
-## Standalone pet (`volt-pet/`, `shard-pet/`)
-Not part of the hub. Electron with `pixi.js@6.5.10`, `pixi-live2d-display@0.4.0` (cubism4) and
-`live2dcubismcore.min.js` in `vendor/` from `https://cubism.live2d.com/sdk-web/cubismcore/live2dcubismcore.min.js`
-(proprietary: ask the user before downloading; not in git).
-- Transparent, frameless, always on top (`screen-saver`), skip taskbar, 340x640 bottom right; main sends cursor every
-  50 ms. CSP needs `'unsafe-eval'`; no remote content.
-- `renderer.js` sets parameters in `beforeModelUpdate` (Angle X/Y gains 20 / 15; more distorts the far eye). Physics is
-  three damped springs (hair side, hair top, coat), not `physics3.json` (evaluated before our parameters; export
-  rewrites `model3.json`). Blink snaps.
-- Drag moves, right-click quits. After re-export kill only Electron processes under that pet's path, `npx electron .`,
-  check `[page]` logs.
-- New pet: copy `volt-pet/`, export into `<name>-pet/model/`, change the model path; test with the cursor at both screen
-  edges and zoom on face, hands and skirt.
