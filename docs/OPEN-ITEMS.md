@@ -7,6 +7,8 @@ Live2D items are in the phase files (40, 42-48).
 - API-key mode (a) end to end with a real key, incl. "fresh lines" (direct Haiku call) and its usage entry.
 - Public build, packaged: mode (a) with the isolated `CLAUDE_CONFIG_DIR`; run the NSIS installer UI.
 - Remove mode (b) or ship only `build:public`. Review the Live2D Cubism Core licence.
+- Stockfish.js (the chess opponent) is GPL-3.0: before giving the app to others, meet its terms (licence text is
+  shipped; the source offer is not) or swap the engine.
 
 ## App
 - Phase 56: tool output and permission-details bars in a real Claude session (not run); drag every bar with a real
@@ -99,3 +101,6 @@ Live2D items are in the phase files (40, 42-48).
   effects at each bond level and in the drawn styles, and the Mascot page bond card in all three designs. Mischief over
   a longer real day: each prank, never while typing or in a full-screen app, two monitors with different scaling, and the
   packaged app.
+- Phase 73, by hand: play both games with a real mouse (drag, promotion), how the three chess levels feel, the
+  mascot's comments and mood by eye with all three characters, the Games page in all 3 themes in a narrow window, and
+  "Play" on the desktop pet's break card with the app minimized or hidden to the tray.

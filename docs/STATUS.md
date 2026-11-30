@@ -1,6 +1,6 @@
 # Status
 
-**Next up:** [phase 73](https://github.com/W1ttyRat/desktop-hub/issues/4). Phases not yet started are
+**Next up:** [phase 74](https://github.com/W1ttyRat/desktop-hub/issues/5). Phases not yet started are
 [GitHub issues](https://github.com/W1ttyRat/desktop-hub/issues?q=is%3Aissue+label%3Aphase); their progress is tracked
 there, not here. The by-hand items of phases 42-53, 66 and 67 and [OPEN-ITEMS.md](OPEN-ITEMS.md) stay open.
 
@@ -75,7 +75,11 @@ Base: the `live2d` style from [phase 40](phases/phase-40-live2d-style.md) (Shard
   in the built app (fake microphone, over CDP) the download, wake word, pet light and a run with the app's network
   blocked worked (2026-11-30); real microphone checks in OPEN-ITEMS
 - [x] 72 Mascot bond: typecheck and tests green; head pats, bond changes and mischief checked over CDP in dev (2026-11-30); by-hand checks in OPEN-ITEMS
-- 73-81: GitHub issues #4-#12, in the same order
+- [x] 73 Mini-games with the mascot: typecheck and tests green; over CDP in the built app (2026-11-30) tic-tac-toe was
+  won, lost and drawn, chess was won on easy and lost on hard in full games and drawn from a position one move before
+  the end, the longest frame gap while the engine searched was 34 ms, and drag, undo and "Play" from both break cards
+  worked. The packaged app's engine answered too. By-hand checks in OPEN-ITEMS
+- 74-81: GitHub issues #5-#12, in the same order
 
 ## Standalone Live2D pets
 `shard-pet/` and `volt-pet/` run on their own; they are not part of the hub mascot system.
