@@ -13,7 +13,7 @@ import { ZapFx } from '@shared/zap'
 import { applyTest, type TestAnim } from '@shared/testAnim'
 import { NO_BREAK, type BreakState } from '@shared/breaks'
 import { BreakCard } from './mascot/BreakCard'
-import { MicLightDot } from './hud/MicLightDot'
+import { MicLightDot } from './hud/voice/MicLightDot'
 import type { ZapSource } from './mascot/zapPaint'
 
 /** Same pixels as the pet window; its own controller, fed by the HUD over IPC. */

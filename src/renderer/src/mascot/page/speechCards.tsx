@@ -2,7 +2,7 @@
 import { useState, useSyncExternalStore } from 'react'
 import { CHATTINESS, type Chattiness } from '@shared/ask'
 import { BREAK_MINUTES_RANGE, WORK_MINUTES_RANGE, type BreakSettings } from '@shared/breaks'
-import { Feat } from '../../hud/Feat'
+import { Feat } from '../../hud/common/Feat'
 import { Field, MinutesField, Segmented, Toggle } from '../../ui/controls'
 import { mascotDirector } from '../director'
 import { askGate, saveChattiness } from '../roamSettings'

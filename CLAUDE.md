@@ -23,16 +23,16 @@ IPC types are in `src/shared/ipc/` (one module per domain), the bridge in `src/p
 
 | Area | Start in |
 | --- | --- |
-| Sessions, auth, permissions | `main/claude/`, `renderer/src/hud/Chat.tsx`, `hud/useSessions.ts` |
+| Sessions, auth, permissions | `main/claude/`, `renderer/src/hud/chat/`, `hud/sessions/` |
 | Sessions outside the hub | `main/outside/`, `shared/outside.ts` |
 | Windows, pet, tray | `main/windows/`, `main/tray.ts`, `renderer/src/pet.tsx` |
 | Perch, toss, roaming, mischief | `shared/{perch,toss,roam,desktop,mischief}.ts`, `main/desktop/` |
 | Mascot (read its README) | `renderer/src/mascot/`, `shared/{mascot,sprites,rig,live2d}.ts` |
 | Games | `renderer/src/games/` |
-| Voice | `main/voice/`, `shared/{voice,speech,neuralSpeech}.ts`, `renderer/src/hud/Voice*` |
+| Voice | `main/voice/`, `shared/{voice,speech,neuralSpeech}.ts`, `renderer/src/hud/voice/` |
 | Projects, git, worktrees | `main/projects/`, `main/git/`, `shared/{projectList,git,worktree}.ts` |
 | Saved data | `main/store/` |
-| HUD, layout, theme | `renderer/src/{hud,theme,ui,charts}/`, `shared/{layout,shell,appearance,theme}.ts` |
+| HUD, layout, theme | `renderer/src/{hud,theme,ui,charts}/` (`hud/{shell,home,projects,git,terminal,settings,common}/`), `shared/{layout,shell,appearance,theme}.ts` |
 | Tasks, notifications, usage, stats | `main/{tasks,pcnotify,phone,usage,limits,stats,report,routines}/` |
 
 ## Commands

@@ -109,7 +109,7 @@ all. Older detail: `git log -p docs/DECISIONS.md`.
   urgent card state stays visible with the status field off.
 - Home subpages use `SubPage` + `SectionCard` and `renderer/src/ui/` controls. The Mascot page has three switchable
   designs; each setting is written once as a card (`mascot/page/cards.tsx`) that layouts only place.
-- `hud/switcherList.ts` is named so because `sessionSwitcher.ts` clashes with `SessionSwitcher.tsx` on Windows.
+- `hud/sessions/switcherList.ts` is named so because `sessionSwitcher.ts` clashes with `SessionSwitcher.tsx` on Windows.
 - Break timer: the HUD's director owns offer / countdown; the pet only shows it and returns button presses. Main times
   the end and wakes the HUD, because minimized timers are slowed (`backgroundThrottling` stays on: roaming relies on
   page hidden). It is its own card, so it works with bubbles off.

@@ -1,6 +1,6 @@
 /** Phase 73: the Games page: pick a game, with the mascot as the opponent beside the board. */
 import { Segmented, SubPage } from '../ui/controls'
-import { Frame } from '../hud/Frame'
+import { Frame } from '../hud/common/Frame'
 import { Mascot } from '../mascot/Mascot'
 import { SpeechBubble } from '../mascot/SpeechBubble'
 import { ChessView } from './ChessView'

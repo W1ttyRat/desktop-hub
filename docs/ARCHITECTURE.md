@@ -9,7 +9,8 @@
   optional hook, mapped onto tasks marked `outside`), `windows/` (frameless HUD, transparent click-through pet,
   companion), `desktop/` (PowerShell host: window rects, media kind), `stats/`, `store/`, `tray.ts`.
 - **preload**: typed `contextBridge` API (`window.hub`).
-- **renderer** (`src/renderer/src/`): `hud/` (layout, project grid, tabs, chat, permissions), `mascot/` (see its
+- **renderer** (`src/renderer/src/`): `hud/` (feature folders: `chat/`, `sessions/`,
+  `projects/`, `git/`, `terminal/`, `voice/`, `home/`, `settings/`, `shell/`, `common/`), `mascot/` (see its
   README), `games/` (own tic-tac-toe minimax; chess.js + Stockfish worker), `charts/` (SVG kit), `theme/`, `ui/`.
 - **shared** (`src/shared/`): IPC contracts, session events, pure tested logic.
 
@@ -52,10 +53,10 @@ query({ prompt: asyncIterable, options: {
 - Live2D: `mascot/live2d/`, `shared/live2d.ts`, models in `resources/live2d/<model>/`. See the mascot README.
 
 ## Layout and theme
-- Shell (`shared/shell.ts`, `main/shellIpc.ts`, `hud/shellStore.ts`): sizes, sides, collapsed areas, Home rail. Resize
-  bars are `hud/Splitter.tsx`; side columns `hud/SideArea.tsx`.
-- Panel pages (`shared/layout.ts`, `hud/PanelGrid.tsx`): 24 columns, 14 px rows, per page in `layouts.json`
-  (`projects`, `home`, `project`) with presets. Both Home pages share `hud/homePanels.ts`. Project card view, size and
+- Shell (`shared/shell.ts`, `main/shellIpc.ts`, `hud/shell/shellStore.ts`): sizes, sides, collapsed areas, Home rail. Resize
+  bars are `hud/shell/Splitter.tsx`; side columns `hud/shell/SideArea.tsx`.
+- Panel pages (`shared/layout.ts`, `hud/shell/PanelGrid.tsx`): 24 columns, 14 px rows, per page in `layouts.json`
+  (`projects`, `home`, `project`) with presets. Both Home pages share `hud/home/homePanels.ts`. Project card view, size and
   fields: `shared/cardPrefs.ts`.
 - Appearance (`shared/appearance.ts`, `main/appearanceIpc.ts`, `theme/appearance.ts`): stored in main; UI scale is the
   zoom factor, the rest CSS variables on `<html>` and `data-density`.
