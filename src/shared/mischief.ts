@@ -63,16 +63,20 @@ export interface WindowPlan {
   dir: 1 | -1
 }
 
-/** The top-most ordinary window with a side edge that has room for the pet. */
+/**
+ * The top-most ordinary window with a side edge where the pet has room and no higher window (maximized ones included)
+ * overlaps its square: otherwise the prank could not be seen, and hiding could make the pet vanish completely.
+ */
 export function planWindow(wins: readonly WinRect[], size: number, areas: readonly Area[], rand: number): WindowPlan | null {
-  const w = wins.find((x) => !x.maximized && x.w >= size && x.h >= size)
-  if (!w) return null
-  const y = w.y + w.h - size
   const sides: (1 | -1)[] = rand < 0.5 ? [-1, 1] : [1, -1]
-  for (const dir of sides) {
-    const edge = dir === 1 ? w.x + w.w : w.x
-    const x = edge - size / 2
-    if (areas.some((a) => x >= a.x && x + size <= a.x + a.width && y >= a.y && y + size <= a.y + a.height)) {
+  for (const w of wins) {
+    if (w.maximized || w.w < size || w.h < size) continue
+    const y = w.y + w.h - size
+    for (const dir of sides) {
+      const edge = dir === 1 ? w.x + w.w : w.x
+      const x = edge - size / 2
+      if (!areas.some((a) => x >= a.x && x + size <= a.x + a.width && y >= a.y && y + size <= a.y + a.height)) continue
+      if (wins.some((o) => o.z < w.z && o.x < x + size && o.x + o.w > x && o.y < y + size && o.y + o.h > y)) continue
       return { id: w.id, pet: { x, y }, dir }
     }
   }
