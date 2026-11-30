@@ -24,10 +24,14 @@ export class SpeechInput {
   /** Set after Parakeet failed once; Windows recognition is used until the app restarts. */
   private broken = false
   private wakeRequest = 0
+  private wakeOn = false
 
   constructor(private d: SpeechInputDeps) {
     d.wakeClient.onWake = () => d.onWake()
-    d.wakeClient.onCrash = (e) => d.onError(`The wake word stopped: ${e.message}`)
+    d.wakeClient.onCrash = (e) => {
+      this.wakeOn = false
+      d.onError(`The wake word stopped: ${e.message}`)
+    }
   }
 
   engine(): SpeechEngine {
@@ -38,10 +42,25 @@ export class SpeechInput {
     try {
       return await run()
     } catch (e) {
-      this.broken = true
-      this.d.asrClient.stop()
-      throw new Error(`Parakeet failed (${e instanceof Error ? e.message : String(e)}). Windows recognition is used now; try again.`)
+      const reason = e instanceof Error ? e.message : String(e)
+      this.fail(reason)
+      throw new Error(`Parakeet failed (${reason}). Push-to-talk uses Windows recognition until the app restarts; try again.`)
     }
+  }
+
+  /** The wake word needs Parakeet for the sentence after the phrase, so it goes down with it. */
+  private fail(reason: string): void {
+    this.broken = true
+    this.d.asrClient.stop()
+    if (!this.wakeOn) return
+    this.stopWake()
+    this.d.onError(
+      `The wake word stopped because speech recognition failed (${reason}). It stays off until the app restarts; push-to-talk uses Windows recognition.`
+    )
+  }
+
+  private assertWakeAvailable(): void {
+    if (this.broken) throw new Error('The wake word is off until the app restarts, because speech recognition failed.')
   }
 
   /** Loads Parakeet ahead of the first sentence. */
@@ -57,15 +76,20 @@ export class SpeechInput {
   }
 
   async startWake(character: VoiceCharacter): Promise<void> {
+    this.assertWakeAvailable()
     if (!this.d.asr.ready() || !this.d.kws.ready()) throw new Error('The wake word needs the better speech recognition download.')
     const mine = ++this.wakeRequest
+    this.wakeOn = true
     const keywordsFile = join(this.d.dataDir, `wake-${character}.txt`)
     await writeFile(keywordsFile, WAKE_KEYWORDS[character].join('\n') + '\n', 'utf8')
+    // Parakeet may have failed while the file was being written.
+    this.assertWakeAvailable()
     // Switched off or restarted while the file was being written.
     if (mine !== this.wakeRequest) return
     // A new process, so a change of character drops the old phrase.
     this.d.wakeClient.stop()
     await this.d.wakeClient.call({ c: 'wake-start', modelDir: this.d.kws.dir, keywordsFile })
+    this.assertWakeAvailable()
   }
 
   wakeAudio(samples: Float32Array): void {
@@ -74,6 +98,7 @@ export class SpeechInput {
 
   stopWake(): void {
     this.wakeRequest++
+    this.wakeOn = false
     this.d.wakeClient.stop()
   }
 
