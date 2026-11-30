@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { joinChunks, wakePhrase } from '@shared/voice/speech'
+import { joinChunks } from '@shared/voice/speech'
 import { getCharacter, subscribeCharacter } from '../../mascot/characters'
 import { ModelDownload } from './ModelDownload'
 import { openMic, type Mic } from './micCapture'
 import { reportMic } from './micLights'
 import { setSpeakReplies, useSpeakReplies } from './voiceSettings'
-import { setWakeWord, useSpeechModelReady, useWakeWordState } from './wakeWord'
+import { setWakeWord, useSpeechModelReady, useWakePhrase, useWakeWordState } from './wakeWord'
 
 interface Props {
   disabled: boolean
@@ -107,6 +107,13 @@ export function VoiceControls({ disabled, onTranscript }: Props): React.JSX.Elem
     []
   )
 
+  const phrase = useWakePhrase(character)
+  const wakeTitle = !phrase
+    ? 'This character has no wake phrase'
+    : speechReady
+      ? `Say "${phrase}", then your prompt. The microphone stays on while this is checked; audio is processed on this PC and never stored.`
+      : 'Needs the better speech recognition download'
+
   const label =
     phase === 'starting' ? 'Starting mic…' : phase === 'listening' ? 'Listening… release to send' : phase === 'transcribing' ? 'Thinking…' : '🎤 Hold to talk'
 
@@ -126,14 +133,10 @@ export function VoiceControls({ disabled, onTranscript }: Props): React.JSX.Elem
       </button>
       <label
         className="row dim"
-        title={
-          speechReady
-            ? `Say "${wakePhrase(character)}", then your prompt. The microphone stays on while this is checked; audio is processed on this PC and never stored.`
-            : 'Needs the better speech recognition download'
-        }
+        title={wakeTitle}
       >
-        <input type="checkbox" checked={wake.enabled} disabled={!speechReady} onChange={(e) => setWakeWord(e.target.checked)} />
-        Wake word "{wakePhrase(character)}"
+        <input type="checkbox" checked={wake.enabled} disabled={!wake.enabled && (!speechReady || !phrase)} onChange={(e) => setWakeWord(e.target.checked)} />
+        {phrase ? `Wake word "${phrase}"` : 'Wake word'}
       </label>
       <ModelDownload model="speech" />
       <label className="row dim" title="Read Claude's final answer aloud">

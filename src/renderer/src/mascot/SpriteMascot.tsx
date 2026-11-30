@@ -12,6 +12,8 @@ import { presentMedia } from '@shared/pet/media'
 import { drawMediaFx, drawMoodFx } from './effects'
 import { loadCalm, loadSignatureFx } from './roamSettings'
 import { paintSignature, type FigureAnchor } from './signaturePaint'
+import { signatureOf } from './packs'
+import { DEFAULT_CHARACTER, isBuiltinCharacter } from './pictureLayout'
 import { Signature, signatureMood, stillFrame } from '@shared/mascot/signature'
 import { isMood, moodFrame, type MoodFrame } from '@shared/mascot/mood'
 import { nowPlaying } from './mediaState'
@@ -138,6 +140,14 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
         // Baked sprite strips, or the Live2D model (phase 40). Nothing is drawn while a clip or the model loads.
         {
           const character = getCharacter()
+          // A saved pack before the pack list has arrived: nothing yet, rather than someone else.
+          if (!isBuiltinCharacter(character) && !isLive2dCharacter(character)) {
+            clearLive2dHit()
+            target.restore()
+            return
+          }
+          // Whose strips are drawn when the model cannot be: a pack has none of its own.
+          const art = isBuiltinCharacter(character) ? character : DEFAULT_CHARACTER
           const pick = clipFor(s.state, s.emotion, s.pose)
           playback.set(pick.clip, pick.rate, t)
           const cur = playback.at(t)
@@ -148,8 +158,8 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
           const strip =
             style === 'live2d' &&
             isLive2dCharacter(character) &&
-            usesStrip(character, cur.clip, isPacked(character, cur.clip), live2dClipReady(character, cur.clip)) &&
-            stripSet(character, LIVE2D_FALLBACK).get(cur.clip, t) !== null
+            usesStrip(character, cur.clip, art === character && isPacked(art, cur.clip), live2dClipReady(character, cur.clip)) &&
+            stripSet(art, LIVE2D_FALLBACK).get(cur.clip, t) !== null
           const live =
             style === 'live2d' && isLive2dCharacter(character) && !strip
               ? drawLive2d(target, {
@@ -170,7 +180,7 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
               : null
           if (live) {
             const anchor = live === 'loading' ? null : live2dAnchor()
-            if (effect && anchor && live !== 'loading') paintSignature(target, character, anchor, effect, isSeatedModel(live))
+            if (effect && anchor && live !== 'loading') paintSignature(target, signatureOf(character), anchor, effect, isSeatedModel(live))
             if (live !== 'loading' && live !== lastModel) {
               // A glitch covers the swap between a character's models (standing, walking, seated).
               if (lastModel) glitch.trigger(0.8)
@@ -183,7 +193,7 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
           const drawn = drawSprite(
             target,
             {
-              char: character,
+              char: art,
               style: style === 'live2d' ? LIVE2D_FALLBACK : style,
               theme: themeKeys(colors.primary, colors.secondary, colors.glow),
               clip: cur.clip,
@@ -210,8 +220,8 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
               size,
               lie: 0
             }
-            const seated = (cur.clip === 'perch' || cur.clip === 'perch_music') && isPacked(character, cur.clip)
-            paintSignature(target, character, anchor, effect, seated)
+            const seated = (cur.clip === 'perch' || cur.clip === 'perch_music') && isPacked(art, cur.clip)
+            paintSignature(target, signatureOf(art), anchor, effect, seated)
           }
         }
         target.restore()

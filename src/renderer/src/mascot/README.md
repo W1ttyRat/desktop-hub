@@ -33,6 +33,10 @@ Original holographic mascots Shard, Volt and Nyx (soft-anime netrunners).
   slivers when a pigtail swings out and a faint eyelid crease. Faint leotard-edge lines show on Shard's
   swung thighs. Seated heads of Shard and Volt are smaller than standing ones.
 
+## Character packs
+- Format: `docs/live2d-pet-workflow.md` "Character packs". `shared/packs/` (manifest, built-ins as packs),
+  `main/packs/` (disk, zip, export, IPC), `packs.ts` (list and rigs per window), `live2d/modelSource.ts`.
+
 ## Code
 - `src/shared/mascot/mascot.ts`: input types and the pure `reduceMascot` reducer. `MascotController.ts` holds inputs;
   `director.ts` feeds it from session and app events, using `activityLayer.ts`, `breakReminders.ts`, `idleLife.ts`,

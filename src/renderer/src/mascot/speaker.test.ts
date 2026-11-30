@@ -51,6 +51,17 @@ describe('PersonaSpeaker', () => {
     expect(s.getLine()).toEqual({ text: 'Fresh!', source: 'fresh' })
   })
 
+  it('drops a fresh line still on its way when the character changes', async () => {
+    let arrive: (text: string) => void = () => {}
+    const s = make(() => new Promise((resolve) => (arrive = resolve)), true)
+    s.say('done')
+    s.forgetStock()
+    arrive('Old character line')
+    await vi.advanceTimersByTimeAsync(BUBBLE_SHOW_MS + 10)
+    s.say('done')
+    expect(s.getLine()?.source).toBe('bank')
+  })
+
   it('stays on the bank when the fresh call is slow, fails, or fresh is off', async () => {
     const slow = make(() => new Promise(() => {}), true)
     slow.say('done')

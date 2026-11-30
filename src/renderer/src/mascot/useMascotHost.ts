@@ -5,6 +5,7 @@ import { REACTION_LEVELS, type ReactionLevel } from '@shared/mascot/reactions'
 import { mascotDirector } from './director'
 import { addToBond, currentLevel } from './bondStore'
 import { mascotController } from './MascotController'
+import { getCharacter, subscribeCharacter } from './characters'
 import { nowPlaying } from './mediaState'
 import { applySizes, loadSizes } from './scaleSetting'
 import { syncMoveToPet } from './roamSettings'
@@ -85,7 +86,8 @@ export function saveBreakSettings(s: BreakSettings): void {
 const PERSONA_KEY = 'persona.settings'
 
 /** The one bubble owner; fresh lines go through the main process (never the renderer) so keys stay there. */
-export const personaSpeaker = new PersonaSpeaker((e) => window.hub.persona.freshLine(e, currentLevel()))
+export const personaSpeaker = new PersonaSpeaker((e) => window.hub.persona.freshLine(e, currentLevel(), getCharacter()))
+subscribeCharacter(() => personaSpeaker.forgetStock())
 personaSpeaker.bondLevel = currentLevel
 mascotDirector.speak = personaSpeaker.say
 mascotDirector.bond = { add: addToBond, level: currentLevel }

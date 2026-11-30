@@ -1,3 +1,5 @@
+import { isPackId } from '@shared/packs/manifest'
+import { packById, packsLoaded, subscribePacks } from './packs'
 import { DEFAULT_CHARACTER, isMascotCharacter, type MascotCharacter } from './pictureLayout'
 
 /**
@@ -40,6 +42,11 @@ export function setCharacter(c: MascotCharacter): void {
   }
   emit()
 }
+
+// A pack that is gone leaves the default character.
+subscribePacks(() => {
+  if (packsLoaded() && isPackId(current) && !packById(current)) setCharacter(DEFAULT_CHARACTER)
+})
 
 export function subscribeCharacter(l: () => void): () => void {
   listeners.add(l)

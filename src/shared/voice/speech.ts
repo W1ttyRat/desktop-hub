@@ -1,5 +1,5 @@
 // Speech input (phase 71): audio limits, the wake phrases, and the end-of-sentence detector used after a wake word.
-import type { VoiceCharacter } from './voice'
+import { isVoiceCharacter, type VoiceCharacter } from './voice'
 
 export const SPEECH_SAMPLE_RATE = 16_000
 /** Longest single utterance, push-to-talk or after a wake word. */
@@ -30,6 +30,10 @@ export const WAKE_KEYWORDS: Record<VoiceCharacter, readonly string[]> = {
 }
 
 export const wakePhrase = (character: VoiceCharacter): string => `Hey ${character[0].toUpperCase()}${character.slice(1)}`
+
+/** The phrase that wakes `character`: the built-in one, else the pack's. Undefined when it has none. */
+export const characterWakePhrase = (character: string, packPhrase?: string): string | undefined =>
+  isVoiceCharacter(character) ? wakePhrase(character) : packPhrase
 
 export function joinChunks(chunks: readonly Float32Array[], maxSamples = MAX_UTTERANCE_SAMPLES): Float32Array {
   const length = Math.min(maxSamples, chunks.reduce((n, c) => n + c.length, 0))

@@ -32,9 +32,11 @@ const SITUATION: Record<PersonaEvent, string> = {
   sleepy: 'nothing has happened for a long while and you are getting sleepy'
 }
 
-const SYSTEM =
-  'You are Wisp, a small playful holographic desktop mascot with a dry, slightly sarcastic but kind sense of humour. ' +
-  'Reply with exactly ONE short line (max 12 words), no quotes, no emoji, no hashtags, no explanation.'
+const WISP = 'You are Wisp, a small playful holographic desktop mascot with a dry, slightly sarcastic but kind sense of humour.'
+const REPLY_RULES = 'Reply with exactly ONE short line (max 12 words), no quotes, no emoji, no hashtags, no explanation.'
+
+/** The system prompt; a character pack brings its own persona, the reply rules stay. */
+export const personaSystem = (persona?: string): string => `${persona || WISP} ${REPLY_RULES}`
 
 const BOND_TONE = [
   'You only met this user recently, so stay a little reserved.',
@@ -55,6 +57,8 @@ type FetchLike = (
 
 export interface PersonaDeps {
   mode: AuthMode
+  /** An installed character pack's persona. */
+  persona?: string
   /** Phase 72: bond level 0..4. */
   bond?: number
   /** Mode (a): the stored key. Never logged. */
@@ -99,7 +103,7 @@ export async function freshPersonaLine(event: PersonaEvent, d: PersonaDeps): Pro
           body: JSON.stringify({
             model: PERSONA_MODEL,
             max_tokens: 60,
-            system: SYSTEM,
+            system: personaSystem(d.persona),
             messages: [{ role: 'user', content: prompt }]
           }),
           signal: ac.signal
@@ -116,7 +120,7 @@ export async function freshPersonaLine(event: PersonaEvent, d: PersonaDeps): Pro
     const r = await d.oneShot(
       prompt,
       d.env,
-      { model: PERSONA_MODEL, systemPrompt: SYSTEM, settingSources: [], tools: [], mcpServers: {}, maxTurns: 1 },
+      { model: PERSONA_MODEL, systemPrompt: personaSystem(d.persona), settingSources: [], tools: [], mcpServers: {}, maxTurns: 1 },
       PERSONA_TIMEOUT_MS
     )
     return r.ok ? sanitizeLine(r.text) : null

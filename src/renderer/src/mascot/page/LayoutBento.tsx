@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react'
 import { SectionCard } from '../../ui/controls'
 import { getCharacter, subscribeCharacter } from '../characters'
 import { useMascotInputs } from '../MascotController'
-import { CHARACTER_LABELS } from '../pictureLayout'
+import { useCharacterLabel } from '../packs'
 import type { AnimationTest } from '../useAnimationTest'
 import { Card, type CardId } from './cards'
 import { CharacterPicker, Stage } from './parts'
@@ -14,6 +14,7 @@ const GRID: [CardId, 'third' | 'half' | 'full'][] = [
   ['size', 'third'],
   ['movement', 'third'],
   ['bond', 'full'],
+  ['packs', 'full'],
   ['claude', 'half'],
   ['you', 'half'],
   ['pet', 'third'],
@@ -26,6 +27,7 @@ const GRID: [CardId, 'third' | 'half' | 'full'][] = [
 
 export function LayoutBento({ test }: { test: AnimationTest }): React.JSX.Element {
   const character = useSyncExternalStore(subscribeCharacter, getCharacter)
+  const label = useCharacterLabel(character)
   const m = useMascotInputs()
   return (
     <div className="mp-bento-wrap">
@@ -33,7 +35,7 @@ export function LayoutBento({ test }: { test: AnimationTest }): React.JSX.Elemen
         <div className="mp-hero">
           <Stage test={test} />
           <div className="mp-hero-info">
-            <h2>{CHARACTER_LABELS[character]}</h2>
+            <h2>{label}</h2>
             <p className="ui-sub">
               {m.state}, feeling {m.emotion}
             </p>

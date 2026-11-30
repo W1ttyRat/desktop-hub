@@ -142,3 +142,26 @@ Open `.ora`, Save As `.psd` (ctrl+shift+s). New name per iteration so an import 
   the selection, visible only when the key is reopened.
 - Dragging the centre of an unselected warp moves the whole warp: box-select points.
 - "Add parameter" inserts after the selected row.
+
+## Character packs
+A new mascot without code changes: a folder or `.zip` with `character.json` and Live2D model files, imported on the
+Mascot page. The quickest example is an export of a built-in character (same page). Format and limits:
+`src/shared/packs/manifest.ts`. A pack holds only `.json`, `.moc3`, `.png`, `.txt` and `.md` files (system files like
+`desktop.ini` are skipped), at most 100 files, 20 MB each and 60 MB together. Only the files named in `character.json`
+are copied, to `<userData>/character-packs/<name>/`.
+
+| Key | Content |
+| --- | --- |
+| `format` | `1` |
+| `name` | Up to 40 characters; a name in use gets a number. "Import as" on the page replaces it. |
+| `persona` | Up to 600 characters, the system prompt of fresh speech lines (bank lines are shared). |
+| `voice` | `neural` (`sid` Kokoro speaker, `speed`); optional Windows fallback `voices`, `pitch`, `rate`, `volume`; optional `wake` (`phrase`, `keywords` as the spotter's token lines, like `WAKE_KEYWORDS`). No `wake`: no wake word. |
+| `models` | `stand` (required), `walk`, `sit`, each with `moc` and `textures` in the texture order of the export. `sit` also needs `seat`: `y` (the art row on the edge, model px) and `height` (figure height, fraction of the canvas). |
+| `motion` | Optional: `walk` and `run` leg swing, `frontHair` (`nod` or `swing`), `gains` (`RigGains` in `shared/mascot/live2d.ts`). The defaults are calm. |
+| `parameters` | Optional motion and expression mapping, the hub's name to the model's id, e.g. `{ "ParamMouthForm": "ParamMouthSmile" }`. Unlisted names are used as they are. |
+| `signature` | `crystals`, `arcs`, `halo` or `none`. Arcs are placed along Volt's ribbons and coat. |
+| `halo` | `true` when the highest art mesh is a halo, which the halo effect then follows. |
+| `portrait` | Optional `.png` for the character picker. |
+
+Paths are relative, with `/`. A pack has no sprite strips: it is always Live2D, and Shard's Illustrated art is drawn if
+its model cannot load.

@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
-import type { HostEvent } from '@shared/voice/voice'
+import { VOICE_PROFILES, type HostEvent } from '@shared/voice/voice'
 import { VoiceHost } from './host'
 
 // Real System.Speech on Windows: synthesize a sentence to a WAV, then recognize it through the same host.
@@ -45,7 +45,7 @@ describe.skipIf(!live)('voice host (System.Speech loopback)', () => {
     for (const who of ['shard', 'volt', 'nyx'] as const) {
       const events: HostEvent[] = []
       host.onEvent = (e) => events.push(e)
-      await host.speak('Hi. <Tom & Jerry> said "ok".', who)
+      await host.speak('Hi. <Tom & Jerry> said "ok".', VOICE_PROFILES[who])
       const start = Date.now()
       while (!events.some((e) => e.t === 'speak-end' || e.t === 'error') && Date.now() - start < 20_000) await new Promise((r) => setTimeout(r, 50))
       host.onEvent = () => {}

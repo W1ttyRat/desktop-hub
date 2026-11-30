@@ -7,6 +7,7 @@ import { MOVE_STYLES } from '@shared/mascot/zap'
 import { Field, Segmented, SelectField, SliderField, Toggle } from '../../ui/controls'
 import { getArtStyle, setArtStyle, stylesOf, subscribeArtStyle } from '../artStyle'
 import { getCharacter, subscribeCharacter } from '../characters'
+import { isBuiltinCharacter } from '../pictureLayout'
 import { live2dStatus, subscribeLive2d } from '../live2d/live2dPlayer'
 import { useMascotInputs } from '../MascotController'
 import { loadSignatureFx, moveSettings, roamArea, saveMoveStyle, saveRoamArea, saveSignatureFx } from '../roamSettings'
@@ -30,7 +31,7 @@ export function LookCard(): React.JSX.Element {
       />
       {live2dFailed && (
         <p className="error" data-testid="mascot-live2d-failed">
-          Live2D did not load, showing Illustrated
+          {isBuiltinCharacter(character) ? 'Live2D did not load, showing Illustrated' : "This pack's model did not load, showing Shard"}
         </p>
       )}
       <Toggle

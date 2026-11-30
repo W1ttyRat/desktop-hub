@@ -94,6 +94,24 @@ describe('SpeechInput', () => {
     expect(events.errors[0]).toContain('gone')
   })
 
+  it('drops a start whose lookup finishes after a newer start or a stop', async () => {
+    const { input, wakeClient } = setup()
+    let arrive: (keywords: string[]) => void = () => {}
+    const slow = (): Promise<string[]> => new Promise((resolve) => (arrive = resolve))
+    const stale = input.startWake('pack:slow', slow)
+    await input.startWake('nyx')
+    arrive(['A'])
+    await stale
+    expect(wakeClient.call).toHaveBeenCalledTimes(1)
+    expect(wakeClient.call).toHaveBeenCalledWith({ c: 'wake-start', modelDir: 'kws', keywordsFile: join(dir, 'wake-nyx.txt') })
+
+    const stopped = input.startWake('pack:slow', slow)
+    input.stopWake()
+    arrive(['A'])
+    await stopped
+    expect(wakeClient.call).toHaveBeenCalledTimes(1)
+  })
+
   it('refuses the wake word without its model', async () => {
     await expect(setup(true, false).input.startWake('shard')).rejects.toThrow('download')
   })

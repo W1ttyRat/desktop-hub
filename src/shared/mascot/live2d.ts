@@ -5,33 +5,140 @@ import { GROUND } from './rig'
 import { PERCH_SEAT_FRAC, SHARD_AXIS_FRAC, type ArtStyle, type BodyMotion, type ClipName } from './sprites'
 
 export const LIVE2D_CHARACTERS = ['shard', 'volt', 'nyx'] as const
-export type Live2dCharacter = (typeof LIVE2D_CHARACTERS)[number]
-export const isLive2dCharacter = (c: string): c is Live2dCharacter => (LIVE2D_CHARACTERS as readonly string[]).includes(c)
+export type BuiltinLive2d = (typeof LIVE2D_CHARACTERS)[number]
+/** A built-in character or an installed pack (`pack:<slug>`). */
+export type Live2dCharacter = BuiltinLive2d | `pack:${string}`
+
+/** The poses a character may have a model of its own for, besides the standing one. */
+export type ExtraPose = 'walk' | 'sit'
+const POSE_CLIPS: Record<ExtraPose, readonly ClipName[]> = { walk: ['walk'], sit: ['perch', 'perch_music'] }
 
 /** A model on disk: the standing one is named after the character; poses it cannot make have their own (phase 42). */
-export type Live2dModelId = Live2dCharacter | 'shard-walk' | 'shard-sit' | 'volt-walk' | 'volt-sit' | 'nyx-walk' | 'nyx-sit'
-const CLIP_MODELS: Partial<Record<Live2dCharacter, Partial<Record<ClipName, Live2dModelId>>>> = {
-  shard: { walk: 'shard-walk', perch: 'shard-sit', perch_music: 'shard-sit' },
-  volt: { walk: 'volt-walk', perch: 'volt-sit', perch_music: 'volt-sit' },
-  nyx: { walk: 'nyx-walk', perch: 'nyx-sit', perch_music: 'nyx-sit' }
-}
-/** The model that draws this clip. A clip without a model of its own uses the standing one, also asleep and lying. */
-export const modelFor = (char: Live2dCharacter, clip: ClipName): Live2dModelId => CLIP_MODELS[char]?.[clip] ?? char
-/** The character's models besides the standing one. */
-export const extraModels = (char: Live2dCharacter): Live2dModelId[] => [...new Set(Object.values(CLIP_MODELS[char] ?? {}))].filter((id) => id !== char)
+export type Live2dModelId = string
+const poseModelId = (char: Live2dCharacter, pose: ExtraPose): Live2dModelId => (char.startsWith('pack:') ? `${char}#${pose}` : `${char}-${pose}`)
 
 /** Strides (both legs) per second at walking speed; running multiplies it by the clip rate. */
 const STRIDE_HZ = 1.4
-/**
- * `ParamWalk` size while walking and running. Running covers 2.5x the ground with only 1.7x the strides, so one swing
- * size would slide the feet; these match the roamer's speeds at the medium size. Volt's legs are about 18% longer for
- * the same figure height, so she swings less. Nyx's are 2% longer than Shard's.
- */
-const SWING: Record<Live2dCharacter, { walk: number; run: number }> = {
-  shard: { walk: 0.65, run: 1 },
-  volt: { walk: 0.55, run: 0.85 },
-  nyx: { walk: 0.64, run: 0.98 }
+
+export interface RigGains {
+  angleX: number
+  angleY: number
+  angleZ: number
+  sway: number
+  bodyZ: number
+  bodySway: number
+  /** How far the head hangs asleep, look units. */
+  droop: number
+  /** Deepest head dip a mood may hold, parameter degrees. */
+  dip: number
 }
+/** For a pack that sets none: calm, so an unknown rig is not pushed past its angles. */
+export const DEFAULT_GAINS: RigGains = { angleX: 17, angleY: 13, angleZ: 4, sway: 1.5, bodyZ: 2, bodySway: 1, droop: 0.5, dip: 10 }
+
+/**
+ * Where a seated model sits: the art row that rests on the edge, in model px, and hair top to boot soles as a fraction
+ * of the canvas height.
+ */
+export interface Seat {
+  y: number
+  height: number
+}
+
+/** What the motion code needs to know about one character's models. */
+export interface Rig {
+  /**
+   * `ParamWalk` size while walking and running. Running covers 2.5x the ground with only 1.7x the strides, so one swing
+   * size would slide the feet; these match the roamer's speeds at the medium size.
+   */
+  walk: number
+  run: number
+  /** Front hair bobs with nods, or swings with turns. */
+  frontHair: 'nod' | 'swing'
+  gains: RigGains
+  /** Has a walking model. */
+  walkModel: boolean
+  /** The seated model's seat; null = no seated model. */
+  seat: Seat | null
+  /** The models have a halo: the highest art mesh. */
+  halo: boolean
+}
+
+/**
+ * The built-in rigs. Volt's legs are about 18% longer than Shard's for the same figure height, so she swings less. Nyx's
+ * are 2% longer. Seats: `LEDGE_TOP` in `split_shard_sit.py`, `SEAT` in `split_volt_sit.py` and, in canvas px,
+ * `split_nyx_sit.py`. A seat height is about as large as the room below the seat allows, so a seated head is smaller than
+ * the standing model's. Volt has more below the seat. Nyx's height gives her the standing model's head size; her twin
+ * tails fill the width. Volt's rig shows gaps beyond its angles.
+ */
+const BUILTIN_RIGS: Record<BuiltinLive2d, Rig> = {
+  shard: {
+    walk: 0.65,
+    run: 1,
+    frontHair: 'nod',
+    gains: { angleX: 24, angleY: 18, angleZ: 6, sway: 3, bodyZ: 3, bodySway: 2, droop: 0.8, dip: 18 },
+    walkModel: true,
+    seat: { y: 871, height: 0.79 },
+    halo: false
+  },
+  volt: {
+    walk: 0.55,
+    run: 0.85,
+    frontHair: 'swing',
+    gains: { angleX: 17, angleY: 14, angleZ: 4, sway: 2, bodyZ: 2.5, bodySway: 1.5, droop: 0.8, dip: 14 },
+    walkModel: true,
+    seat: { y: 640, height: 0.74 },
+    halo: false
+  },
+  nyx: {
+    walk: 0.64,
+    run: 0.98,
+    frontHair: 'swing',
+    // Long tails tilt with the head, and the crown shows a rim near the full turn, so she stays calm. A held head dip
+    // shows that rim past about -5 degrees, so asleep she hardly hangs her head.
+    gains: { angleX: 17, angleY: 13, angleZ: 4, sway: 1.5, bodyZ: 2, bodySway: 1, droop: 0.2, dip: 5 },
+    walkModel: true,
+    seat: { y: 1550, height: 0.847 },
+    halo: true
+  }
+}
+
+const rigs = new Map<Live2dCharacter, Rig>(LIVE2D_CHARACTERS.map((c) => [c, BUILTIN_RIGS[c]]))
+/** Seats by seated model. */
+const seats = new Map<Live2dModelId, Seat>()
+function addSeat(char: Live2dCharacter, rig: Rig): void {
+  if (rig.seat) seats.set(poseModelId(char, 'sit'), rig.seat)
+}
+for (const [c, rig] of rigs) addSeat(c, rig)
+
+/** Adds or replaces a pack's rig. */
+export function registerRig(char: `pack:${string}`, rig: Rig): void {
+  unregisterRig(char)
+  rigs.set(char, rig)
+  addSeat(char, rig)
+}
+export function unregisterRig(char: `pack:${string}`): void {
+  rigs.delete(char)
+  seats.delete(poseModelId(char, 'sit'))
+}
+
+export const isLive2dCharacter = (c: string): c is Live2dCharacter => rigs.has(c as Live2dCharacter)
+export const hasHalo = (c: Live2dCharacter): boolean => rigs.get(c)?.halo ?? false
+export const builtinMotion = (c: BuiltinLive2d): Pick<Rig, 'walk' | 'run' | 'frontHair' | 'gains'> => {
+  const { walk, run, frontHair, gains } = BUILTIN_RIGS[c]
+  return { walk, run, frontHair, gains: { ...gains } }
+}
+export const builtinSeat = (c: BuiltinLive2d): Seat => ({ ...(BUILTIN_RIGS[c].seat as Seat) })
+
+const posesOf = (rig: Rig | undefined): ExtraPose[] => [...(rig?.walkModel ? (['walk'] as const) : []), ...(rig?.seat ? (['sit'] as const) : [])]
+
+/** The model that draws this clip. A clip without a model of its own uses the standing one, also asleep and lying. */
+export function modelFor(char: Live2dCharacter, clip: ClipName): Live2dModelId {
+  const pose = posesOf(rigs.get(char)).find((p) => POSE_CLIPS[p].includes(clip))
+  return pose ? poseModelId(char, pose) : char
+}
+/** The character's models besides the standing one. */
+export const extraModels = (char: Live2dCharacter): Live2dModelId[] => posesOf(rigs.get(char)).map((p) => poseModelId(char, p))
+
 /** Body bob as a fraction of the figure height. */
 const STRIDE_BOB = 0.012
 
@@ -93,18 +200,7 @@ export function usesStrip(char: Live2dCharacter, clip: ClipName, packed: boolean
   return packed && seated && !(ownReady && isSeatedModel(modelFor(char, clip)))
 }
 
-/**
- * Per seated model: the art row that rests on the edge, in model px (`LEDGE_TOP` in `split_shard_sit.py`, `SEAT` in
- * `split_volt_sit.py` and, in canvas px, `split_nyx_sit.py`), and hair top to boot soles as a fraction of the canvas height. The height is about as large as
- * the room below the seat allows, so a seated head is smaller than the standing model's. Volt has more below the seat.
- * Nyx's height gives her the standing model's head size; her twin tails fill the width.
- */
-const SEATS: Partial<Record<Live2dModelId, { y: number; height: number }>> = {
-  'shard-sit': { y: 871, height: 0.79 },
-  'volt-sit': { y: 640, height: 0.74 },
-  'nyx-sit': { y: 1550, height: 0.847 }
-}
-export const isSeatedModel = (id: Live2dModelId): boolean => SEATS[id] !== undefined
+export const isSeatedModel = (id: Live2dModelId): boolean => seats.has(id)
 
 /** Top of the figure as a fraction of the canvas height; like the strips, with headroom for looking up. */
 const TOP_FRAC = 0.045
@@ -132,7 +228,7 @@ export function placeFigure(box: FigureBox, width: number, height: number): { sc
 
 /** Where a model goes in the canvas: a standing one has its feet on the ground, a seated one its seat on the edge. */
 export function placeModel(id: Live2dModelId, box: FigureBox, width: number, height: number): { scale: number; x: number; y: number } {
-  const seat = SEATS[id]
+  const seat = seats.get(id)
   if (seat === undefined) return placeFigure(box, width, height)
   // Not fitted to the canvas height like a standing figure: the shorter seated one would grow.
   const scale = (height * seat.height) / Math.max(1, box.bottom - box.top)
@@ -167,30 +263,9 @@ export function figureBox(data: Uint8ClampedArray, w: number, h: number): Figure
   return { left, right: right + 1, top, bottom: bottom + 1, feetX: (feetL + feetR + 1) / 2 }
 }
 
-interface Gains {
-  angleX: number
-  angleY: number
-  angleZ: number
-  sway: number
-  bodyZ: number
-  bodySway: number
-  /** How far the head hangs asleep, look units. */
-  droop: number
-  /** Deepest head dip a mood may hold, parameter degrees. */
-  dip: number
-}
 /** Head dip and tilt on the beat, parameter degrees. */
 const BEAT_NOD = 14
 const BEAT_TILT = 8
-
-/** Volt's rig shows gaps beyond these angles. */
-const GAINS: Record<Live2dCharacter, Gains> = {
-  shard: { angleX: 24, angleY: 18, angleZ: 6, sway: 3, bodyZ: 3, bodySway: 2, droop: 0.8, dip: 18 },
-  volt: { angleX: 17, angleY: 14, angleZ: 4, sway: 2, bodyZ: 2.5, bodySway: 1.5, droop: 0.8, dip: 14 },
-  // Long tails tilt with the head, and the crown shows a rim near the full turn, so she stays calm. A held head dip
-  // shows that rim past about -5 degrees, so asleep she hardly hangs her head.
-  nyx: { angleX: 17, angleY: 13, angleZ: 4, sway: 1.5, bodyZ: 2, bodySway: 1, droop: 0.2, dip: 5 }
-}
 
 /** The numeric parts of a mood face, eased so leaving a mood does not snap the head. */
 const FACE_KEYS = ['headX', 'headY', 'headZ', 'bodyZ', 'eyeX', 'eyeY', 'brow', 'mouth'] as const
@@ -289,14 +364,18 @@ export class Live2dMotion {
   }
   /** Where the legs are in the stride, radians; 0 while not walking so a walk starts from the stance. */
   stride = 0
+  /** Kept, so a pack removed while it is drawn does not pull the rig away. */
+  private readonly rig: Rig
   constructor(
-    private readonly char: Live2dCharacter,
+    char: Live2dCharacter,
     private readonly rand: () => number = Math.random
-  ) {}
+  ) {
+    this.rig = rigs.get(char) ?? BUILTIN_RIGS.shard
+  }
 
   step(f: Live2dFrame, dtRaw: number): Record<string, number> {
     const dt = clamp(dtRaw, 0, 0.05)
-    const g = GAINS[this.char]
+    const g = this.rig.gains
     const s = f.inputs
     const t = (this.t += dt)
     const asleep = s.state === 'sleeping' || s.pose === 'sleep' || s.pose === 'laydown_sleep'
@@ -361,17 +440,17 @@ export class Live2dMotion {
     for (const key of FACE_KEYS) face[key] += ((f.face?.[key] ?? 0) - face[key]) * kf
     const brow = clamp(this.brow + face.brow + Math.sin(t * 0.5) * 0.15 + ly * 0.3, -1, 1)
 
-    // Shard's front hair bobs with nods; Volt's front locks swing with turns.
+    // Front hair bobs with nods (Shard) or swings with turns (the others' front locks).
     // Sitting: the legs swing lazily; with music one leg kicks out on every beat and the head dips with it.
     const music = f.sit === 'perch_music'
     const beat = Math.cos(t * BEAT_HZ * Math.PI)
     const legSwing = music ? beat : f.sit ? Math.sin(t * IDLE_SWING_HZ * 2 * Math.PI) * IDLE_SWING : 0
     const nod = music ? beat ** 4 : 0
 
-    const frontTo = this.char === 'shard' ? dy * 0.8 + lift + Math.sin(t * 1.3) * 0.3 : push * 0.7 + Math.sin(t * 1.3) * 0.2
+    const frontTo = this.rig.frontHair === 'nod' ? dy * 0.8 + lift + Math.sin(t * 1.3) * 0.3 : push * 0.7 + Math.sin(t * 1.3) * 0.2
     return {
       // Swing is -1..1 (which leg is forward); step lifts the leg on its way forward. Models without legs ignore both.
-      ParamWalk: Math.sin(this.stride) * SWING[this.char][f.walk > 1 ? 'run' : 'walk'],
+      ParamWalk: Math.sin(this.stride) * this.rig[f.walk > 1 ? 'run' : 'walk'],
       ParamStep: f.walk > 0 ? Math.cos(this.stride) : 0,
       ParamLegSwing: legSwing,
       // A mood stays within the angles the rig was made for.

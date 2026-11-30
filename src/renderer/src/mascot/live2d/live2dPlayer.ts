@@ -7,6 +7,7 @@ import {
   addMotion,
   extraModels,
   figureBox,
+  hasHalo,
   isSeatedModel,
   lieMotion,
   Live2dMotion,
@@ -22,6 +23,7 @@ import type { MascotInputs } from '@shared/mascot/mascot'
 import type { MoodFace } from '@shared/mascot/mood'
 import { CANVAS_BLEED, GROUND, MASCOT_ASPECT } from '@shared/mascot/rig'
 import { SHARD_AXIS_FRAC, type BodyMotion, type ClipName } from '@shared/mascot/sprites'
+import { onPackRemoved, parameterMap } from '../packs'
 import type { FigureAnchor } from '../signaturePaint'
 import type { ModelView } from './loadModel'
 
@@ -47,6 +49,7 @@ interface Figure {
 }
 /** Moving state of one character, shared by its models so gaze, springs and blink carry over a model swap. */
 interface Actor {
+  generation: number
   motion: Live2dMotion
   last: number
   win: { x: number; y: number }
@@ -67,7 +70,7 @@ export function subscribeLive2d(l: () => void): () => void {
 
 /** Is the clip's own model loaded? Asking starts the load, also while a strip is drawn in its place. */
 export function live2dClipReady(c: Live2dCharacter, clip: ClipName): boolean {
-  return figure(modelFor(c, clip)).status === 'ready'
+  return figure(modelFor(c, clip), c).status === 'ready'
 }
 
 /** Body motion of a seated model: none, so the seat stays on the edge (the beat is in its parameters). */
@@ -109,7 +112,7 @@ function measure(v: ModelView): FigureBox {
 }
 
 /** Returns the model's figure, starting the load on first use. */
-function figure(id: Live2dModelId): Figure {
+function figure(id: Live2dModelId, char: Live2dCharacter): Figure {
   const known = figures.get(id)
   if (known) return known
   const f: Figure = { status: 'loading', view: null, box: null, halo: null, hit: null, hitAt: 0 }
@@ -117,10 +120,13 @@ function figure(id: Live2dModelId): Figure {
   void (async () => {
     try {
       const { loadModel } = await import('./loadModel')
-      f.view = await loadModel(id, () => fail(f, 'WebGL context lost'))
+      const view = await loadModel(id, () => fail(f, 'WebGL context lost'))
+      // Its pack was removed while it loaded.
+      if (figures.get(id) !== f) return view.destroy()
+      f.view = view
       f.box = measure(f.view)
-      // Asked right after the neutral measuring frame. Every Nyx model has the halo.
-      if (id.startsWith('nyx')) f.halo = f.view.topPart()
+      // Asked right after the neutral measuring frame. Every model of a character with a halo has it.
+      if (hasHalo(char)) f.halo = f.view.topPart()
       f.status = 'ready'
       emit()
     } catch (e) {
@@ -130,12 +136,29 @@ function figure(id: Live2dModelId): Figure {
   return f
 }
 
+/** The moving state per character is made anew too, so a pack imported again moves by its new rig. */
+let generation = 0
+
+onPackRemoved((pack) => {
+  for (const [id, f] of figures) {
+    if (id !== pack && !id.startsWith(`${pack}#`)) continue
+    figures.delete(id)
+    if (lastDraw?.f === f) lastDraw = null
+    try {
+      f.view?.destroy()
+    } catch {
+      /* a lost context may refuse */
+    }
+  }
+  generation++
+})
+
 function actor(owner: object, char: Live2dCharacter): Actor {
   let byChar = actors.get(owner)
   if (!byChar) actors.set(owner, (byChar = new Map()))
   let a = byChar.get(char)
-  if (!a) {
-    a = { motion: new Live2dMotion(char), last: 0, win: { x: window.screenX, y: window.screenY }, params: {} }
+  if (!a || a.generation !== generation) {
+    a = { generation, motion: new Live2dMotion(char), last: 0, win: { x: window.screenX, y: window.screenY }, params: {} }
     byChar.set(char, a)
   }
   return a
@@ -177,14 +200,14 @@ export type Live2dDrawn = Live2dModelId | 'loading' | null
 
 /** Draws the figure. While the standing model loads nothing is drawn; a clip's own model falls back to it. */
 export function drawLive2d(ctx: CanvasRenderingContext2D, d: Live2dDraw): Live2dDrawn {
-  const base = figure(d.char)
+  const base = figure(d.char, d.char)
   if (base.status === 'failed') return null
   lastDraw = null
   if (!base.view) return 'loading'
   // Load the other models early, so the first step or sitting down does not wait for them.
-  extraModels(d.char).forEach(figure)
+  extraModels(d.char).forEach((id) => figure(id, d.char))
   const wanted = modelFor(d.char, d.clip)
-  const ownFigure = wanted === d.char ? null : figure(wanted)
+  const ownFigure = wanted === d.char ? null : figure(wanted, d.char)
   const own = ownFigure?.status === 'ready'
   const f = ownFigure && own ? ownFigure : base
   if (!f.view || !f.box) return 'loading'
@@ -211,7 +234,9 @@ export function drawLive2d(ctx: CanvasRenderingContext2D, d: Live2dDraw): Live2d
     }
     const at = placeModel(id, f.box, w, h)
     // Placed in the figure box, then shifted right by the bleed.
-    v.render(a.params, { ...at, x: at.x + pad }, Math.min(50, dt * 1000))
+    const map = parameterMap(d.char)
+    const params = map ? Object.fromEntries(Object.entries(a.params).map(([k, value]) => [map[k] ?? k, value])) : a.params
+    v.render(params, { ...at, x: at.x + pad }, Math.min(50, dt * 1000))
     // A model with moving legs only bobs; the standing model keeps the clip's whole-body walk motion.
     const upright = isSeatedModel(id) ? STILL : own && d.clip === 'walk' ? strideMotion(a.motion.stride) : d.motion
     const fx = d.width * SHARD_AXIS_FRAC

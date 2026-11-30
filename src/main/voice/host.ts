@@ -1,6 +1,6 @@
 import { spawn as nodeSpawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { createInterface } from 'node:readline'
-import { VOICE_PROFILES, parseHostLine, ssmlFor, type HostCommand, type HostEvent, type VoiceCharacter } from '@shared/voice/voice'
+import { parseHostLine, ssmlFor, type HostCommand, type HostEvent, type VoiceProfile } from '@shared/voice/voice'
 import { encodedHostScript } from './hostScript'
 
 type Spawn = (cmd: string, args: string[]) => ChildProcessWithoutNullStreams
@@ -139,13 +139,12 @@ export class VoiceHost {
     return e.t === 'heard' ? e.text : ''
   }
 
-  async speak(text: string, character?: VoiceCharacter): Promise<void> {
+  async speak(text: string, profile?: VoiceProfile): Promise<void> {
     await this.start()
-    if (!character) {
+    if (!profile) {
       this.send({ c: 'speak', b64: Buffer.from(text, 'utf8').toString('base64') })
       return
     }
-    const profile = VOICE_PROFILES[character]
     this.send({ c: 'speak', b64: Buffer.from(ssmlFor(text, profile), 'utf8').toString('base64'), ssml: true, voices: profile.voices })
   }
 

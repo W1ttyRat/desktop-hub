@@ -8,6 +8,7 @@ import { voiceChannels, type VoiceApi } from './voice'
 import { toolsChannels, type ToolsApi } from './tools'
 import { notificationsChannels, type NotificationsApi } from './notifications'
 import { metricsChannels, type MetricsApi } from './metrics'
+import { packsChannels, type PacksApi } from './packs'
 
 export * from './ui'
 export * from './auth'
@@ -18,6 +19,7 @@ export * from './voice'
 export * from './tools'
 export * from './notifications'
 export * from './metrics'
+export * from './packs'
 
 /** The API exposed on `window.hub` by the preload script. */
 export interface HubApi
@@ -29,7 +31,8 @@ export interface HubApi
     VoiceApi,
     ToolsApi,
     NotificationsApi,
-    MetricsApi {}
+    MetricsApi,
+    PacksApi {}
 
 export const IPC = {
   ...uiChannels,
@@ -40,5 +43,6 @@ export const IPC = {
   ...voiceChannels,
   ...toolsChannels,
   ...notificationsChannels,
-  ...metricsChannels
+  ...metricsChannels,
+  ...packsChannels
 } as const

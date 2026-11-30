@@ -4,15 +4,9 @@
  */
 import type { Renderer as PixiRenderer } from '@pixi/core'
 import type { Live2dModelId } from '@shared/mascot/live2d'
+import { modelSource } from './modelSource'
 
 const coreUrls = import.meta.glob('../../../../../resources/live2d/core/*.js', { query: '?url', import: 'default' }) as Record<string, () => Promise<string>>
-const files = import.meta.glob('../../../../../resources/live2d/*/*.{moc3,png}', { query: '?url', import: 'default' }) as Record<string, () => Promise<string>>
-
-async function urlOf(end: string): Promise<string> {
-  const key = Object.keys(files).find((k) => k.endsWith(end))
-  if (!key) throw new Error(`missing ${end}`)
-  return new URL(await files[key](), document.baseURI).href
-}
 
 let corePromise: Promise<void> | null = null
 /** pixi-live2d-display throws at import when Core is not there yet, so Core comes first as a plain script. */
@@ -52,19 +46,18 @@ let shared: PixiRenderer | null = null
 
 export async function loadModel(id: Live2dModelId, onLost: () => void): Promise<ModelView> {
   await loadCore()
-  const [{ Renderer, ShaderSystem }, { install }, { Live2DModel }, moc, texture] = await Promise.all([
+  const [{ Renderer, ShaderSystem }, { install }, { Live2DModel, Cubism4ModelSettings }] = await Promise.all([
     import('@pixi/core'),
     import('@pixi/unsafe-eval'),
-    import('pixi-live2d-display/cubism4'),
-    urlOf(`/live2d/${id}/${id}.moc3`),
-    urlOf(`/live2d/${id}/texture_00.png`)
+    import('pixi-live2d-display/cubism4')
   ])
   install({ ShaderSystem })
   // Settings are built here: Vite renames the files, so the relative paths of a model3.json would not resolve.
-  const model = await Live2DModel.from(
-    { url: document.baseURI, Version: 3, FileReferences: { Moc: moc, Textures: [texture] } },
-    { autoInteract: false, autoUpdate: false }
-  )
+  const source = await modelSource(id)
+  const settings = new Cubism4ModelSettings({ url: document.baseURI, Version: 3, FileReferences: { Moc: source.moc, Textures: source.textures } })
+  // Every path is a whole URL already; the library's own resolving would mangle a pack's blob URLs.
+  settings.resolveURL = (path: string) => path
+  const model = await Live2DModel.from(settings, { autoInteract: false, autoUpdate: false }).finally(() => source.release())
   const renderer = (shared ??= new Renderer({ width: 64, height: 64, backgroundAlpha: 0, antialias: true }))
   const canvas = renderer.view
   canvas.addEventListener('webglcontextlost', onLost)
