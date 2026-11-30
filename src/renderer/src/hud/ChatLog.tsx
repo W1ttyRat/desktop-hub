@@ -1,0 +1,52 @@
+// The transcript: messages, notices, tool calls and the session state lines.
+import type { ChatState } from "./chatState";
+import { Frame } from "./Frame";
+import { Markdown } from "./Markdown";
+import { ToolCall } from "./ToolCall";
+
+export function ChatLog({
+  chat,
+  endRef,
+  onScroll,
+}: {
+  chat: ChatState;
+  endRef: React.RefObject<HTMLDivElement | null>;
+  onScroll(e: React.UIEvent<HTMLDivElement>): void;
+}): React.JSX.Element {
+  return (
+    <div className="chat-log" onScroll={onScroll}>
+      {chat.items.length === 0 && (
+        <p className="dim">Say something, or type / for commands.</p>
+      )}
+      {chat.items.map((i) =>
+        i.kind === "user" ? (
+          <Frame key={i.id} flip padded={false} className="msg user">
+            <div className="frame-in">{i.text}</div>
+          </Frame>
+        ) : i.kind === "text" ? (
+          <div key={i.id} className="msg claude">
+            <Markdown text={i.text} />
+          </div>
+        ) : i.kind === "notice" ? (
+          <p key={i.id} className="notice">
+            {i.text}
+          </p>
+        ) : (
+          <ToolCall key={i.id} item={i} />
+        ),
+      )}
+      {chat.status === "running" && (
+        <p className="dim thinking">Claude is working…</p>
+      )}
+      {chat.status === "error" && (
+        <p className="error">Session error: {chat.error ?? "unknown"}</p>
+      )}
+      {chat.status === "closed" && (
+        <p className="error">
+          {chat.error ?? "The Claude process ended. Close this tab and open a new one."}
+        </p>
+      )}
+      <div ref={endRef} />
+    </div>
+  );
+}
