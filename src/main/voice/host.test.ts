@@ -28,7 +28,8 @@ describe.skipIf(!live)('voice host (System.Speech loopback)', () => {
     expect(heard).toContain('files')
   }, 60_000)
 
-  it('speaks with a viseme stream and ends cleanly', async () => {
+  // Visemes need a real audio output device, which CI runners don't have.
+  it.skipIf(process.env.CI)('speaks with a viseme stream and ends cleanly', async () => {
     const events: HostEvent[] = []
     host.onEvent = (e) => events.push(e)
     await host.speak('Hello there, this is a test.')
