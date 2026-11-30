@@ -4,7 +4,7 @@ import { BrowserWindow, app, ipcMain, net } from 'electron'
 import { IPC } from '@shared/ipc'
 import type { VoiceModelStatus } from '@shared/voice/neuralSpeech'
 import { isAudioChunk, isMicLight, type MicLight } from '@shared/voice/speech'
-import { MAX_SPOKEN_CHARS, type DownloadId, type VoiceEvent, type VoiceProfile } from '@shared/voice/voice'
+import { MAX_SPOKEN_CHARS, type DownloadId, type VoiceEvent } from '@shared/voice/voice'
 import { characterVoice } from '../packs/packs'
 import { VoiceHost } from './host'
 import { NeuralSpeaker } from './neuralSpeaker'
@@ -107,9 +107,12 @@ function stopSpeaking(): void {
 }
 
 /** The character's natural voice when it is installed; Windows speech otherwise, or when it fails. */
-async function speak(text: string, profile?: VoiceProfile): Promise<void> {
+async function speak(text: string, character: unknown): Promise<void> {
   stopSpeaking()
   const mine = request
+  // Looking up a pack reads the disk, so a newer request or a stop may arrive meanwhile.
+  const profile = (await characterVoice(character))?.profile
+  if (mine !== request) return
   if (profile && getModel().status().state === 'ready') {
     try {
       // The audio is played by the voice host, so it has to be running.
@@ -137,10 +140,12 @@ export function registerVoiceIpc(): void {
     return getSpeech().transcribe(samples)
   })
   ipcMain.handle(IPC.voiceWakeStart, async (_e, character: unknown) => {
-    const voice = await characterVoice(character)
-    if (!voice) throw new Error('Unknown character')
-    if (!voice.keywords.length) throw new Error('This character has no wake phrase.')
-    await getSpeech().startWake(character as string, voice.keywords)
+    await getSpeech().startWake(String(character), async () => {
+      const voice = await characterVoice(character)
+      if (!voice) throw new Error('Unknown character')
+      if (!voice.keywords.length) throw new Error('This character has no wake phrase.')
+      return voice.keywords
+    })
   })
   ipcMain.on(IPC.voiceWakeAudio, (_e, samples: unknown) => {
     if (isAudioChunk(samples)) speech?.wakeAudio(samples)
@@ -154,7 +159,7 @@ export function registerVoiceIpc(): void {
   ipcMain.handle(IPC.voiceListenStop, () => getHost().stopListening())
   ipcMain.handle(IPC.voiceSpeak, async (_e, text: unknown, character: unknown) => {
     if (typeof text !== 'string' || !text.trim()) return
-    await speak(text.slice(0, MAX_SPOKEN_CHARS * 2), (await characterVoice(character))?.profile)
+    await speak(text.slice(0, MAX_SPOKEN_CHARS * 2), character)
   })
   ipcMain.handle(IPC.voiceStopSpeak, () => stopSpeaking())
   ipcMain.handle(IPC.voiceModelStatus, (_e, id: unknown) => downloadStatus(downloadId(id)))
