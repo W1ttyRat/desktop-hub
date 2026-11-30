@@ -1,3 +1,4 @@
+// Tests session worktrees (create, list, merge, remove) against real git repositories in a temp folder.
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -72,6 +73,17 @@ describe('worktree lifecycle', () => {
     expect((await removeWorktree(dir, b.path, true)).ok).toBe(true)
     expect(await listWorktrees(dir)).toEqual([])
     expect(existsSync(`${dir}-worktrees`)).toBe(false)
+  }, 60_000)
+
+  it('lists the ignored files removal would delete, without rebuildable folders', async () => {
+    commit(dir, '.gitignore', '.env*\nnode_modules/\nsecrets/\n')
+    const w = await createWorktree(dir)
+    writeFileSync(join(w.path, '.env.local'), 'x\n')
+    for (const folder of ['node_modules', 'secrets']) {
+      mkdirSync(join(w.path, folder))
+      writeFileSync(join(w.path, folder, 'f'), 'x\n')
+    }
+    expect((await listWorktrees(dir))[0]).toMatchObject({ dirty: 0, ignored: ['.env.local', 'secrets/'] })
   }, 60_000)
 
   it('stops on conflicts, lists them and undoes the merge', async () => {

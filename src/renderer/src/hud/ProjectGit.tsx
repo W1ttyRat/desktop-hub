@@ -4,6 +4,10 @@ import type { GitActionResult } from '@shared/git'
 import type { WorktreeInfo } from '@shared/worktree'
 import { GitPanel } from './GitPanel'
 
+const SHOWN = 8
+const listed = (files: string[]): string =>
+  files.slice(0, SHOWN).join(', ') + (files.length > SHOWN ? ` and ${files.length - SHOWN} more` : '')
+
 export function ProjectGit({ path }: { path: string }): React.JSX.Element {
   const [items, setItems] = useState<WorktreeInfo[]>([])
   const [picked, setPicked] = useState<string | null>(null)
@@ -44,6 +48,20 @@ export function ProjectGit({ path }: { path: string }): React.JSX.Element {
     }
   }
   const remove = (w: WorktreeInfo, force: boolean): void => void act(() => window.hub.worktrees.remove(path, w.path, force))
+  /** Looks again first: ignored files appear without any git change, so the listed row may be out of date. */
+  const askRemove = async (w: WorktreeInfo): Promise<void> => {
+    setBusy(true)
+    setRemoving(null)
+    try {
+      const fresh = (await window.hub.worktrees.info(path)).items.find((x) => x.path === w.path)
+      if (!fresh) await refresh()
+      else if (fresh.dirty > 0 || fresh.ignored.length > 0) setRemoving(fresh)
+      else return remove(fresh, false)
+    } catch (e) {
+      setNotice({ ok: false, error: e instanceof Error ? e.message : String(e) })
+    }
+    setBusy(false)
+  }
   const selected = items.find((w) => w.path === picked)
 
   return (
@@ -69,7 +87,7 @@ export function ProjectGit({ path }: { path: string }): React.JSX.Element {
                     className="btn small danger"
                     disabled={busy || w.open}
                     title={w.open ? 'Close its session tab first' : undefined}
-                    onClick={() => (w.dirty > 0 ? setRemoving(w) : remove(w, false))}
+                    onClick={() => void askRemove(w)}
                   >
                     Remove worktree
                   </button>
@@ -80,9 +98,11 @@ export function ProjectGit({ path }: { path: string }): React.JSX.Element {
           {removing && (
             <div className="git-confirm" role="alertdialog" data-testid="worktree-confirm">
               <span>
-                {removing.branch} has {removing.dirty} uncommitted file(s). Removing the worktree deletes them for good.
+                Removing {removing.branch} deletes these for good:
+                {removing.dirty > 0 && ` ${removing.dirty} uncommitted file(s).`}
+                {removing.ignored.length > 0 && ` Ignored: ${listed(removing.ignored)}.`}
               </span>
-              <button className="btn small danger" data-testid="worktree-confirm-yes" onClick={() => remove(removing, true)}>
+              <button className="btn small danger" data-testid="worktree-confirm-yes" onClick={() => remove(removing, removing.dirty > 0)}>
                 Yes, remove it
               </button>
               <button className="btn small" onClick={() => setRemoving(null)}>

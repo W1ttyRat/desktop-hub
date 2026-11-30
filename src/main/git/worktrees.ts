@@ -12,6 +12,9 @@ import { git, GitError, status } from './gitRun'
 
 const CHECKOUT_MS = 120_000
 
+/** Ignored folders that can be rebuilt, so losing them needs no warning. */
+const REBUILDABLE = new Set(['node_modules', 'dist', 'out', 'build', 'release', 'coverage', 'target', '.next', '.vite', '__pycache__', '.venv'])
+
 export const worktreesDir = (project: string): string => resolve(project) + WORKTREES_SUFFIX
 
 const succeeds = (p: Promise<unknown>): Promise<boolean> => p.then(() => true, () => false)
@@ -19,6 +22,13 @@ const succeeds = (p: Promise<unknown>): Promise<boolean> => p.then(() => true, (
 async function allWorktrees(project: string): Promise<GitWorktreeEntry[]> {
   const out = await git(project, ['worktree', 'list', '--porcelain'])
   return parseWorktreeList(out).map((w) => ({ ...w, path: resolve(w.path) }))
+}
+
+async function ignoredFiles(path: string): Promise<string[]> {
+  // `--directory` lists a wholly ignored folder once instead of every file in it. No folder, nothing to lose.
+  const out = await git(path, ['ls-files', '-z', '--others', '--ignored', '--exclude-standard', '--directory']).catch(() => '')
+  // The last part is skipped for files, so a file that happens to be named `build` or `out` is still listed.
+  return out.split('\0').filter((f) => f && !f.split('/').slice(0, -1).some((part) => REBUILDABLE.has(part)))
 }
 
 /** The current branch when a worktree can be made from this folder, else null. */
@@ -46,6 +56,7 @@ export async function listWorktrees(project: string, isOpen: (path: string) => b
       ...w,
       base: await git(project, ['config', '--get', `branch.${w.branch}.hubBase`]).then((s) => s.trim() || null, () => null),
       dirty: (await status(w.path)).files.length,
+      ignored: await ignoredFiles(w.path),
       open: isOpen(w.path)
     }))
   )
