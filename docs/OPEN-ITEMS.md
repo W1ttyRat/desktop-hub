@@ -83,6 +83,9 @@ Live2D items are in the phase files (40, 42-48).
 - Phase 65: signature effects by eye in motion (strength in idle, the boost after praise, a finished task and a poke), on
   the desktop pet (also facing left, roaming, perched on a window, clicks next to the crystals and halo pass through) and
   in calm mode. In the packaged app, idle CPU about 2-3% and RAM about 250 MB.
+- Phase 70: in a real interactive terminal session (and the desktop app) with the hook on: the pet and Tasks show
+  "waiting" while the permission dialog is up, the dialog behaves as before, and approving or denying clears it. By eye,
+  the "Claude outside the hub" card on the Notifications page, and the packaged app.
 - Phase 64: by eye in motion, happy, worried, sad and think with all three characters (timing, both variants, effect
   places), also on the desktop pet, in a drawn style and facing left; calm mode (still body, no effects, weaker face).
 - Phase 67: by eye and by mouse, the three Mascot page designs in all themes: switching, tabs, part labels and their

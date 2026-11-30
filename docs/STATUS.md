@@ -1,6 +1,6 @@
 # Status
 
-**Next up:** [phase 70](phases/phase-70-outside-sessions.md). The by-hand items of phases 42-53, 66 and 67 and
+**Next up:** [phase 71](phases/phase-71-speech-recognition.md). The by-hand items of phases 42-53, 66 and 67 and
 [OPEN-ITEMS.md](OPEN-ITEMS.md) stay open.
 
 Phases 0-39 are built (files of finished phases are in git history). Their unchecked by-hand tests are in
@@ -67,7 +67,9 @@ Base: the `live2d` style from [phase 40](phases/phase-40-live2d-style.md) (Shard
 ## Ideas from similar apps (phases 69-81, in order)
 - [x] 69 Session worktrees: typecheck and tests green; new branch, separate folders, merge and remove checked over CDP in
   dev on a scratch repo (2026-11-30)
-- [ ] [70 React to Claude sessions outside the hub](phases/phase-70-outside-sessions.md)
+- [x] 70 React to Claude sessions outside the hub: typecheck and tests green; a terminal `claude -p` run showed in the
+  task list and moved the pet (thinking, worried, happy), hook on / off checked on a scratch settings copy, over CDP in
+  dev (2026-11-30); interactive session and by-eye checks in OPEN-ITEMS
 - [ ] [71 Better speech recognition and a wake word](phases/phase-71-speech-recognition.md)
 - [ ] [72 Mascot bond](phases/phase-72-mascot-bond.md)
 - [ ] [73 Mini-games with the mascot](phases/phase-73-mini-games.md)

@@ -218,3 +218,11 @@ The full per-phase history is in git (`git log -p docs/DECISIONS.md`).
   `cwd`, the terminal and the Git panel use the worktree folder. The base branch is kept in git config
   (`branch.<name>.hubBase`), so worktrees left by a crash can still be merged or removed. A merge with conflicts is
   aborted and the files are listed. Branches are deleted only when git sees them as merged.
+- Phase 70: outside sessions come from the logs (`fs.watch` plus a 2 s poll; only lines newer than the watcher). The log
+  format is internal to Claude Code, so unknown lines are ignored. They move the mascot, task list and tray, but send no
+  toasts, phone alerts or statistics, since their own app notifies. A closed terminal writes nothing, so a silent task is
+  dropped after 11 min running, 60 min waiting or 30 min done.
+- Phase 70: the only hook is `PermissionRequest`, in exec form (`powershell.exe` + `args`, no shell), running a script
+  from userData that writes the event to a named pipe (one pipe per userData folder), prints nothing and exits 0.
+  Approving gives no event, so a task stays "waiting" until the tool's result is logged. The hub's own sessions are
+  skipped (`DESKTOP_HUB_SESSION` for the hook, session ids for the logs); its one-shot queries no longer write logs.
