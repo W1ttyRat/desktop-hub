@@ -1,3 +1,4 @@
+// Tests following new and growing session logs in a temp folder.
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'

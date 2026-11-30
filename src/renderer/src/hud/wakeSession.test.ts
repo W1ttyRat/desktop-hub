@@ -1,3 +1,4 @@
+// Tests the wake word flow from listening to a finished sentence.
 import { describe, expect, it } from 'vitest'
 import type { MicLight } from '@shared/speech'
 import { WakeSession } from './wakeSession'

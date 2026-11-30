@@ -1,3 +1,4 @@
+// Tests speech input: which model each request goes to, audio checks and failures.
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'

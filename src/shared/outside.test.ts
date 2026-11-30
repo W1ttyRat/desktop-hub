@@ -1,3 +1,4 @@
+// Tests the rules for the outside-session settings.
 import { describe, expect, it } from 'vitest'
 import { requireWatch } from './outside'
 

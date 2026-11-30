@@ -1,3 +1,4 @@
+// Tests the pure speech helpers: end of speech, audio checks and wake phrases.
 import { describe, expect, it } from 'vitest'
 import { Endpointer, MAX_UTTERANCE_SAMPLES, WAKE_KEYWORDS, isAudioChunk, joinChunks, wakePhrase } from './speech'
 import { VOICE_CHARACTERS } from './voice'
