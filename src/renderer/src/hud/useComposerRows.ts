@@ -69,14 +69,19 @@ export function useComposerRows(
     const rowsAt = (y: number): number =>
       clampRows(startRows + (startY - y) / line);
     const move = (ev: PointerEvent): void => setRemembered(rowsAt(ev.clientY));
-    const up = (ev: PointerEvent): void => {
+    const stop = (): void => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", stop);
+    };
+    const up = (ev: PointerEvent): void => {
+      stop();
       if (ev.clientY !== startY) rememberRows(rowsAt(ev.clientY));
     };
     e.currentTarget.focus();
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", stop);
   };
 
   const onGripKey = (e: React.KeyboardEvent): void => {
