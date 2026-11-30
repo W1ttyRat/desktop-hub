@@ -119,6 +119,7 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
     size: () => size,
     homeAreas: () => homeAreas(),
     allowPerch: () => options.onTop && !options.locked,
+    locked: () => options.locked,
     setPose: (pose, facing) => toPet(IPC.petPose, { pose, facing: facing ?? null }),
     zapTo: (pos, done) => zapTo(pos, done),
     visible: () => !!win && !win.isDestroyed() && (win.isVisible() || fsHidden),
