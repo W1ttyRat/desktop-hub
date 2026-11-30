@@ -122,7 +122,9 @@ export class SessionManager {
     }
     const wt = resumeSessionId ? this.deps.index.get(resumeSessionId)?.worktree : worktree
     if (wt && !this.deps.pathExists(wt.path)) {
-      throw new Error(`This session ran in the worktree of ${wt.branch}, which no longer exists: ${wt.path}`)
+      const gone = `This session ran in the worktree of ${wt.branch}, which no longer exists: ${wt.path}`
+      if (!resumeSessionId) throw new Error(gone)
+      return this.openHistoryOnly(`${gone}. Its history is read-only.`)
     }
     const dir = wt?.path ?? cwd
     const abort = new AbortController()
@@ -153,6 +155,13 @@ export class SessionManager {
     void this.pump(tab)
     void this.handshake(tab)
     return tab.id
+  }
+
+  /** A dead tab that only shows a transcript: no `query()` runs, so there is nothing to track or tear down. */
+  private openHistoryOnly(reason: string): string {
+    const tabId = randomUUID()
+    this.deps.emit({ kind: 'status', status: 'closed', error: reason, tabId })
+    return tabId
   }
 
   send(tabId: string, text: string): void {
