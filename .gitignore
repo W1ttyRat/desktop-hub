@@ -24,6 +24,9 @@ Thumbs.db
 # project-local download caches (electron, electron-builder)
 .cache/
 
+# Live2D Cubism Core: proprietary, downloaded by hand (resources/live2d/README.md)
+/resources/live2d/core/
+
 # local art sources, outputs and Cubism projects
 art-src/
 

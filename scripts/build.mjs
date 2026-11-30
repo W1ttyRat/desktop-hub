@@ -3,7 +3,7 @@
 //   --dir    → unpacked app only (release/win-unpacked), skips the NSIS installer.
 // Download caches stay inside the project (.cache/), per the project-scoped tooling rule.
 import { execSync } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const mode = process.argv[2]
@@ -12,6 +12,9 @@ if (mode !== 'personal' && mode !== 'public') {
   process.exit(2)
 }
 const dir = process.argv.includes('--dir')
+if (!existsSync(resolve('resources/live2d/core/live2dcubismcore.min.js'))) {
+  console.warn('warning: no Live2D Cubism Core, this build has no Live2D style (see resources/live2d/README.md)')
+}
 const cache = resolve('.cache')
 // electron-builder's cached tools are CommonJS `.js` files; without this the repo's "type": "module" applies to them.
 mkdirSync(cache, { recursive: true })
