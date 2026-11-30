@@ -7,7 +7,7 @@ import type { VoiceModelStatus } from '@shared/neuralSpeech'
 import { VoiceModel, type ModelSpec } from './voiceModel'
 
 const data = Buffer.from('pretend archive')
-const spec: ModelSpec = { name: 'm', url: 'https://example.test/m', bytes: data.length, sha256: createHash('sha256').update(data).digest('hex') }
+const spec: ModelSpec = { name: 'm', url: 'https://example.test/m', bytes: data.length, sha256: createHash('sha256').update(data).digest('hex'), needed: ['model.onnx', 'voices.bin', 'tokens.txt', 'lexicon-us-en.txt', 'espeak-ng-data'] }
 
 const extract = async (_archive: string, into: string): Promise<void> => {
   mkdirSync(join(into, 'm', 'espeak-ng-data'), { recursive: true })

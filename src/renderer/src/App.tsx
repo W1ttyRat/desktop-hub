@@ -18,6 +18,7 @@ import { emptyChat } from './hud/chatState'
 import { useSessions } from './hud/useSessions'
 import { useMascotHost } from './mascot/useMascotHost'
 import { useVoiceReplies } from './hud/useVoiceReplies'
+import { useWakeWord } from './hud/wakeWord'
 import { CommandPalette } from './hud/CommandPalette'
 import { TasksDrawer } from './hud/TasksDrawer'
 import { RoamLayer } from './mascot/RoamLayer'
@@ -112,6 +113,16 @@ export function App(): React.JSX.Element {
   // Prompt from the global quick window: continue the open tab for that project, else start a session.
   const live = useRef(sessions)
   live.current = sessions
+
+  // Phase 71: a sentence said after the wake word goes to the open session, or the one open last.
+  const lastTab = useRef<string | null>(null)
+  if (sessions.active !== null) lastTab.current = sessions.active
+  useWakeWord(auth !== null && auth.mode !== null, async (text) => {
+    const s = live.current
+    const tabId = s.active ?? s.tabs.find((t) => t.tabId === lastTab.current)?.tabId ?? s.tabs.at(-1)?.tabId
+    if (!tabId) throw new Error(`Open a session first. Not sent: "${text}"`)
+    await window.hub.sessions.send(tabId, text)
+  })
   const onQuickPrompt = useCallback(async (path: string, text: string): Promise<void> => {
     const s = live.current
     const key = (p: string): string => p.replace(/[\\/]+$/, '').toLowerCase()

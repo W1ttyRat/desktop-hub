@@ -12,6 +12,7 @@ import { ZapFx } from '@shared/zap'
 import { applyTest, type TestAnim } from '@shared/testAnim'
 import { NO_BREAK, type BreakState } from '@shared/breaks'
 import { BreakCard } from './mascot/BreakCard'
+import { MicLightDot } from './hud/MicLightDot'
 import type { ZapSource } from './mascot/zapPaint'
 
 /** Same pixels as the pet window; its own controller, fed by the HUD over IPC. */
@@ -175,6 +176,7 @@ function Pet(): React.JSX.Element {
   return (
     <>
       <Mascot controller={petController} place="pet" pet fps={30} zap={zapSource} />
+      <MicLightDot />
       <BreakCard state={breakState} onAction={(a) => window.hub.pet.breakAction(a)} />
     </>
   )

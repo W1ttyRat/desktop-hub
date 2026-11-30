@@ -1,6 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { NaturalVoices } from './NaturalVoices'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { joinChunks, wakePhrase } from '@shared/speech'
+import { getCharacter, subscribeCharacter } from '../mascot/characters'
+import { ModelDownload } from './ModelDownload'
+import { openMic, type Mic } from './micCapture'
+import { reportMic } from './micLights'
 import { setSpeakReplies, useSpeakReplies } from './voiceSettings'
+import { setWakeWord, useSpeechModelReady, useWakeWordState } from './wakeWord'
 
 interface Props {
   disabled: boolean
@@ -10,13 +15,31 @@ interface Props {
 
 type Phase = 'idle' | 'starting' | 'listening' | 'transcribing'
 
-/** Hold-to-talk mic button plus the "speak replies" switch. */
+/** Starts one push-to-talk take with whichever recognizer is available; the returned function ends it with the text. */
+async function startTake(): Promise<() => Promise<string>> {
+  if ((await window.hub.voice.engine()) === 'windows') {
+    await window.hub.voice.startListening()
+    return () => window.hub.voice.stopListening()
+  }
+  const chunks: Float32Array[] = []
+  const mic: Mic = await openMic((c) => chunks.push(c))
+  return () => {
+    mic.close()
+    return window.hub.voice.transcribe(joinChunks(chunks))
+  }
+}
+
+/** Hold-to-talk mic button, the wake word switch and the "speak replies" switch. */
 export function VoiceControls({ disabled, onTranscript }: Props): React.JSX.Element {
   const [phase, setPhase] = useState<Phase>('idle')
   const [note, setNote] = useState<string | null>(null)
   const speak = useSpeakReplies()
+  const wake = useWakeWordState()
+  const speechReady = useSpeechModelReady()
+  const character = useSyncExternalStore(subscribeCharacter, getCharacter)
   // The press can end before the microphone finished opening; remember it so we close it right after.
   const held = useRef(false)
+  const take = useRef<(() => Promise<string>) | null>(null)
   const phaseRef = useRef<Phase>('idle')
   const set = (p: Phase): void => {
     phaseRef.current = p
@@ -29,7 +52,11 @@ export function VoiceControls({ disabled, onTranscript }: Props): React.JSX.Elem
     if (phaseRef.current === 'starting') return // press() finishes the job once the mic is open
     set('transcribing')
     try {
-      const text = (await window.hub.voice.stopListening()).trim()
+      const finish = take.current
+      take.current = null
+      const result = finish?.()
+      reportMic('ptt', 'off')
+      const text = ((await result) ?? '').trim()
       if (text) onTranscript(text)
       else setNote("Didn't catch that.")
     } catch (e) {
@@ -45,10 +72,12 @@ export function VoiceControls({ disabled, onTranscript }: Props): React.JSX.Elem
     // Cut off any reply still being spoken: you are about to talk.
     void window.hub.voice.stopSpeaking()
     set('starting')
+    reportMic('ptt', 'listening')
     try {
-      await window.hub.voice.startListening()
+      take.current = await startTake()
     } catch (e) {
       held.current = false
+      reportMic('ptt', 'off')
       setNote(e instanceof Error ? e.message : String(e))
       set('idle')
       return
@@ -67,6 +96,16 @@ export function VoiceControls({ disabled, onTranscript }: Props): React.JSX.Elem
       window.removeEventListener('pointerup', up)
     }
   }, [release])
+  // Nor must closing the tab.
+  useEffect(
+    () => () => {
+      if (!take.current) return
+      void take.current().catch(() => {})
+      take.current = null
+      reportMic('ptt', 'off')
+    },
+    []
+  )
 
   const label =
     phase === 'starting' ? 'Starting mic…' : phase === 'listening' ? 'Listening… release to send' : phase === 'transcribing' ? 'Thinking…' : '🎤 Hold to talk'
@@ -85,11 +124,23 @@ export function VoiceControls({ disabled, onTranscript }: Props): React.JSX.Elem
       >
         {label}
       </button>
+      <label
+        className="row dim"
+        title={
+          speechReady
+            ? `Say "${wakePhrase(character)}", then your prompt. The microphone stays on while this is checked; audio is processed on this PC and never stored.`
+            : 'Needs the better speech recognition download'
+        }
+      >
+        <input type="checkbox" checked={wake.enabled} disabled={!speechReady} onChange={(e) => setWakeWord(e.target.checked)} />
+        Wake word "{wakePhrase(character)}"
+      </label>
+      <ModelDownload model="speech" />
       <label className="row dim" title="Read Claude's final answer aloud">
         <input type="checkbox" checked={speak} onChange={(e) => setSpeakReplies(e.target.checked)} />
         Speak replies
       </label>
-      {speak && <NaturalVoices />}
+      {speak && <ModelDownload model="voices" />}
       {note && <span className="error">{note}</span>}
     </div>
   )

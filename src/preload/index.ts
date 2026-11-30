@@ -201,10 +201,17 @@ const api: HubApi = {
     warm: () => ipcRenderer.invoke(IPC.voiceWarm),
     startListening: () => ipcRenderer.invoke(IPC.voiceListenStart),
     stopListening: () => ipcRenderer.invoke(IPC.voiceListenStop),
+    engine: () => ipcRenderer.invoke(IPC.voiceEngine),
+    transcribe: (samples) => ipcRenderer.invoke(IPC.voiceTranscribe, samples),
+    wakeStart: (character) => ipcRenderer.invoke(IPC.voiceWakeStart, character),
+    wakeAudio: (samples) => ipcRenderer.send(IPC.voiceWakeAudio, samples),
+    wakeStop: () => ipcRenderer.invoke(IPC.voiceWakeStop),
+    setMicLight: (light) => ipcRenderer.send(IPC.voiceMicSet, light),
+    micLight: () => ipcRenderer.invoke(IPC.voiceMicGet),
     speak: (text, character) => ipcRenderer.invoke(IPC.voiceSpeak, text, character),
     stopSpeaking: () => ipcRenderer.invoke(IPC.voiceStopSpeak),
-    modelStatus: () => ipcRenderer.invoke(IPC.voiceModelStatus),
-    installModel: () => ipcRenderer.invoke(IPC.voiceModelInstall),
+    modelStatus: (model) => ipcRenderer.invoke(IPC.voiceModelStatus, model),
+    installModel: (model) => ipcRenderer.invoke(IPC.voiceModelInstall, model),
     onEvent: (cb) => {
       const listener = (_e: Electron.IpcRendererEvent, ev: VoiceEvent): void => cb(ev)
       ipcRenderer.on(IPC.voiceEvent, listener)

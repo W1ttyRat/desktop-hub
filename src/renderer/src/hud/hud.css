@@ -952,6 +952,20 @@ button.chip.toggle[aria-pressed='true'] {
   align-items: center;
   flex-wrap: wrap;
 }
+.titlebar-actions .wake-note {
+  align-self: center;
+  max-width: 34ch;
+  margin-right: 8px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.titlebar-actions .mic-light {
+  -webkit-app-region: no-drag;
+  cursor: pointer;
+  align-self: center;
+  margin-right: 6px;
+}
 .btn.mic {
   user-select: none;
   touch-action: none;

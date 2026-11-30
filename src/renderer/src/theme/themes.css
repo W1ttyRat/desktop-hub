@@ -75,3 +75,18 @@
   --ok: var(--run);
   --accent: var(--secondary);
 }
+
+/* Phase 71: the "microphone is on" light, in the HUD's title bar and on the desktop pet. */
+.mic-light {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 1px solid var(--danger);
+  border-radius: 50%;
+  background: transparent;
+}
+.mic-light.listening {
+  background: var(--danger);
+  box-shadow: 0 0 10px var(--danger);
+}
