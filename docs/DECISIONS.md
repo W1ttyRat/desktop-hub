@@ -195,6 +195,15 @@ all. Older detail: `git log -p docs/DECISIONS.md`.
 - The removed `volt-pet/` and `shard-pet/` files may stay in history: they are own code, own model exports and
   npm lock files. Their ignored `vendor/` folder (Cubism Core) and `node_modules/` were never committed.
 
+## Character packs
+- A pack is data only: an allow-list of file types, referenced files only are copied, nothing is executed. The persona is
+  untrusted text, used only in the tool-less one-turn speech call.
+- Packs are Live2D only (strips need the art pipeline). Built-ins stay in the bundle; export writes the same files.
+- Model bytes go to the renderer over IPC and become blob URLs (CSP adds `blob:` to `img-src` and `connect-src`);
+  rejected: a custom protocol. Zip handling is `fflate`.
+- A wake phrase needs the spotter's token lines, which the hub cannot make from a name, so a pack brings its own or has
+  none. A renamed copy keeps the old phrase.
+
 ## Workflow
 - No GitHub wiki, no code-graph tool (Graphify) and no automatic Copilot review: a wiki saves no reading and can't
   change with code; search and `vitest related` cover a ~400-file repo (2026-11-30).

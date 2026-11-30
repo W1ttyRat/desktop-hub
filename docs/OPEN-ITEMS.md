@@ -120,6 +120,11 @@ Verified only by code, tests or automation (or not at all); each still needs a b
 - Packaged: walk, perch, sleep and lying for all three.
 - Perch boots sit about 15 px above the window edge (measure and fix).
 
+## Character packs
+- By hand: the native export and import dialogs (zip and folder), drag and drop onto the card, Remove.
+- Packaged: export a built-in character (reads `resources/` from inside the app archive) and import it.
+- With a pack chosen: spoken replies, its wake phrase and a fresh speech line in its persona.
+
 ## Live2D faults and decisions
 - Nyx: faint grey rim along the crown when the head turns far or droops (smeared fill under the front hair; fix in
   `split_nyx.py` and re-import).
