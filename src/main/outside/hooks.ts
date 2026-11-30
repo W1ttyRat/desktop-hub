@@ -144,12 +144,17 @@ export function installHooks(settingsPath: string, scriptPath: string, oldPaths:
   const scripts = [scriptPath, ...oldPaths]
   const text = readText(settingsPath)
   const current = parse(text ?? '')
+  const hasOwn = withoutHubHooks(current, scripts) !== current
+  // After a move the backup takes the new path's name, as only that path is remembered from now on.
+  const backup = backupPath(settingsPath, scriptPath)
+  const old = oldPaths.map((s) => backupPath(settingsPath, s)).find((b) => b !== backup && existsSync(b))
+  if (hasOwn && old && !existsSync(backup)) renameSync(old, backup)
   // Rewriting would move the entry behind another instance's, so the two would take turns changing the file.
   if (isInstalled(current, scriptPath, scripts)) return
   const next = withHubHooks(current, scriptPath, oldPaths)
-  if (withoutHubHooks(current, scripts) === current) {
+  if (!hasOwn) {
     for (const s of scripts) rmSync(backupPath(settingsPath, s), { force: true })
-    if (text !== null) writeFileSync(backupPath(settingsPath, scriptPath), text, 'utf8')
+    if (text !== null) writeFileSync(backup, text, 'utf8')
   }
   write(settingsPath, format(next))
 }
