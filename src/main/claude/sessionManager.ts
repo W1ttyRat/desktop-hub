@@ -4,6 +4,7 @@ import type { PermissionDecision, PermissionModeId, SessionEvent, SessionEventBo
 import type { PermissionStore } from '../store/permissions'
 import type { SessionIndex } from '../store/sessions'
 import { AsyncQueue } from './asyncQueue'
+import type { WorktreeRef } from '@shared/worktree'
 import type { UsageNumbers } from '@shared/usage'
 import { modelsFromSdk } from '@shared/usage'
 import { mapMessageBody } from './mapMessage'
@@ -42,7 +43,11 @@ interface PendingPermission {
 
 interface Tab {
   id: string
+  /** The project folder: permissions, trust, the session index and usage belong to it. */
   cwd: string
+  /** Where Claude works: the project folder, or the session's worktree. */
+  dir: string
+  worktree?: WorktreeRef
   queue: AsyncQueue<SDKUserMessage>
   abort: AbortController
   query: Query
@@ -79,12 +84,13 @@ export class SessionManager {
   /** `options` that matter are all explicit here (see ARCHITECTURE "Session options"). */
   private buildOptions(
     cwd: string,
+    dir: string,
     abort: AbortController,
     canUseTool: CanUseTool,
     resume?: string
   ): Options {
     return {
-      cwd,
+      cwd: dir,
       settingSources: this.deps.isTrusted?.(cwd) === false ? ['user'] : ['user', 'project', 'local'],
       systemPrompt: { type: 'preset', preset: 'claude_code' },
       // Auto-approves only; does not restrict tools. This project's always-allow rules from the hub's store.
@@ -101,7 +107,8 @@ export class SessionManager {
     }
   }
 
-  open(cwd: string, resumeSessionId?: string): string {
+  /** `worktree` is for new sessions; a resumed one returns to the worktree stored with it. */
+  open(cwd: string, resumeSessionId?: string, worktree?: WorktreeRef): string {
     if (!this.deps.pathExists(cwd)) {
       throw new Error(`The project folder no longer exists: ${cwd}`)
     }
@@ -113,12 +120,19 @@ export class SessionManager {
         )
       }
     }
+    const wt = resumeSessionId ? this.deps.index.get(resumeSessionId)?.worktree : worktree
+    if (wt && !this.deps.pathExists(wt.path)) {
+      throw new Error(`This session ran in the worktree of ${wt.branch}, which no longer exists: ${wt.path}`)
+    }
+    const dir = wt?.path ?? cwd
     const abort = new AbortController()
     const queue = new AsyncQueue<SDKUserMessage>()
     // The tab is built first so canUseTool can reach it; `query` is assigned right after.
     const tab = {
       id: randomUUID(),
       cwd,
+      dir,
+      ...(wt ? { worktree: wt } : {}),
       queue,
       abort,
       status: 'starting',
@@ -131,7 +145,7 @@ export class SessionManager {
     } as Tab
     tab.query = this.deps.queryFn({
       prompt: queue,
-      options: this.buildOptions(cwd, abort, (name, input, o) => this.askPermission(tab, name, input, o), resumeSessionId)
+      options: this.buildOptions(cwd, dir, abort, (name, input, o) => this.askPermission(tab, name, input, o), resumeSessionId)
     })
     this.tabs.set(tab.id, tab)
     this.deps.onOpen?.(tab.id, cwd)
@@ -200,7 +214,7 @@ export class SessionManager {
     input: Record<string, unknown>,
     o: Parameters<CanUseTool>[2]
   ): Promise<PermissionResult> {
-    if (this.deps.permissions.list(tab.cwd).some((r) => ruleMatches(r, toolName, input, tab.cwd))) {
+    if (this.deps.permissions.list(tab.cwd).some((r) => ruleMatches(r, toolName, input, tab.dir))) {
       return Promise.resolve({ behavior: 'allow' })
     }
     const requestId = randomUUID()
@@ -255,6 +269,11 @@ export class SessionManager {
     return await (fn as (o: { skipBehaviors: boolean }) => Promise<unknown>).call(tab.query, { skipBehaviors: true })
   }
 
+  /** Is an open tab working in this folder? */
+  isDirOpen(path: string): boolean {
+    return [...this.tabs.values()].some((t) => t.dir.toLowerCase() === path.toLowerCase())
+  }
+
   get openCount(): number {
     return this.tabs.size
   }
@@ -281,7 +300,8 @@ export class SessionManager {
       cwd: tab.cwd,
       title: tab.title ?? '(untitled)',
       ...(tab.firstPrompt ? { firstPrompt: tab.firstPrompt } : {}),
-      lastUsed: (this.deps.now ?? Date.now)()
+      lastUsed: (this.deps.now ?? Date.now)(),
+      ...(tab.worktree ? { worktree: tab.worktree } : {})
     })
   }
 

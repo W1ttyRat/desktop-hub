@@ -6,6 +6,7 @@ import type { Sessions, TabInfo } from './useSessions'
 import { Frame } from './Frame'
 import { Splitter } from './Splitter'
 import { buildSwitcher, openTitle, relTime } from './switcherList'
+import { NewBranchCheck, useNewBranch } from './NewBranchCheck'
 
 export const TOGGLE_SWITCHER_EVENT = 'hub:toggle-switcher'
 
@@ -35,6 +36,7 @@ export function SessionSwitcher({ s, tab, visible }: Props): React.JSX.Element {
 
   const mine = s.tabs.filter((t) => pathKey(t.path) === pathKey(tab.path))
   const project = { name: tab.name, path: tab.path }
+  const branch = useNewBranch(tab.path, open)
 
   const close = (refocus: boolean): void => {
     setOpen(false)
@@ -122,9 +124,10 @@ export function SessionSwitcher({ s, tab, visible }: Props): React.JSX.Element {
           <Frame live padded={false}>
             <div className="frame-in switcher-in">
               <div className="switcher-head">{tab.name}</div>
-              <button ref={newBtn} className="btn primary switcher-new" onClick={() => run(s.open(project))}>
+              <button ref={newBtn} className="btn primary switcher-new" onClick={() => run(s.open(project, undefined, undefined, branch.value))}>
                 New session
               </button>
+              <NewBranchCheck choice={branch} />
               <input className="search" placeholder="Search sessions" aria-label="Search sessions" value={query} onChange={(e) => setQuery(e.target.value)} />
               {error && <p className="error">{error}</p>}
               <div className="switcher-scroll">

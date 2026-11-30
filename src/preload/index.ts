@@ -317,6 +317,12 @@ const api: HubApi = {
       return () => ipcRenderer.removeListener(IPC.gitChanged, listener)
     }
   },
+  worktrees: {
+    info: (p) => ipcRenderer.invoke(IPC.worktreesInfo, p),
+    setDefault: (on) => ipcRenderer.invoke(IPC.worktreesSetDefault, on),
+    merge: (p, wt) => ipcRenderer.invoke(IPC.worktreesMerge, p, wt),
+    remove: (p, wt, force) => ipcRenderer.invoke(IPC.worktreesRemove, p, wt, force)
+  },
   usage: {
     get: () => ipcRenderer.invoke(IPC.usageGet),
     clear: () => ipcRenderer.invoke(IPC.usageClear),

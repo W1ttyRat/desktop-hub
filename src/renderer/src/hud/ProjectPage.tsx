@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { NotesTodo } from './NotesTodo'
 import { TerminalScripts } from './TerminalScripts'
 import { SessionList } from './SessionList'
-import { GitPanel } from './GitPanel'
+import { ProjectGit } from './ProjectGit'
+import { NewBranchCheck, useNewBranch } from './NewBranchCheck'
 import { emitWatch } from '../mascot/watchBus'
 import { PanelGrid } from './PanelGrid'
 import { ProjectStatsPanel } from './StatsPanels'
@@ -24,7 +25,7 @@ interface Props {
   project: Project
   onBack: () => void
   onOpenUsage: () => void
-  onOpenSession: (project: Project, resumeSessionId?: string, draft?: string) => Promise<void>
+  onOpenSession: (project: Project, resumeSessionId?: string, draft?: string, newBranch?: boolean) => Promise<void>
 }
 
 /** Per-project workspace: header, git/last-session dashboard, and sub-sections. */
@@ -34,6 +35,7 @@ export function ProjectPage({ project, onBack, onOpenSession, onOpenUsage }: Pro
   const [error, setError] = useState<string | null>(null)
   const [org, setOrg] = useState<SessionOrg>(emptyOrg)
   const [week, setWeek] = useState<UsageNumbers | null>(null)
+  const branch = useNewBranch(project.path, true)
 
   useEffect(() => {
     let live = true
@@ -81,13 +83,13 @@ export function ProjectPage({ project, onBack, onOpenSession, onOpenUsage }: Pro
 
   const open = (resumeId?: string, draft?: string): void => {
     setError(null)
-    onOpenSession(project, resumeId, draft).catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+    onOpenSession(project, resumeId, draft, branch.value).catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
   }
   const last = past?.[0]
 
   const panel = (id: string): React.ReactNode => {
     if (id === 'sessions') return <SessionList path={project.path} past={past} onOpen={(rid) => open(rid)} onOrg={setOrg} />
-    if (id === 'git') return <GitPanel path={project.path} />
+    if (id === 'git') return <ProjectGit key={project.path} path={project.path} />
     if (id === 'notes') return <NotesTodo path={project.path} onStart={(d) => open(undefined, d)} />
     if (id === 'terminal') return <TerminalScripts path={project.path} />
     if (id === 'stats') return <ProjectStatsPanel path={project.path} />
@@ -146,6 +148,7 @@ export function ProjectPage({ project, onBack, onOpenSession, onOpenUsage }: Pro
           <button className="btn" disabled={project.missing || !last} onClick={() => last && open(last.sessionId)}>
             Resume last
           </button>
+          <NewBranchCheck choice={branch} showDefault />
         </div>
       </div>
     )

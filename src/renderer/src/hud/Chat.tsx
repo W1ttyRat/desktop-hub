@@ -471,7 +471,7 @@ export function Chat({
         )}
       </div>
       {termOpen && visible && (
-        <ChatTerminal path={tab.path} autoFocus={focusTerm} />
+        <ChatTerminal path={tab.worktree?.path ?? tab.path} autoFocus={focusTerm} />
       )}
     </section>
   );

@@ -5,6 +5,7 @@ import { readdir, stat } from 'node:fs/promises'
 import type { Dirent, Stats } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import type { Project, ProjectSource } from '@shared/ipc'
+import { WORKTREES_SUFFIX } from '@shared/worktree'
 
 export interface ScanFs {
   readdir(path: string, opts: { withFileTypes: true }): Promise<Dirent[]>
@@ -68,9 +69,13 @@ export async function listTopLevelDirs(root: string, fs: ScanFs = nodeFs): Promi
   } catch {
     return []
   }
+  const names = new Set(entries.map((e) => e.name.toLowerCase()))
+  /** `<project>-worktrees` next to its project holds session worktrees (phase 69), not a project. */
+  const isWorktrees = (name: string): boolean =>
+    name.toLowerCase().endsWith(WORKTREES_SUFFIX) && names.has(name.slice(0, -WORKTREES_SUFFIX.length).toLowerCase())
   const out: string[] = []
   for (const e of entries) {
-    if (skipName(e.name)) continue
+    if (skipName(e.name) || isWorktrees(e.name)) continue
     const full = join(root, e.name)
     if (e.isDirectory()) out.push(full)
     else if (e.isSymbolicLink() && (await isListableDir(full, fs))) out.push(full)

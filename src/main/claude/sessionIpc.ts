@@ -9,6 +9,12 @@ import {
   type SessionEvent,
   type SessionEventBody
 } from '@shared/ipc'
+import type { GitActionResult } from '@shared/git'
+import type { WorktreesInfo } from '@shared/worktree'
+import { changed as gitChanged } from '../git/gitIpc'
+import { baseBranch, createWorktree, listWorktrees, mergeWorktree, removeWorktree, worktreeOwner } from '../git/worktrees'
+import { settings } from '../store/settings'
+import { killTerminalsIn } from '../terminal/terminalIpc'
 import { createPermissionStore } from '../store/permissions'
 import { createSessionIndex } from '../store/sessions'
 import { createTrustStore } from '../store/trust'
@@ -95,15 +101,55 @@ async function knownPath(path: unknown): Promise<string> {
   return known
 }
 
+/** An explicit choice is followed (and may fail); the saved default applies only where a worktree is possible. */
+async function wantsWorktree(project: string, choice: unknown): Promise<boolean> {
+  if (typeof choice === 'boolean') return choice
+  return settings().get('worktreeDefault') && (await baseBranch(project)) !== null
+}
+
+function registerWorktreeIpc(): void {
+  const isOpen = (path: string): boolean => manager?.isDirOpen(path) ?? false
+  ipcMain.handle(IPC.worktreesInfo, async (_e, path: unknown): Promise<WorktreesInfo> => {
+    const project = await knownPath(path)
+    const [base, items] = await Promise.all([baseBranch(project), listWorktrees(project, isOpen)])
+    return { available: base !== null, byDefault: settings().get('worktreeDefault'), items }
+  })
+  ipcMain.handle(IPC.worktreesSetDefault, (_e, on: unknown) => settings().set('worktreeDefault', on === true))
+  ipcMain.handle(IPC.worktreesMerge, async (_e, path: unknown, wt: unknown) => {
+    const project = await knownPath(path)
+    const r = await mergeWorktree(project, str(wt, 'worktree'))
+    gitChanged(project)
+    return r
+  })
+  ipcMain.handle(IPC.worktreesRemove, async (_e, path: unknown, wt: unknown, force: unknown): Promise<GitActionResult> => {
+    const project = await knownPath(path)
+    const dir = str(wt, 'worktree')
+    if (isOpen(dir)) return { ok: false, error: 'Close the session tab that works in this worktree first.' }
+    if (!(await worktreeOwner(dir, [project]))) return { ok: false, error: 'Unknown worktree' }
+    killTerminalsIn(dir)
+    const r = await removeWorktree(project, dir, force === true)
+    gitChanged(project)
+    return r
+  })
+}
+
 export function registerSessionIpc(): void {
+  registerWorktreeIpc()
   ipcMain.handle(IPC.sessionOpen, async (_e, req: unknown): Promise<OpenSessionResult> => {
     const r = (req ?? {}) as Record<string, unknown>
     const path = str(r.path, 'path')
     const resume = r.resumeSessionId === undefined ? undefined : str(r.resumeSessionId, 'session id')
     const known = (await listKnownProjectPaths()).find((p) => pathKey(p) === pathKey(path))
     if (!known) throw new Error('Unknown project')
-    const tabId = getManager().open(known, resume)
-    return { tabId, history: resume ? await loadHistory(known, resume) : [] }
+    const created = !resume && (await wantsWorktree(known, r.newBranch)) ? await createWorktree(known) : undefined
+    const tabId = getManager().open(known, resume, created)
+    if (created) gitChanged(known)
+    const worktree = created ?? (resume ? sessionIndex().get(resume)?.worktree : undefined)
+    return {
+      tabId,
+      history: resume ? await loadHistory(worktree?.path ?? known, resume) : [],
+      ...(worktree ? { worktree } : {})
+    }
   })
   ipcMain.handle(IPC.sessionSend, (_e, tabId: unknown, text: unknown) =>
     getManager().send(str(tabId, 'tab'), typeof text === 'string' ? text : '')
