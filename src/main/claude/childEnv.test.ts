@@ -16,6 +16,7 @@ describe('buildChildEnv', () => {
     expect(env.ANTHROPIC_AUTH_TOKEN).toBeUndefined()
     expect(env.PATH).toBe(base.PATH)
     expect(env.USERPROFILE).toBe(base.USERPROFILE)
+    expect(env.DESKTOP_HUB_SESSION).toBe('1')
   })
 
   it('api-key mode can isolate the config dir (public build); local-login never does', () => {

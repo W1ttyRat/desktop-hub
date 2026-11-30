@@ -315,8 +315,9 @@ export class MascotDirector {
   // ---- phase 15: cross-project summary (sessions of every project + saved scripts) ----
   /**
    * Called with the whole task list on every change. Sessions already drive the mascot through `onSession`;
-   * this adds what that stream cannot see: scripts (treated like a tab: busy while running, happy/sad on exit)
-   * and a "juggling several things" remark when the number of active tasks rises to two or more.
+   * this adds what that stream cannot see: scripts and Claude sessions outside the hub (treated like a tab: busy
+   * while running, worried while waiting, happy/sad at the end) and a "juggling several things" remark when the
+   * number of active tasks rises to two or more.
    */
   onTasks(tasks: readonly Task[]): void {
     if (!this.toggles.activity) {
@@ -327,15 +328,22 @@ export class MascotDirector {
     const t = this.now()
     const seen = new Set<string>()
     for (const task of tasks) {
-      if (task.kind !== 'script') continue
-      const key = `script:${task.id}`
+      if (task.kind !== 'script' && !task.outside) continue
+      const key = `task:${task.id}`
       seen.add(key)
       const prev = this.scriptStates.get(key)
       this.scriptStates.set(key, task.state)
       const tab = this.tabs.get(key) ?? { running: false, pending: new Set<string>(), lastTextAt: -Infinity }
       this.tabs.set(key, tab)
       tab.running = task.state === 'running'
-      if (prev === 'running' && (task.state === 'done' || task.state === 'failed')) {
+      if (tab.running && prev !== 'running') this.touch() // wakes a sleeping mascot
+      const request = task.state === 'waiting' ? (task.permission?.requestId ?? '') : null
+      if (request !== null && !tab.pending.has(request)) {
+        this.touch()
+        this.say('permission')
+      }
+      tab.pending = new Set(request === null ? [] : [request])
+      if ((prev === 'running' || prev === 'waiting') && (task.state === 'done' || task.state === 'failed')) {
         this.touch()
         const failed = task.state === 'failed'
         this.resultHold = { state: failed ? 'sad' : 'happy', until: t + (failed ? T.sadHold : T.happyHold) }

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { SessionEvent, SessionEventBody } from '@shared/ipc'
-import type { Task } from '@shared/tasks'
+import type { Task, TaskState } from '@shared/tasks'
 import { MascotController } from './MascotController'
 import { MascotDirector, T } from './director'
 
@@ -494,5 +494,37 @@ describe('phase 27 remarks', () => {
     time += 10 * 60_000
     expect(d.remark('remark')).toBe(false)
     expect(said).toEqual(['remark'])
+  })
+})
+
+describe('phase 70 outside sessions', () => {
+  const task = (state: TaskState, requestId?: string): Task => ({
+    id: 'outside:s', kind: 'session', outside: true, path: 'C:\p', name: 'p', state, summary: '', since: 0,
+    permission: requestId ? { requestId, toolName: 'Bash', label: 'x' } : null
+  })
+
+  it('thinks, worries while waiting, then goes happy', () => {
+    d.onTasks([task('running')])
+    expect(c.getInputs().state).toBe('thinking')
+    d.onTasks([task('waiting', 'hook-1')])
+    expect(c.getInputs().state).toBe('worried')
+    d.onTasks([task('running')])
+    expect(c.getInputs().state).toBe('thinking')
+    d.onTasks([task('done')])
+    expect(c.getInputs().state).toBe('happy')
+  })
+
+  it('wakes a sleeping mascot and lets go when the task disappears', () => {
+    advance(T.sleepAfter + 10)
+    expect(c.getInputs().state).toBe('sleeping')
+    d.onTasks([task('running')])
+    expect(c.getInputs().state).toBe('thinking')
+    d.onTasks([])
+    expect(c.getInputs().state).toBe('idle')
+  })
+
+  it('leaves the hub sessions to their event stream', () => {
+    d.onTasks([{ ...task('running'), outside: undefined }])
+    expect(c.getInputs().state).toBe('idle')
   })
 })

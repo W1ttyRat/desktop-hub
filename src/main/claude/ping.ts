@@ -34,6 +34,7 @@ export async function oneShot(
         settingSources: [],
         tools: [],
         maxTurns: 1,
+        persistSession: false, // no session log: it would look like a session outside the hub
         ...extra
       }
     })

@@ -61,7 +61,8 @@ export function startTaskAlerts(d: TaskAlertDeps): void {
   tracker.onChange((c) => {
     broadcast(IPC.tasksChanged, c.tasks)
     d.onSummary(summarize(c.tasks))
-    if (c.toast) {
+    // Outside sessions only move the list and the mascot: their own app does the notifying.
+    if (c.toast && !c.toast.task.outside) {
       if (c.toast.kind === 'finished') logStat('task-done', c.toast.task.path)
       else if (c.toast.kind === 'failed') logStat('task-failed', c.toast.task.path)
       toast(c.toast)

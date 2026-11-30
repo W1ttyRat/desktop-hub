@@ -1,4 +1,5 @@
 import type { AuthMode } from '@shared/ipc'
+import { OWN_SESSION_ENV } from '../outside/hooks'
 
 type Env = Record<string, string | undefined>
 
@@ -19,6 +20,7 @@ export function buildChildEnv(
   isolatedConfigDir?: string
 ): Env {
   const env: Env = { ...base, CLAUDE_AGENT_SDK_CLIENT_APP: 'desktop-hub/0.1.0' }
+  env[OWN_SESSION_ENV] = '1' // the outside-session hook skips the hub's own sessions
   delete env.ELECTRON_RUN_AS_NODE // never leak this into a non-Node child
   if (mode === 'api-key') {
     if (!apiKey) throw new Error('API key mode selected but no key is stored')

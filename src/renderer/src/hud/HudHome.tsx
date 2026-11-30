@@ -9,6 +9,7 @@ import { ProjectPicker } from './ProjectPicker'
 import { DASHBOARD_PANELS, PROJECTS_PANELS, type HomePanelId } from './homePanels'
 import { HotkeySettings } from './HotkeySettings'
 import { NotifySettingsPanel } from './NotifySettingsPanel'
+import { OutsideSettingsPanel } from './OutsideSettingsPanel'
 import { PhoneSettingsPanel } from './PhoneSettingsPanel'
 import { PcNotifyPanel } from './PcNotifyPanel'
 import { RoutinesPanel } from './RoutinesPanel'
@@ -142,6 +143,9 @@ export function HudHome({ auth, theme, onTheme, onResetAuth, onOpenSession, onOp
             </SectionCard>
             <SectionCard title="Phone">
               <PhoneSettingsPanel />
+            </SectionCard>
+            <SectionCard title="Claude outside the hub">
+              <OutsideSettingsPanel />
             </SectionCard>
           </SubPage>
         )}

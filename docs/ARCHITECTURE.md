@@ -10,6 +10,8 @@ main (Node)
   claude/sessionManager.ts  per tab: message queue → AsyncIterable prompt → query(); events → IPC;
                             canUseTool → HUD permission request; interrupt/abort on tab close + app quit
   store/                    electron-store: settings, manual folders, hidden/pinned, session index, theme
+  outside/                  Claude sessions outside the hub: log watcher and parser, optional hook (settings installer,
+                            named pipe), mapped onto tasks marked `outside`
   windows/                  hud.ts (frameless), pet.ts (transparent, alwaysOnTop, click-through), companion.ts
   desktop/                  PowerShell host: window rects + media kind (none, music, video)
   stats/                    event log + pure aggregation

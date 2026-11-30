@@ -243,6 +243,10 @@ const api: HubApi = {
     getSettings: () => ipcRenderer.invoke(IPC.tasksGetSettings),
     setSettings: (s) => ipcRenderer.invoke(IPC.tasksSetSettings, s)
   },
+  outside: {
+    get: () => ipcRenderer.invoke(IPC.outsideGet),
+    set: (s) => ipcRenderer.invoke(IPC.outsideSet, s)
+  },
   phone: {
     get: () => ipcRenderer.invoke(IPC.phoneGet),
     set: (s) => ipcRenderer.invoke(IPC.phoneSet, s),

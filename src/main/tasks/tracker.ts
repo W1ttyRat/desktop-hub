@@ -67,10 +67,11 @@ export class TaskTracker {
   }
 
   // ---- sessions ----
-  openSession(tabId: string, cwd: string): void {
+  openSession(tabId: string, cwd: string, outside = false): void {
     this.meta.set(tabId, { pending: new Map(), lastText: '' })
     this.put({
-      id: tabId, kind: 'session', path: cwd, name: nameOf(cwd), state: 'idle', summary: '', permission: null, since: 0
+      id: tabId, kind: 'session', path: cwd, name: nameOf(cwd), state: 'idle', summary: '', permission: null, since: 0,
+      ...(outside ? { outside } : {})
     })
   }
 
