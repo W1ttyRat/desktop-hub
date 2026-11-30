@@ -170,14 +170,13 @@ all. Older detail: `git log -p docs/DECISIONS.md`.
 - A per-character style, rendered offscreen and blitted into the mascot canvas so zap, glitch and pet geometry work.
   Illustrated is the fallback. One WebGL renderer per window (Cubism shader singleton).
 - CSP unchanged: `@pixi/unsafe-eval` instead of `unsafe-eval`.
-- Cubism Core is not in git; it is downloaded by hand (`resources/live2d/README.md`). The Live2D licence (v2.1, checked
-  2026-11-30) allows redistribution only as part of an application and bars putting its code under a non-Live2D licence,
-  so a public repo must not carry the file. No download script: the official download requires accepting the licence.
-  CI and fresh clones build without it (Illustrated fallback). Giving others a build that has Core brings its own terms
-  (art. 2 publication licence and exemptions, art. 5 redistribution conditions).
-- Before the repo is public, remove Core from history with `git filter-repo`, and publish the result as a new GitHub
-  repository. A force push can't change GitHub's `refs/pull/*`, which still hold the file, and GitHub Support only
-  removes sensitive data. Never push old clones or branches to the new repository.
+- Cubism Core is tracked in git (user decision, private repo; briefly untracked in PR #38), so Live2D works in any
+  clone. Core 5.1.0.
+- Going public with it is not OK as read from the Live2D Proprietary Software License Agreement (v2.1, checked
+  2026-11-30; not legal advice): redistribution is allowed only as part of derivative works (art. 5), and not under a
+  non-Live2D licence (art. 5.3.2, 6.8). Before the repo is public: untrack Core, remove it from history with
+  `git filter-repo` and publish as a new GitHub repository (`refs/pull/*` keep the file and can't be force-pushed).
+  Giving others a build with Core also brings terms (art. 2 publication licence and exemptions, art. 5).
 - Stay on Cubism FREE; walk and seated rigs are separate models to fit the caps, without separate hair / iris layers.
 - Physics is damped springs in code, not `physics3.json` (pixi-live2d-display evaluates it too early).
 - Walking uses a mirrored 3/4 model (user's choice: real stride). Leg swing walk / run: Shard 0.65 / 1.0, Volt 0.55 /
