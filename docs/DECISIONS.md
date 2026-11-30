@@ -239,3 +239,6 @@ The full per-phase history is in git (`git log -p docs/DECISIONS.md`).
   skipped (`DESKTOP_HUB_SESSION` for the hook, session ids for the logs); its one-shot queries no longer write logs.
 - 2026-11-30: planned work moved from phase files to GitHub issues (label `phase`); phases 72-81 are issues #3-#12.
   Phases already built but open (40-66) stay as files.
+- PR 2 review fixes: resuming a session whose worktree was removed opens a closed tab with the history only. Removing a
+  worktree asks first when ignored files would be lost (dependency and build folders excluded). The permission hook gives
+  no tool use id, so a logged result answers a request by the tool name and input of its call.
