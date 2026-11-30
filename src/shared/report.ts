@@ -103,8 +103,10 @@ const plural = (n: number, w: string): string => `${n} ${w}${n === 1 ? '' : 's'}
 const byUrgency = (a: ReportItem, b: ReportItem): number => b.urgency - a.urgency || a.text.localeCompare(b.text)
 const capped = (items: ReportItem[]): ReportItem[] => [...items].sort(byUrgency).slice(0, MAX_ITEMS)
 
+/** Outside tasks are left out: their text comes from session logs, which must never be stored or sent. */
 export function tasksCard(tasks: Task[]): ReportCard {
   const items: ReportItem[] = tasks.flatMap((t): ReportItem[] => {
+    if (t.outside) return []
     if (t.state !== 'waiting' && t.state !== 'failed') return []
     const target: ReportTarget = { kind: 'task', id: t.id, taskKind: t.kind, path: t.path }
     return [{ id: `task:${t.id}`, text: `${t.name}: ${t.summary}`, urgency: t.state === 'waiting' ? URGENCY.permission : URGENCY.failed, target }]
