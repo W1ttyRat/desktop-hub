@@ -1,6 +1,6 @@
 // Tests the pure speech helpers: end of speech, audio checks and wake phrases.
 import { describe, expect, it } from 'vitest'
-import { Endpointer, MAX_UTTERANCE_SAMPLES, WAKE_KEYWORDS, isAudioChunk, joinChunks, wakePhrase } from './speech'
+import { Endpointer, MAX_UTTERANCE_SAMPLES, WAKE_KEYWORDS, characterWakePhrase, isAudioChunk, joinChunks, wakePhrase } from './speech'
 import { VOICE_CHARACTERS } from './voice'
 
 const tone = (level: number): Float32Array => new Float32Array(1600).fill(level)
@@ -52,6 +52,12 @@ describe('audio helpers', () => {
     expect(isAudioChunk(new Float32Array(0))).toBe(false)
     expect(isAudioChunk(new Float32Array(MAX_UTTERANCE_SAMPLES + 1))).toBe(false)
     expect(isAudioChunk([0, 1])).toBe(false)
+  })
+
+  it("uses a pack's phrase only for a pack, which may have none", () => {
+    expect(characterWakePhrase('nyx')).toBe('Hey Nyx')
+    expect(characterWakePhrase('pack:spark', 'Hey Spark')).toBe('Hey Spark')
+    expect(characterWakePhrase('pack:spark')).toBeUndefined()
   })
 
   it('has a wake phrase and keywords for every character', () => {

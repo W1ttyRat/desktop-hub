@@ -1,6 +1,8 @@
 // The "Hey <mascot>" switch and its listener. Off until the user turns it on; it is remembered across runs.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { characterWakePhrase } from '@shared/voice/speech'
 import { getCharacter, subscribeCharacter } from '../../mascot/characters'
+import { packById, usePacks } from '../../mascot/packs'
 import { openMic, type Mic } from './micCapture'
 import { pttActive, reportMic } from './micLights'
 import { WakeSession } from './wakeSession'
@@ -53,16 +55,26 @@ export function useSpeechModelReady(): boolean {
   return ready
 }
 
+/** The character's wake phrase. A character pack may come without one. */
+export function useWakePhrase(character: string): string | undefined {
+  usePacks()
+  return characterWakePhrase(character, packById(character)?.manifest.voice.wake?.phrase)
+}
+
 /** Runs the wake word for the whole HUD (once, in App). `send` gets each sentence spoken after the phrase. */
 export function useWakeWord(active: boolean, send: (text: string) => Promise<void>): void {
   const { enabled } = useWakeWordState()
   const ready = useSpeechModelReady()
   const character = useSyncExternalStore(subscribeCharacter, getCharacter)
+  const phrase = useWakePhrase(character)
   const sendRef = useRef(send)
   sendRef.current = send
 
+  // A note belongs to the character it happened with.
+  useEffect(() => update({ note: null }), [character])
+
   useEffect(() => {
-    if (!active || !enabled || !ready) return
+    if (!active || !enabled || !ready || !phrase) return
     let stopped = false
     // Main said the wake word is off: the microphone must close, also if it is still opening.
     let failed = false
@@ -124,5 +136,5 @@ export function useWakeWord(active: boolean, send: (text: string) => Promise<voi
       close()
       void window.hub.voice.wakeStop()
     }
-  }, [active, enabled, ready, character])
+  }, [active, enabled, ready, character, phrase])
 }

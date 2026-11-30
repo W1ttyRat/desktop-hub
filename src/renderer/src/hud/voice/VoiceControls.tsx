@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { joinChunks, wakePhrase } from '@shared/voice/speech'
-import { isVoiceCharacter } from '@shared/voice/voice'
+import { joinChunks } from '@shared/voice/speech'
 import { getCharacter, subscribeCharacter } from '../../mascot/characters'
-import { packById, usePacks } from '../../mascot/packs'
 import { ModelDownload } from './ModelDownload'
 import { openMic, type Mic } from './micCapture'
 import { reportMic } from './micLights'
 import { setSpeakReplies, useSpeakReplies } from './voiceSettings'
-import { setWakeWord, useSpeechModelReady, useWakeWordState } from './wakeWord'
+import { setWakeWord, useSpeechModelReady, useWakePhrase, useWakeWordState } from './wakeWord'
 
 interface Props {
   disabled: boolean
@@ -109,9 +107,7 @@ export function VoiceControls({ disabled, onTranscript }: Props): React.JSX.Elem
     []
   )
 
-  usePacks()
-  // A character pack may come without a wake phrase.
-  const phrase = isVoiceCharacter(character) ? wakePhrase(character) : packById(character)?.manifest.voice.wake?.phrase
+  const phrase = useWakePhrase(character)
   const wakeTitle = !phrase
     ? 'This character has no wake phrase'
     : speechReady
@@ -139,7 +135,7 @@ export function VoiceControls({ disabled, onTranscript }: Props): React.JSX.Elem
         className="row dim"
         title={wakeTitle}
       >
-        <input type="checkbox" checked={wake.enabled} disabled={!speechReady || !phrase} onChange={(e) => setWakeWord(e.target.checked)} />
+        <input type="checkbox" checked={wake.enabled} disabled={!wake.enabled && (!speechReady || !phrase)} onChange={(e) => setWakeWord(e.target.checked)} />
         {phrase ? `Wake word "${phrase}"` : 'Wake word'}
       </label>
       <ModelDownload model="speech" />
