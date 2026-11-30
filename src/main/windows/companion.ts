@@ -22,6 +22,8 @@ export interface CompanionDeps {
   homeAreas(): Area[]
   /** False while the pet options rule perching out (locked, or not always on top). */
   allowPerch(): boolean
+  /** Is the pet locked in place? */
+  locked(): boolean
   /** Tell the pet renderer which pose to force (null = its normal pose) and optionally a facing. */
   setPose(pose: Pose | null, facing?: 1 | -1 | null): void
   /** Glitch-jump the window to `pos` (top-left); calls `done` when the pet is visible again. Returns false when it cannot. */
@@ -512,14 +514,7 @@ export class Companion {
       face: (dir) => this.d.setPose(null, dir),
       still: () => this.mode === 'mischief' && this.mayPrank(true),
       later: (fn, ms) => this.timers.push(setTimeout(() => (this.mode === 'mischief' ? fn() : undefined), ms)),
-      done: () => {
-        this.clearTimers()
-        this.mode = perch ? 'perched' : 'free'
-        this.rider = perch
-        this.applyPose()
-        if (perch) this.ride()
-        this.applyRates()
-      }
+      done: () => this.endPrank(perch)
     })
     if (!started) {
       this.mode = before
@@ -538,6 +533,18 @@ export class Companion {
       }, PRANK_LIMIT_MS)
     )
     this.applyPose()
+  }
+
+  /** Back to how the pet was. Perching may have been ruled out meanwhile: then it drops, or stays put when locked. */
+  private endPrank(perch: PerchRider | null): void {
+    this.clearTimers()
+    const back = this.canPerch() ? perch : null
+    this.mode = back ? 'perched' : 'free'
+    this.rider = back
+    this.applyPose()
+    if (back) this.ride()
+    else if (perch && !this.d.locked()) this.dropFromPerch()
+    this.applyRates()
   }
 
   // ---- nap ----------------------------------------------------------------------------------------------------
