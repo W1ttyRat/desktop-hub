@@ -67,20 +67,21 @@ export function TasksDrawer({ onClose, onOpenTask }: Props): React.JSX.Element {
             <button className="task-main" onClick={() => onOpenTask(t)} title="Open">
               <span className="task-top">
                 <strong>{t.name}</strong>
-                <span className="task-kind dim">{t.kind === 'script' ? 'script' : 'session'}</span>
+                <span className="task-kind dim">{t.kind === 'script' ? 'script' : t.outside ? 'outside session' : 'session'}</span>
                 <span className={`task-state ${t.state}`}>{LABEL[t.state]}</span>
               </span>
               <span className="task-summary" data-testid="task-summary">{t.summary || '—'}</span>
               {t.permission && <span className="task-perm dim">{t.permission.label}</span>}
+              {t.outside && t.state === 'waiting' && <span className="task-perm dim">Answer it where the session runs.</span>}
             </button>
             <span className="task-actions">
-              {t.state === 'waiting' && t.permission && (
+              {t.state === 'waiting' && t.permission && !t.outside && (
                 <>
                   <button className="btn small primary" onClick={() => answer(t, 'allow')}>Allow</button>
                   <button className="btn small" onClick={() => answer(t, 'deny')}>Deny</button>
                 </>
               )}
-              {(t.state === 'running' || t.state === 'waiting') && (
+              {(t.state === 'running' || t.state === 'waiting') && !t.outside && (
                 <button className="btn small" onClick={() => stop(t)}>Stop</button>
               )}
               {(t.state === 'done' || t.state === 'failed') && (

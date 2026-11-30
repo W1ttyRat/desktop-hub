@@ -25,6 +25,8 @@ export interface Task {
   permission: TaskPermission | null
   /** Changes on every state change; lets the UI tell two finishes of the same task apart. */
   since: number
+  /** A Claude session outside the hub (phase 70): shown and reacted to, but not answered or stopped here. */
+  outside?: boolean
 }
 
 export interface TaskSummary {

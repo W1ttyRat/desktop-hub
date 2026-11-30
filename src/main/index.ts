@@ -5,6 +5,7 @@ import { registerBrowserIpc } from './browser/browserIpc'
 import { createPet, type PetHandle } from './windows/pet'
 import { createTray, type TrayHandle } from './tray'
 import { startTaskAlerts } from './tasks/tasksIpc'
+import { startOutside, stopOutside } from './outside/outsideIpc'
 import { registerPhoneIpc } from './phone/phoneIpc'
 import { shutdownRoutines, startRoutines } from './routines/routinesIpc'
 import { startReport } from './report/reportIpc'
@@ -72,6 +73,9 @@ async function main(): Promise<void> {
     onSummary: (s) => tray?.setSummary(s),
     log: (l) => console.log(l)
   })
+
+  // Phase 70: Claude sessions in a terminal or another app (after the alerts, which push task changes to the UI).
+  startOutside()
 
   // Phase 28: optional phone push (ntfy); topic in safeStorage, off by default.
   registerPhoneIpc(() => !!hud && hud.isVisible() && !hud.isMinimized() && hud.isFocused())
@@ -150,6 +154,7 @@ if (!spikeArg && !app.requestSingleInstanceLock()) {
     shutdownPcNotify()
     shutdownRoutines()
     shutdownTerminals()
+    stopOutside()
     hotkey?.dispose()
     quitting = true
     void stopProjectWatcher()

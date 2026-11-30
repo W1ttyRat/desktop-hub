@@ -36,7 +36,7 @@ in the main process, electron-store, Vitest.
 - `npm run spike` — packaged hello-world `query()` check
 
 ## Folder map
-- `src/main/` — main process: `index.ts`, `windows/` (hud, pet), `tray.ts`, `claude/` (sdk paths, auth, sessions), `store/`
+- `src/main/` — main process: `index.ts`, `windows/` (hud, pet), `tray.ts`, `claude/` (sdk paths, auth, sessions), `outside/` (sessions outside the hub), `store/`
 - `src/preload/` — typed `contextBridge` API only
 - `src/renderer/src/` — React: `hud/`, `theme/` (3 token sets), `mascot/`
 - `src/shared/` — IPC contracts and types shared by main/preload/renderer
@@ -56,7 +56,10 @@ in the main process, electron-store, Vitest.
   A pre-commit hook (simple-git-hooks) blocks staged `sk-ant-` strings — do not bypass it.
 - Local-login mode (b) exists only when the compile-time flag `ALLOW_LOCAL_LOGIN` is true. Before the repo goes
   public, remove mode (b) or ship only `build:public`.
-- The hub never writes into other repos' `.claude/` folders.
+- The hub never writes into other repos' `.claude/` folders. The only Claude settings it writes is its own hook entry in
+  the user-level `~/.claude/settings.json`, only while the user has switched it on (off by default): back up first, never
+  touch other entries or an unreadable file, remove cleanly. Test it on a scratch copy (`HUB_CLAUDE_SETTINGS`, dev only).
+- Session logs in `~/.claude/projects` are read-only; their content is only shown, never stored or sent anywhere.
 
 ## Project-scoped tooling rule
 Every skill, plugin, MCP server or tool for this project lives inside this folder. Nothing in `~/.claude`, no global npm.

@@ -19,6 +19,7 @@ import type { VoiceModelStatus } from './neuralSpeech'
 import type { HotkeySettings, HotkeyState, QuickPromptRequest } from './hotkey'
 import type { PhoneSettings, PhoneState } from './phone'
 import type { NotifySettings, Task } from './tasks'
+import type { OutsideSettings, OutsideState } from './outside'
 import type { Briefing, RoutineSettings, RoutinesState } from './routines'
 import type { UsageEntry } from './usage'
 import type { LimitsView } from './limits'
@@ -358,6 +359,11 @@ export interface HubApi {
     getSettings(): Promise<NotifySettings>
     setSettings(s: NotifySettings): Promise<NotifySettings>
   }
+  /** Claude sessions outside the hub (phase 70). */
+  outside: {
+    get(): Promise<OutsideState>
+    set(s: OutsideSettings): Promise<OutsideState>
+  }
   phone: {
     get(): Promise<PhoneState>
     set(s: PhoneSettings): Promise<PhoneState>
@@ -601,6 +607,8 @@ export const IPC = {
   tasksFocus: 'tasks:focus',
   tasksGetSettings: 'tasks:get-settings',
   tasksSetSettings: 'tasks:set-settings',
+  outsideGet: 'outside:get',
+  outsideSet: 'outside:set',
   phoneGet: 'phone:get',
   phoneSet: 'phone:set',
   phoneSetTopic: 'phone:set-topic',

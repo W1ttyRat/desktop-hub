@@ -27,6 +27,7 @@ import { mapMessageBody } from './mapMessage'
 import { claudeExecutablePath } from './sdkPaths'
 import { SessionManager } from './sessionManager'
 import { tracker } from '../tasks/tasksIpc'
+import { hubSessions } from '../outside/hubSessions'
 import { recordSession } from '../usage/usageIpc'
 import { limits, limitsOnEvent, limitsOnTurnEnd } from '../limits/limitsIpc'
 
@@ -44,6 +45,7 @@ function logSessionStat(e: SessionEvent): void {
 }
 
 function broadcast(e: SessionEvent): void {
+  if (e.kind === 'init') hubSessions.add(e.tabId, e.sessionId)
   logSessionStat(e)
   tracker.onSessionEvent(e)
   for (const w of BrowserWindow.getAllWindows()) w.webContents.send(IPC.sessionEvent, e)
@@ -57,10 +59,12 @@ function getManager(): SessionManager {
     emit: broadcast,
     onOpen: (tabId, cwd) => {
       tracker.openSession(tabId, cwd)
+      hubSessions.open(tabId)
       limits().sessionsChanged()
     },
     onClose: (tabId) => {
       tracker.closeSession(tabId)
+      hubSessions.close(tabId)
       limits().sessionsChanged()
     },
     onUsage: recordSession,
@@ -143,6 +147,7 @@ export function registerSessionIpc(): void {
     if (!known) throw new Error('Unknown project')
     const created = !resume && (await wantsWorktree(known, r.newBranch)) ? await createWorktree(known) : undefined
     const tabId = getManager().open(known, resume, created)
+    if (resume) hubSessions.add(tabId, resume)
     if (created) gitChanged(known)
     const worktree = created ?? (resume ? sessionIndex().get(resume)?.worktree : undefined)
     return {

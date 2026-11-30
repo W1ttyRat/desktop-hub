@@ -6,6 +6,7 @@ import { DEFAULT_PCNOTIFY, type PcNotifySettings } from '@shared/pcnotify'
 import { DEFAULT_REPORT, type Report, type ReportSettings } from '@shared/report'
 import { DEFAULT_ROUTINES, type Briefing, type RoutineSettings } from '@shared/routines'
 import { DEFAULT_NOTIFY, type NotifySettings } from '@shared/tasks'
+import { DEFAULT_OUTSIDE, type OutsideSettings } from '@shared/outside'
 import { THEMES, type AuthMode, type ThemeId } from '@shared/ipc'
 import { LEGACY_THEME_IDS, migrateThemeId } from '@shared/theme'
 
@@ -27,6 +28,8 @@ export interface Settings {
   hotkey: HotkeySettings
   /** Toast settings (phase 15); always read through `sanitizeNotify`. */
   notify: NotifySettings
+  /** Claude sessions outside the hub (phase 70); always read through `sanitizeOutside`. */
+  outside: OutsideSettings
   /** PC-notification reactions (phase 16); always read through `sanitizePcNotify`. */
   pcNotify: PcNotifySettings
   /** Scheduled routines (phase 17); always read through `sanitizeRoutines`. */
@@ -61,6 +64,7 @@ export function settings(): Store<Settings> {
         petPosition: null,
         hotkey: DEFAULT_HOTKEY,
         notify: DEFAULT_NOTIFY,
+        outside: DEFAULT_OUTSIDE,
         pcNotify: DEFAULT_PCNOTIFY,
         routines: DEFAULT_ROUTINES,
         routinesLast: null,
@@ -90,6 +94,7 @@ export function settings(): Store<Settings> {
           required: ['enabled', 'accelerator']
         },
         notify: { type: 'object' },
+        outside: { type: 'object' },
         pcNotify: { type: 'object' },
         routines: { type: 'object' },
         routinesLast: { type: ['object', 'null'] },
