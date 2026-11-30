@@ -34,4 +34,33 @@ describe('prank positions', () => {
     expect(planWindow([{ ...win, maximized: true }, { ...win, w: 100 }], 300, areas, 0)).toBeNull()
     expect(planWindow([{ ...win, x: 0, w: 1920 }], 300, areas, 0)).toBeNull()
   })
+
+  it('moves on to a lower window when the top one has no room on either side', () => {
+    const wide = { ...win, id: 1, x: 0, y: 700, w: 1920, h: 340 }
+    // The lower window's edge stands clear above the wide one.
+    const lower = { ...win, y: 50, h: 600, z: 1 }
+    expect(planWindow([wide, lower], 300, areas, 0)).toEqual({ id: 7, pet: { x: 250, y: 350 }, dir: -1 })
+  })
+
+  it('never picks a window under a maximized one', () => {
+    const full = { id: 1, x: 0, y: 0, w: 1920, h: 1040, z: 0, maximized: true }
+    expect(planWindow([full, { ...win, z: 1 }], 300, areas, 0)).toBeNull()
+  })
+
+  it('takes the other side when a higher window covers one', () => {
+    const cover = { id: 1, x: 100, y: 450, w: 400, h: 400, z: 0, maximized: false }
+    // The cover has no usable edge of its own here: it is smaller than the pet.
+    expect(planWindow([{ ...cover, w: 299 }, { ...win, z: 1 }], 300, areas, 0)).toEqual({ id: 7, pet: { x: 1150, y: 500 }, dir: 1 })
+  })
+
+  it('rejects an edge when a higher window covers only the outer half of the pet', () => {
+    const beside = { id: 1, x: 200, y: 450, w: 200, h: 400, z: 0, maximized: false }
+    expect(planWindow([beside, { ...win, z: 1 }], 300, areas, 0)?.dir).toBe(1)
+  })
+
+  it('ignores lower windows and higher ones that do not reach the pet', () => {
+    const below = { ...win, id: 2, x: 0, y: 0, w: 1920, h: 1040, z: 1, maximized: true }
+    const clear = { id: 1, x: 100, y: 200, w: 150, h: 600, z: 0, maximized: false }
+    expect(planWindow([clear, { ...win, z: 0.5 }, below], 300, areas, 0)).toEqual({ id: 7, pet: { x: 250, y: 500 }, dir: -1 })
+  })
 })
