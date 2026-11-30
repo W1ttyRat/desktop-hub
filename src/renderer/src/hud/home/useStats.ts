@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { StatsData, StatsPeriod } from '@shared/stats'
+import type { StatsData, StatsPeriod } from '@shared/metrics/stats'
 
 /** Loads aggregated statistics and refreshes (debounced) when usage or the event log changes. */
 export function useStats(days: StatsPeriod, project: string | null): { data: StatsData | null; error: string | null } {

@@ -1,8 +1,8 @@
 // Phase 72: plays one prank with the desktop pet: tug the cursor, hide behind a window or nudge it.
 import { screen } from 'electron'
-import { HIDE_MS, NUDGE_PX, PRANKS, TUG, planCursor, planWindow, type Prank } from '@shared/mischief'
-import type { WinRect } from '@shared/perch'
-import type { Facing } from '@shared/pose'
+import { HIDE_MS, NUDGE_PX, PRANKS, TUG, planCursor, planWindow, type Prank } from '@shared/pet/mischief'
+import type { WinRect } from '@shared/pet/perch'
+import type { Facing } from '@shared/mascot/pose'
 import type { DesktopHost } from '../desktop/host'
 
 type Pt = { x: number; y: number }

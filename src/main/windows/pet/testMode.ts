@@ -1,7 +1,7 @@
 // Phase 60: shows the pet holding the animation the Mascot page is testing.
 import { ipcMain, type BrowserWindow } from 'electron'
 import { IPC } from '@shared/ipc'
-import { isTestAnim } from '@shared/testAnim'
+import { isTestAnim } from '@shared/mascot/testAnim'
 import { currentPosition } from './screenSpot'
 import type { PetState } from './state'
 

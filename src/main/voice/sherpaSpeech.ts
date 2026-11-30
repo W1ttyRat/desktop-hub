@@ -2,7 +2,7 @@
 // No Electron here, so tests can run it against the real models. Loading and decoding block: use it from a worker.
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
-import { SPEECH_SAMPLE_RATE } from '@shared/speech'
+import { SPEECH_SAMPLE_RATE } from '@shared/voice/speech'
 
 interface Waveform {
   samples: Float32Array

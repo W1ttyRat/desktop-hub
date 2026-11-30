@@ -2,7 +2,7 @@
 import { BrowserWindow, app, dialog, ipcMain } from 'electron'
 import { join, resolve } from 'node:path'
 import { IPC, type GitInfo, type Project } from '@shared/ipc'
-import { buildActivity, orderProjects, sanitizeListSettings, type ProjectListSettings } from '@shared/projectList'
+import { buildActivity, orderProjects, sanitizeListSettings, type ProjectListSettings } from '@shared/projects/projectList'
 import { projectStore } from '../store/projects'
 import { createSessionIndex } from '../store/sessions'
 import { createActivityCache } from './activity'

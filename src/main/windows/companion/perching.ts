@@ -1,5 +1,5 @@
 // Perching on window edges: riding a seat, hopping between windows and leaving a perch.
-import { PerchRider, pickPerch, type Perch } from '@shared/perch'
+import { PerchRider, pickPerch, type Perch } from '@shared/pet/perch'
 import type { CompanionContext } from './context'
 
 export class Perching {

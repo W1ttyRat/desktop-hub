@@ -1,5 +1,5 @@
-import { ReactionGate } from '@shared/reactions'
-import type { Task } from '@shared/tasks'
+import { ReactionGate } from '@shared/mascot/reactions'
+import type { Task } from '@shared/notifications/tasks'
 
 /** Alert glitch (phase 38c): which task changes deserve a ~250 ms colour split, and the rate limit. Pure + one gate. */
 

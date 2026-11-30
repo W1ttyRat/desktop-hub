@@ -7,7 +7,7 @@ import {
   orderProjects,
   type ProjectListSettings,
   type ProjectSort
-} from '@shared/projectList'
+} from '@shared/projects/projectList'
 import { ProjectGridCard } from './ProjectGridCard'
 import { ProjectListControls } from './ProjectListControls'
 import { useProjectGroups } from './useProjectGroups'

@@ -1,6 +1,6 @@
 import Store from 'electron-store'
 import { pathKey } from '../projects/scanner'
-import { sanitizeDoc, type NoteDoc } from '@shared/notes'
+import { sanitizeDoc, type NoteDoc } from '@shared/projects/notes'
 
 export interface NotesStore {
   /** `null` = the global scratch list on Home. */

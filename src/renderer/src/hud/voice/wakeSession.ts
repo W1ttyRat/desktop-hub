@@ -1,6 +1,6 @@
 // What happens to microphone audio while the wake word is on: spot the phrase, then take down one sentence.
 // No browser or Electron access here, so it can be tested with plain functions.
-import { Endpointer, joinChunks, type MicLight } from '@shared/speech'
+import { Endpointer, joinChunks, type MicLight } from '@shared/voice/speech'
 
 export interface WakeDeps {
   /** Audio for the wake-word spotter. */

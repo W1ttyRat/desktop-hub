@@ -1,8 +1,8 @@
 process.env.TZ = 'America/New_York'
 import { describe, expect, it } from 'vitest'
 import { buildStats, lastDays, runPairs, todoChanges, type StatsInput } from './aggregate'
-import type { StatEvent } from '@shared/stats'
-import type { UsageEntry } from '@shared/usage'
+import type { StatEvent } from '@shared/metrics/stats'
+import type { UsageEntry } from '@shared/metrics/usage'
 
 const at = (y: number, m: number, d: number, h = 12, min = 0): number => new Date(y, m - 1, d, h, min).getTime()
 const P = 'C:\\Users\\x\\Documents\\app'

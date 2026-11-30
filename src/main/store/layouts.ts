@@ -1,6 +1,6 @@
 import Store from 'electron-store'
-import { parseSaved, presetName, putPreset, sanitizePresets, type Layout, type LayoutPreset } from '@shared/layout'
-import { sanitizeShell, type ShellPrefs } from '@shared/shell'
+import { parseSaved, presetName, putPreset, sanitizePresets, type Layout, type LayoutPreset } from '@shared/ui/layout'
+import { sanitizeShell, type ShellPrefs } from '@shared/ui/shell'
 
 export interface LayoutStore {
   get(page: string): Layout | null

@@ -17,11 +17,11 @@ import {
   type FigureBox,
   type Live2dCharacter,
   type Live2dModelId
-} from '@shared/live2d'
-import type { MascotInputs } from '@shared/mascot'
-import type { MoodFace } from '@shared/mood'
-import { CANVAS_BLEED, GROUND, MASCOT_ASPECT } from '@shared/rig'
-import { SHARD_AXIS_FRAC, type BodyMotion, type ClipName } from '@shared/sprites'
+} from '@shared/mascot/live2d'
+import type { MascotInputs } from '@shared/mascot/mascot'
+import type { MoodFace } from '@shared/mascot/mood'
+import { CANVAS_BLEED, GROUND, MASCOT_ASPECT } from '@shared/mascot/rig'
+import { SHARD_AXIS_FRAC, type BodyMotion, type ClipName } from '@shared/mascot/sprites'
 import type { FigureAnchor } from '../signaturePaint'
 import type { ModelView } from './loadModel'
 

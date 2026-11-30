@@ -1,6 +1,6 @@
 /** Named layouts of one page (phase 57): click a name to switch; in edit mode also save the current one and delete. */
 import { useEffect, useState } from 'react'
-import { MAX_PRESET_NAME, presetName, type Layout, type LayoutPreset } from '@shared/layout'
+import { MAX_PRESET_NAME, presetName, type Layout, type LayoutPreset } from '@shared/ui/layout'
 
 interface Props {
   page: string

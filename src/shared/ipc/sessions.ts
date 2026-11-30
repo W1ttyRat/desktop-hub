@@ -1,5 +1,5 @@
 // IPC: Claude session contracts.
-import type { WorktreeRef } from '../worktree'
+import type { WorktreeRef } from '../git/worktree'
 
 /** One resumable session in the hub's own index (the SDK keeps the transcript itself). */
 export interface SessionIndexEntry {

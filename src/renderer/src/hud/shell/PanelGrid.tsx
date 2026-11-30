@@ -13,7 +13,7 @@ import {
   visibleItems,
   type Layout,
   type PanelDef
-} from '@shared/layout'
+} from '@shared/ui/layout'
 import { LayoutPresets } from './LayoutPresets'
 import { LAYOUT_RESET_EVENT } from './shellStore'
 

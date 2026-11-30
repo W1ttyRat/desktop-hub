@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
-import type { HostEvent } from '@shared/voice'
+import type { HostEvent } from '@shared/voice/voice'
 import { VoiceHost } from './host'
 
 // Real System.Speech on Windows: synthesize a sentence to a WAV, then recognize it through the same host.

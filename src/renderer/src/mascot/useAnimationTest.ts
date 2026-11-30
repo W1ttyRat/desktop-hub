@@ -1,6 +1,6 @@
 /** Phase 60: runs a hand-triggered animation on the panel preview or the desktop pet. Nothing is saved. */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { applyTest, leadIn, type TestAnim } from '@shared/testAnim'
+import { applyTest, leadIn, type TestAnim } from '@shared/mascot/testAnim'
 import { MascotController, mascotController } from './MascotController'
 
 export type TestTarget = 'preview' | 'pet'

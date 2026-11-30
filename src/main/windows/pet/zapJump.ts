@@ -1,6 +1,6 @@
 // Phase 30: the glitch jump that moves the pet window while it is invisible.
 import { IPC } from '@shared/ipc'
-import { timingFor } from '@shared/zap'
+import { timingFor } from '@shared/mascot/zap'
 import type { PetState, Pt } from './state'
 
 export interface ZapJump {

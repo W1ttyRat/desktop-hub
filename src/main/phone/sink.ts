@@ -1,4 +1,4 @@
-import type { PhoneMessage } from '@shared/phone'
+import type { PhoneMessage } from '@shared/notifications/phone'
 
 /** A place a short message can be pushed to. ntfy is the default; others (Pushover, Telegram) can implement this. */
 export interface PhoneSink {

@@ -5,7 +5,7 @@ import { readdir, stat } from 'node:fs/promises'
 import type { Dirent, Stats } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import type { Project, ProjectSource } from '@shared/ipc'
-import { WORKTREES_SUFFIX } from '@shared/worktree'
+import { WORKTREES_SUFFIX } from '@shared/git/worktree'
 
 export interface ScanFs {
   readdir(path: string, opts: { withFileTypes: true }): Promise<Dirent[]>

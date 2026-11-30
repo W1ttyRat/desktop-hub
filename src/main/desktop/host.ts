@@ -1,7 +1,7 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { createInterface } from 'node:readline'
-import { parseDesktopLine, type RawWin } from '@shared/desktop'
-import type { MediaKind } from '@shared/media'
+import { parseDesktopLine, type RawWin } from '@shared/pet/desktop'
+import type { MediaKind } from '@shared/pet/media'
 import { encodedHostScript } from './hostScript'
 
 export interface DesktopHostEvents {

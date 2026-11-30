@@ -129,7 +129,7 @@ describe('phase 34 clips', () => {
     expect(a.feet.x + b.feet.x).toBeCloseTo(360, 5)
   })
   it('every baked clip of every character is a known clip with the right frame count', async () => {
-    const baked = (await import('../../resources/mascot/baked.json')).default as { chars: Record<string, { clips: Record<string, number> }> }
+    const baked = (await import('../../../resources/mascot/baked.json')).default as { chars: Record<string, { clips: Record<string, number> }> }
     const known = new Set<string>(CLIP_SPECS.map((c) => c.name))
     expect(Object.keys(baked.chars).sort()).toEqual(['nyx', 'shard', 'volt'])
     for (const c of Object.values(baked.chars)) {

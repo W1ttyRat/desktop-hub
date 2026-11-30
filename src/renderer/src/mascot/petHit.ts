@@ -1,5 +1,5 @@
-import { HEAD_FRAC } from '@shared/bond'
-import { CANVAS_BLEED, MASCOT_ASPECT } from '@shared/rig'
+import { HEAD_FRAC } from '@shared/mascot/bond'
+import { CANVAS_BLEED, MASCOT_ASPECT } from '@shared/mascot/rig'
 import { live2dHit } from './live2d/live2dPlayer'
 import { spriteHit } from './spritePlayer'
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { PanelIntro } from '../common/Feat'
-import type { NotifySettings } from '@shared/tasks'
+import type { NotifySettings } from '@shared/notifications/tasks'
 import { TimeRangeField, Toggle } from '../../ui/controls'
 
 /** Which task events show a Windows toast, plus quiet hours. Saved in main as soon as it changes. */

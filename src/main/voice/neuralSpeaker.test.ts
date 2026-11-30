@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { VoiceEvent } from '@shared/voice'
+import type { VoiceEvent } from '@shared/voice/voice'
 import { NeuralSpeaker, type SpeakerDeps } from './neuralSpeaker'
 
 const voice = { sid: 1, speed: 1 }

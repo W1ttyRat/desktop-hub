@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { PanelIntro } from '../common/Feat'
-import { REPORT_SOURCES, reportSummary, SOURCE_LABEL, type ReportSettings, type ReportState, type ReportTarget } from '@shared/report'
+import { REPORT_SOURCES, reportSummary, SOURCE_LABEL, type ReportSettings, type ReportState, type ReportTarget } from '@shared/notifications/report'
 import { SectionCard, Toggle } from '../../ui/controls'
 
 const when = (ms: number): string => new Date(ms).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })

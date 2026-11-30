@@ -1,7 +1,7 @@
-import { dayKey, totalTokens, weekKey, type UsageEntry } from '@shared/usage'
-import { pathKey } from '@shared/tasks'
-import type { NoteDoc } from '@shared/notes'
-import type { DayStats, Slice, StatEvent, StatsData, StatsRequest, StatsTotals, WeekStats } from '@shared/stats'
+import { dayKey, totalTokens, weekKey, type UsageEntry } from '@shared/metrics/usage'
+import { pathKey } from '@shared/notifications/tasks'
+import type { NoteDoc } from '@shared/projects/notes'
+import type { DayStats, Slice, StatEvent, StatsData, StatsRequest, StatsTotals, WeekStats } from '@shared/metrics/stats'
 
 export interface StatsInput {
   entries: UsageEntry[]

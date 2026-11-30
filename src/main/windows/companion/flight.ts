@@ -1,8 +1,8 @@
 // Drag, toss and landing: the pet flies with the release velocity until it hits an edge or the taskbar.
 import { screen } from 'electron'
-import { canPerchOn, freeSpans, type Perch } from '@shared/perch'
-import { releaseVelocity, startBody, stepToss, type Body, type Sample, type Surface } from '@shared/toss'
-import { specOf } from '@shared/sprites'
+import { canPerchOn, freeSpans, type Perch } from '@shared/pet/perch'
+import { releaseVelocity, startBody, stepToss, type Body, type Sample, type Surface } from '@shared/pet/toss'
+import { specOf } from '@shared/mascot/sprites'
 import { settings } from '../../store/settings'
 import type { CompanionContext } from './context'
 import type { Pt } from './placement'

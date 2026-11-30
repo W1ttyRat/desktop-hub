@@ -4,7 +4,7 @@ import { Feat } from '../common/Feat'
 import {
   fileLabel, hasUnstaged, isStaged, isUntracked,
   type GitAction, type GitBranch, type GitFile, type GitLogEntry, type GitStash, type GitStatus
-} from '@shared/git'
+} from '@shared/git/git'
 
 type View = 'changes' | 'branches' | 'stash' | 'log'
 const VIEWS: ReadonlyArray<readonly [View, string]> = [

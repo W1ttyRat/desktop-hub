@@ -9,8 +9,8 @@ import {
   type SessionEvent,
   type SessionEventBody
 } from '@shared/ipc'
-import type { GitActionResult } from '@shared/git'
-import type { WorktreesInfo } from '@shared/worktree'
+import type { GitActionResult } from '@shared/git/git'
+import type { WorktreesInfo } from '@shared/git/worktree'
 import { changed as gitChanged } from '../git/gitIpc'
 import { baseBranch, createWorktree, listWorktrees, mergeWorktree, removeWorktree, worktreeOwner } from '../git/worktrees'
 import { settings } from '../store/settings'

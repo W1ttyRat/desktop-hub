@@ -1,7 +1,7 @@
 // IPC for the pet options (phase 58): opacity, lock, monitor and the monitor list.
 import { ipcMain, screen } from 'electron'
 import { IPC } from '@shared/ipc'
-import { sanitizePetOptions, type PetDisplay } from '@shared/petOptions'
+import { sanitizePetOptions, type PetDisplay } from '@shared/mascot/petOptions'
 import { settings } from '../../store/settings'
 import type { Companion } from '../companion'
 import { defaultPetPosition } from '../petPosition'

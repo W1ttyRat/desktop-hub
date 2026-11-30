@@ -1,6 +1,6 @@
 // Polls the global cursor while the pet is visible and tells the HUD where the mascot should look.
 import { screen } from 'electron'
-import { gazeFromCursor, quantizeGaze, sameGaze, type Gaze } from '@shared/gaze'
+import { gazeFromCursor, quantizeGaze, sameGaze, type Gaze } from '@shared/pet/gaze'
 import { IPC } from '@shared/ipc'
 import type { PetState } from './state'
 

@@ -1,13 +1,13 @@
 // IPC: Desktop pet and persona contracts.
-import type { PetDisplay, PetOptions } from '../petOptions'
-import type { MascotInputs } from '../mascot'
-import type { BreakAction, BreakState } from '../breaks'
-import type { TestAnim } from '../testAnim'
-import type { MoveStyle } from '../zap'
-import type { CompanionSettings } from '../desktop'
-import type { MediaKind } from '../media'
-import type { Pose } from '../pose'
-import type { PersonaEvent } from '../persona'
+import type { PetDisplay, PetOptions } from '../mascot/petOptions'
+import type { MascotInputs } from '../mascot/mascot'
+import type { BreakAction, BreakState } from '../pet/breaks'
+import type { TestAnim } from '../mascot/testAnim'
+import type { MoveStyle } from '../mascot/zap'
+import type { CompanionSettings } from '../pet/desktop'
+import type { MediaKind } from '../pet/media'
+import type { Pose } from '../mascot/pose'
+import type { PersonaEvent } from '../mascot/persona'
 
 /** Part of `window.hub`; see HubApi in ./index. */
 export interface PetApi {

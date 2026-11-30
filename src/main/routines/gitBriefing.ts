@@ -1,7 +1,7 @@
 // Read-only git activity scan for the morning briefing. Never writes; one `git log` per project.
 import { execFile } from 'node:child_process'
 import type { Project } from '@shared/ipc'
-import { buildBriefing, buildProject, parseCommits, type Briefing, type BriefingProject } from '@shared/routines'
+import { buildBriefing, buildProject, parseCommits, type Briefing, type BriefingProject } from '@shared/notifications/routines'
 import { readGitInfo } from '../projects/gitInfo'
 
 function gitLog(cwd: string, sinceMs: number): Promise<string> {

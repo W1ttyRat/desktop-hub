@@ -1,4 +1,4 @@
-import type { TaskSummary } from '@shared/tasks'
+import type { TaskSummary } from '@shared/notifications/tasks'
 
 export type Rgb = readonly [number, number, number]
 

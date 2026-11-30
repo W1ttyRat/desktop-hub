@@ -1,5 +1,5 @@
 import Store from 'electron-store'
-import { DEFAULT_LIST_SETTINGS, type GitActivity, type ProjectListSettings } from '@shared/projectList'
+import { DEFAULT_LIST_SETTINGS, type GitActivity, type ProjectListSettings } from '@shared/projects/projectList'
 
 /** Project list prefs. Paths are stored as resolved absolute paths. */
 export interface ProjectStore {

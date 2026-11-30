@@ -1,7 +1,7 @@
 /** Look settings in the main process (phase 55): store them, zoom the HUD window, handle the zoom shortcuts. */
 import { BrowserWindow, ipcMain, screen } from 'electron'
 import { IPC } from '@shared/ipc'
-import { applyZoomAction, DEFAULT_APPEARANCE, minWindowSize, sanitizeAppearance, zoomShortcut, type Appearance } from '@shared/appearance'
+import { applyZoomAction, DEFAULT_APPEARANCE, minWindowSize, sanitizeAppearance, zoomShortcut, type Appearance } from '@shared/ui/appearance'
 import { settings } from './store/settings'
 
 export const readAppearance = (): Appearance => sanitizeAppearance(settings().get('appearance'))

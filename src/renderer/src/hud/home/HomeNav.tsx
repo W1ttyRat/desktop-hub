@@ -1,4 +1,4 @@
-import { HOME_SECTIONS, shownSections, type HomeSection } from '@shared/shell'
+import { HOME_SECTIONS, shownSections, type HomeSection } from '@shared/ui/shell'
 import { useShell } from '../shell/shellStore'
 
 export type { HomeSection }

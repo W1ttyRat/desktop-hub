@@ -1,6 +1,6 @@
 /** Terminal drawer of a session view: the project's shell, the same pty as on the project page. */
 import { useState } from 'react'
-import { termId } from '@shared/terminal'
+import { termId } from '@shared/tools/terminal'
 import { TerminalPane } from './TerminalPane'
 import { attachPty } from './attachPty'
 import { Splitter } from '../shell/Splitter'

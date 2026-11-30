@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { joinChunks, wakePhrase } from '@shared/speech'
+import { joinChunks, wakePhrase } from '@shared/voice/speech'
 import { getCharacter, subscribeCharacter } from '../../mascot/characters'
 import { ModelDownload } from './ModelDownload'
 import { openMic, type Mic } from './micCapture'

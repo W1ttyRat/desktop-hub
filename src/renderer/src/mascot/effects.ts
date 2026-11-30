@@ -2,9 +2,9 @@
  * Effects drawn around the mascot: floating notes for music and a small holographic screen for video (phase 63), and
  * the small mood shapes (phase 64: sparkles, hearts, drops, question marks).
  */
-import { isMusicPose, isWatchPose } from '@shared/media'
-import type { FxShape, FxSpot } from '@shared/mood'
-import type { Pose } from '@shared/pose'
+import { isMusicPose, isWatchPose } from '@shared/pet/media'
+import type { FxShape, FxSpot } from '@shared/mascot/mood'
+import type { Pose } from '@shared/mascot/pose'
 import type { MascotColors } from './zapPaint'
 
 const NOTES = 4

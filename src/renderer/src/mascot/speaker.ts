@@ -3,7 +3,7 @@ import {
   pickBankLine,
   type PersonaEvent,
   type PersonaLine
-} from '@shared/persona'
+} from '@shared/mascot/persona'
 
 export const BUBBLE_SHOW_MS = 6000
 

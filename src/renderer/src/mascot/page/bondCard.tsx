@@ -1,6 +1,6 @@
 /** Phase 72: the bond meter of each character; the chosen one is marked. */
 import { useSyncExternalStore } from 'react'
-import { BOND_MAX, BOND_NAMES, BOND_THRESHOLDS, bondLevel } from '@shared/bond'
+import { BOND_MAX, BOND_NAMES, BOND_THRESHOLDS, bondLevel } from '@shared/mascot/bond'
 import { bondVersion, pointsOf, subscribeBond } from '../bondStore'
 import { getCharacter, subscribeCharacter } from '../characters'
 import { CHARACTER_LABELS, MASCOT_CHARACTERS } from '../pictureLayout'

@@ -93,7 +93,7 @@ all. Older detail: `git log -p docs/DECISIONS.md`.
   claude.ai login only; never spawn a process just to refresh.
 
 ## UI
-- Own snap grid (`shared/layout.ts`, 24 columns, 14 px rows) and SVG chart kit; no layout, chart or DnD libraries.
+- Own snap grid (`shared/ui/layout.ts`, 24 columns, 14 px rows) and SVG chart kit; no layout, chart or DnD libraries.
   Layouts are marked `v: 2`; anything else is doubled on load.
 - Themes: `steel-amber` (default), `oxide-bone`, `phosphor-lime`; old ids migrate. They differ by ground, not just hue;
   amber is the default's one signal colour. Rejected: glow-everything violet / mint, numbered section tags, all-caps
@@ -151,9 +151,9 @@ all. Older detail: `git log -p docs/DECISIONS.md`.
   384 px). The canvas follows DPI changes (`useDpr`) and is 20% wider per side (`CANVAS_BLEED`) with negative margins.
   `petPosition` stores the window edge so a resize keeps the feet (no edge saved = old 360 px window). The preferred
   monitor limits appear / stroll / hop, not drag. Lock stops drag, stroll and perch; perch needs "always on top".
-- Test animations override inputs only (`@shared/testAnim`); Live2D motion state is kept per controller. A pet test
+- Test animations override inputs only (`@shared/mascot/testAnim`); Live2D motion state is kept per controller. A pet test
   pauses the pet's behaviour until it is shown or hidden.
-- Moods are timed gestures (`shared/mood.ts`) added on Live2D parameters within rig limits; strips get only effects.
+- Moods are timed gestures (`shared/mascot/mood.ts`) added on Live2D parameters within rig limits; strips get only effects.
   Quiet follows the app's calm switch, not Windows reduced-motion (on on this PC, would hide effects).
 - Signature effects are drawn in code over any style, anchored on the figure, in fixed art colours (not theme), with an
   off switch; still in calm mode. Live2D finds Nyx's halo as the highest art mesh.

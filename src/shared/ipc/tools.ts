@@ -1,6 +1,6 @@
 // IPC: Saved command, terminal and browser tab contracts.
-import type { BrowserAction, BrowserBounds, BrowserState } from '../browser'
-import type { SavedCommand, TermEvent, TermOpenResult, TermRun } from '../terminal'
+import type { BrowserAction, BrowserBounds, BrowserState } from '../tools/browser'
+import type { SavedCommand, TermEvent, TermOpenResult, TermRun } from '../tools/terminal'
 
 /** Part of `window.hub`; see HubApi in ./index. */
 export interface ToolsApi {

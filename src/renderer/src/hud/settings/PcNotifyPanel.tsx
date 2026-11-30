@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { PanelIntro } from '../common/Feat'
-import type { PcNotifySettings, PcNotifyState, PcNotifyStatus } from '@shared/pcnotify'
+import type { PcNotifySettings, PcNotifyState, PcNotifyStatus } from '@shared/notifications/pcnotify'
 import { Toggle } from '../../ui/controls'
 
 const STATUS: Record<PcNotifyStatus, string> = {

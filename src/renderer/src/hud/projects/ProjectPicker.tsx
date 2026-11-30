@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Splitter } from '../shell/Splitter'
 import type { Project } from '@shared/ipc'
-import { filterPalette, type PaletteItem } from '@shared/palette'
+import { filterPalette, type PaletteItem } from '@shared/ui/palette'
 
 interface Props {
   title: string

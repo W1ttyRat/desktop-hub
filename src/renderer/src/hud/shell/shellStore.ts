@@ -1,6 +1,6 @@
 /** Renderer copy of the shell layout (phase 56): one store for every splitter, mirrored to `--sz-*` CSS variables. */
 import { useSyncExternalStore } from 'react'
-import { clampSize, defaultShell, SIZE_KEYS, type ShellPrefs, type SizeKey } from '@shared/shell'
+import { clampSize, defaultShell, SIZE_KEYS, type ShellPrefs, type SizeKey } from '@shared/ui/shell'
 import { COMPOSER_STORAGE_KEY } from '../chat/composerRows'
 
 /** Fired on window after "reset layout", for state kept elsewhere (panel grids, prompt box height). */

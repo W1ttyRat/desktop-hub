@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { MASCOT_ASPECT } from '@shared/rig'
+import { MASCOT_ASPECT } from '@shared/mascot/rig'
 import { isOverMascot } from './petHit'
 
 // The sprite player is mocked with a figure-shaped alpha (head disc, torso box, legs box in canvas fractions);

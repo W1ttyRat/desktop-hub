@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GRID_COLS, defaultLayout, sanitizeLayout, visibleItems, type PanelDef } from '@shared/layout'
+import { GRID_COLS, defaultLayout, sanitizeLayout, visibleItems, type PanelDef } from '@shared/ui/layout'
 import { DASHBOARD_PANELS, PROJECTS_PANELS } from './homePanels'
 
 const shown = (defs: PanelDef[]): string[] => visibleItems(defaultLayout(defs)).map((i) => i.id).sort()

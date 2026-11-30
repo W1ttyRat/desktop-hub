@@ -1,6 +1,6 @@
 import type { AuthMode } from '@shared/ipc'
-import { BOND_NAMES } from '@shared/bond'
-import { sanitizeLine, type PersonaEvent } from '@shared/persona'
+import { BOND_NAMES } from '@shared/mascot/bond'
+import { sanitizeLine, type PersonaEvent } from '@shared/mascot/persona'
 
 export const PERSONA_MODEL = 'claude-haiku-5-5'
 export const PERSONA_TIMEOUT_MS = 8000

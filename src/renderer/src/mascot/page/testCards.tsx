@@ -1,6 +1,6 @@
 /** Phase 60: hand-triggered animations (preview or desktop pet), and direct mood and event buttons. */
-import { MASCOT_EMOTIONS, MASCOT_STATES } from '@shared/mascot'
-import { TEST_ANIMS, TEST_ANIM_LABELS } from '@shared/testAnim'
+import { MASCOT_EMOTIONS, MASCOT_STATES } from '@shared/mascot/mascot'
+import { TEST_ANIMS, TEST_ANIM_LABELS } from '@shared/mascot/testAnim'
 import { Field, Segmented } from '../../ui/controls'
 import { mascotDirector } from '../director'
 import { mascotController, useMascotInputs } from '../MascotController'

@@ -1,5 +1,5 @@
 import Store from 'electron-store'
-import { appendEvent, sanitizeEvents, type StatEvent } from '@shared/stats'
+import { appendEvent, sanitizeEvents, type StatEvent } from '@shared/metrics/stats'
 
 export interface StatsKv {
   get(): unknown

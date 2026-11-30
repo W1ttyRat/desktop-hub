@@ -1,8 +1,8 @@
 // Speech input in main: which engine push-to-talk uses, transcription with Parakeet, and the wake word.
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { MIN_UTTERANCE_SAMPLES, WAKE_KEYWORDS, type SpeechEngine } from '@shared/speech'
-import type { VoiceCharacter } from '@shared/voice'
+import { MIN_UTTERANCE_SAMPLES, WAKE_KEYWORDS, type SpeechEngine } from '@shared/voice/speech'
+import type { VoiceCharacter } from '@shared/voice/voice'
 import type { RecognizerClient } from './recognizer'
 
 type Client = Pick<RecognizerClient, 'call' | 'feed' | 'stop' | 'onWake' | 'onCrash'>

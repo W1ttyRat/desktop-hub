@@ -1,6 +1,6 @@
 // Collects the git side of project activity (last commit, recent commits, changed files) and caches it.
 // No Electron imports here so it runs under Vitest.
-import { USE_WINDOW_DAYS, type GitActivity } from '@shared/projectList'
+import { USE_WINDOW_DAYS, type GitActivity } from '@shared/projects/projectList'
 import { commitTimes } from '../git/gitRun'
 import { readGitInfo } from './gitInfo'
 

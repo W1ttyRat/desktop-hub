@@ -1,9 +1,9 @@
 // The desktop pet window: wires its parts together and exposes show / hide / destroy.
 import { ipcMain, screen, type BrowserWindow } from 'electron'
 import { IPC } from '@shared/ipc'
-import type { MascotInputs } from '@shared/mascot'
-import { sanitizeSizes } from '@shared/rig'
-import { specOf } from '@shared/sprites'
+import type { MascotInputs } from '@shared/mascot/mascot'
+import { sanitizeSizes } from '@shared/mascot/rig'
+import { specOf } from '@shared/mascot/sprites'
 import { createPetBreak } from '../petBreak'
 import { reanchorPet } from '../petPosition'
 import { createPetCompanion } from './companionLink'

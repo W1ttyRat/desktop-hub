@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { BrowserWindow, screen, shell } from 'electron'
-import { minWindowSize } from '@shared/appearance'
+import { minWindowSize } from '@shared/ui/appearance'
 import { readAppearance } from '../appearanceIpc'
 import { settings } from '../store/settings'
 import { HUD_DEFAULT_SIZE, restoreBounds, sanitizeHudState, settleBounds } from './hudState'

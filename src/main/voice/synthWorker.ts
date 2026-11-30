@@ -1,7 +1,7 @@
 // Utility process that runs the Kokoro model. Synthesis blocks (and a native crash is possible), so it stays out of main.
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
-import { mouthEnvelope } from '@shared/neuralSpeech'
+import { mouthEnvelope } from '@shared/voice/neuralSpeech'
 
 export interface SynthRequest {
   id: number

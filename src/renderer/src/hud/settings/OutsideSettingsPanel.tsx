@@ -1,6 +1,6 @@
 // Settings for Claude sessions outside the hub: log watching and the optional permission hook.
 import { useEffect, useState } from 'react'
-import type { OutsideSettings, OutsideState } from '@shared/outside'
+import type { OutsideSettings, OutsideState } from '@shared/notifications/outside'
 import { Toggle } from '../../ui/controls'
 import { PanelIntro } from '../common/Feat'
 

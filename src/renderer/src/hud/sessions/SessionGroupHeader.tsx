@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import type { OrgAction, SessionGroup } from '@shared/sessionOrg'
+import type { OrgAction, SessionGroup } from '@shared/projects/sessionOrg'
 import { afterHalf, allowDrop, altArrow, dragEnd, dragStart, dragging, refocus } from '../shell/dnd'
 
 interface Props {

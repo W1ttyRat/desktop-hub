@@ -1,6 +1,6 @@
 import Store from 'electron-store'
 import { pathKey } from '../projects/scanner'
-import { protectedIds, sanitizeOrg, type SessionOrg } from '@shared/sessionOrg'
+import { protectedIds, sanitizeOrg, type SessionOrg } from '@shared/projects/sessionOrg'
 
 export interface SessionOrgStore {
   get(path: string): SessionOrg

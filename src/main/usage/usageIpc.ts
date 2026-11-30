@@ -4,7 +4,7 @@ import type { SDKMessage } from '@anthropic-ai/claude-agent-sdk'
 import { IPC, type UsageData } from '@shared/ipc'
 import {
   addDelta, applyCumulative, dayKey, modelsFromSdk, oneShotEntry, usageCsv, ZERO, type UsageNumbers
-} from '@shared/usage'
+} from '@shared/metrics/usage'
 import { createSessionIndex } from '../store/sessions'
 import { createUsageStore } from '../store/usage'
 

@@ -1,14 +1,14 @@
 import Store from 'electron-store'
-import { DEFAULT_APPEARANCE, type Appearance } from '@shared/appearance'
-import { DEFAULT_HOTKEY, type HotkeySettings } from '@shared/hotkey'
-import { DEFAULT_PHONE, type PhoneResult, type PhoneSettings } from '@shared/phone'
-import { DEFAULT_PCNOTIFY, type PcNotifySettings } from '@shared/pcnotify'
-import { DEFAULT_REPORT, type Report, type ReportSettings } from '@shared/report'
-import { DEFAULT_ROUTINES, type Briefing, type RoutineSettings } from '@shared/routines'
-import { DEFAULT_NOTIFY, type NotifySettings } from '@shared/tasks'
-import { DEFAULT_OUTSIDE, type OutsideSettings } from '@shared/outside'
+import { DEFAULT_APPEARANCE, type Appearance } from '@shared/ui/appearance'
+import { DEFAULT_HOTKEY, type HotkeySettings } from '@shared/ui/hotkey'
+import { DEFAULT_PHONE, type PhoneResult, type PhoneSettings } from '@shared/notifications/phone'
+import { DEFAULT_PCNOTIFY, type PcNotifySettings } from '@shared/notifications/pcnotify'
+import { DEFAULT_REPORT, type Report, type ReportSettings } from '@shared/notifications/report'
+import { DEFAULT_ROUTINES, type Briefing, type RoutineSettings } from '@shared/notifications/routines'
+import { DEFAULT_NOTIFY, type NotifySettings } from '@shared/notifications/tasks'
+import { DEFAULT_OUTSIDE, type OutsideSettings } from '@shared/notifications/outside'
 import { THEMES, type AuthMode, type ThemeId } from '@shared/ipc'
-import { LEGACY_THEME_IDS, migrateThemeId } from '@shared/theme'
+import { LEGACY_THEME_IDS, migrateThemeId } from '@shared/ui/theme'
 
 export interface Settings {
   theme: ThemeId | (typeof LEGACY_THEME_IDS)[number]

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createCommandsStoreOn } from './commands'
-import type { SavedCommand } from '@shared/terminal'
+import type { SavedCommand } from '@shared/tools/terminal'
 
 describe('commands store', () => {
   it('round-trips per project and sanitizes', () => {

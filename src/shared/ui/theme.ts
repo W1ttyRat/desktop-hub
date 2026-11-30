@@ -1,4 +1,4 @@
-import { THEMES, type ThemeId } from './ipc'
+import { THEMES, type ThemeId } from '../ipc'
 
 /** Theme ids used before phase 38, mapped to the nearest new one. */
 export const LEGACY_THEME_IDS = ['violet-mint', 'amber-ice', 'crimson-white'] as const

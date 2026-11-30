@@ -3,8 +3,8 @@
  * hops, lying down and mirroring. Only paints; the hit-tests read the figure alone, so effects never take clicks.
  * The colours are the art's own: the Live2D models are not recoloured by the theme.
  */
-import { arcs, crystals, haloGlow, type ArcSpot, type SignatureFrame } from '@shared/signature'
-import type { BodyMotion } from '@shared/sprites'
+import { arcs, crystals, haloGlow, type ArcSpot, type SignatureFrame } from '@shared/mascot/signature'
+import type { BodyMotion } from '@shared/mascot/sprites'
 import type { MascotCharacter } from './pictureLayout'
 
 /** The figure just drawn, in canvas CSS px before its body motion. */

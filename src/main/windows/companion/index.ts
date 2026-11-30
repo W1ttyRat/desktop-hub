@@ -1,8 +1,8 @@
 // The pet's desktop companion: owns the shared state and reacts to settings, visibility, windows and media.
 import { screen } from 'electron'
-import { DEFAULT_COMPANION, fullscreenOnTop, sanitizeCompanion, toWinRects, type CompanionSettings } from '@shared/desktop'
-import type { PerchRider, WinRect } from '@shared/perch'
-import { allowedMedia, mediaPetPose, type MediaKind } from '@shared/media'
+import { DEFAULT_COMPANION, fullscreenOnTop, sanitizeCompanion, toWinRects, type CompanionSettings } from '@shared/pet/desktop'
+import type { PerchRider, WinRect } from '@shared/pet/perch'
+import { allowedMedia, mediaPetPose, type MediaKind } from '@shared/pet/media'
 import { DesktopHost } from '../../desktop/host'
 import type { CompanionContext, CompanionDeps, Mode } from './context'
 import { Placement } from './placement'
@@ -17,7 +17,7 @@ const NAP_CHECK_MS = 5000
 
 /**
  * Phase 34: the pet's own behaviour on the desktop: perch on window edges, dangle / toss / land, nap, watch and dance.
- * The decisions are pure (`@shared/perch`, `@shared/toss`, `@shared/desktop`); this folder owns the timers, the window
+ * The decisions are pure (`@shared/pet/perch`, `@shared/pet/toss`, `@shared/pet/desktop`); this folder owns the timers, the window
  * moves and the PowerShell host. It only reads window rects: no titles or names are stored, logged or sent.
  */
 export class Companion implements CompanionContext {

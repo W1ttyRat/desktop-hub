@@ -1,6 +1,6 @@
 import { BrowserWindow, ipcMain } from 'electron'
 import { IPC } from '@shared/ipc'
-import { sanitizePcNotify, shouldReact, type PcNotifySettings, type PcNotifySource, type PcNotifyState, type PcNotifyStatus } from '@shared/pcnotify'
+import { sanitizePcNotify, shouldReact, type PcNotifySettings, type PcNotifySource, type PcNotifyState, type PcNotifyStatus } from '@shared/notifications/pcnotify'
 import { settings } from '../store/settings'
 import { PcNotifyListener } from './listener'
 

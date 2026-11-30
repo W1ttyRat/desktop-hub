@@ -1,9 +1,9 @@
 // The state and actions the companion's parts (perching, flight, nap, prank) share; `Companion` implements it.
 import type { BrowserWindow } from 'electron'
-import type { CompanionSettings } from '@shared/desktop'
-import type { Area, PerchRider, WinRect } from '@shared/perch'
-import type { MediaKind } from '@shared/media'
-import type { Pose } from '@shared/pose'
+import type { CompanionSettings } from '@shared/pet/desktop'
+import type { Area, PerchRider, WinRect } from '@shared/pet/perch'
+import type { MediaKind } from '@shared/pet/media'
+import type { Pose } from '@shared/mascot/pose'
 import type { DesktopHost } from '../../desktop/host'
 import type { Placement, Pt } from './placement'
 

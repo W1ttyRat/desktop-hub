@@ -1,4 +1,4 @@
-import { GROUND } from '@shared/rig'
+import { GROUND } from '@shared/mascot/rig'
 
 /** Mascot characters: the sprite Shard (phase 33) and the AI-drawn pictures Volt and Nyx (cut from Gemini character sheets). */
 export const MASCOT_CHARACTERS = ['shard', 'volt', 'nyx'] as const

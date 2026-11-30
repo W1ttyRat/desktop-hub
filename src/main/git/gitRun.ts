@@ -6,7 +6,7 @@ import {
   hasUnstaged, isStaged, isUntracked, notRepoStatus, parseBranches, parseLog, parseStashes, parseStatusZ,
   validRefName, validRelPath, validStashRef,
   type GitAction, type GitActionResult, type GitBranch, type GitLogEntry, type GitStash, type GitStatus
-} from '@shared/git'
+} from '@shared/git/git'
 
 const LOCAL_MS = 15_000
 const NET_MS = 120_000

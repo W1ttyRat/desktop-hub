@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { termId, type SavedCommand } from '@shared/terminal'
+import { termId, type SavedCommand } from '@shared/tools/terminal'
 import { TerminalPane } from './TerminalPane'
 import { attachPty } from './attachPty'
 import { useTermRuns } from './termRuns'

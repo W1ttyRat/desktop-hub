@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GROUND } from '@shared/rig'
+import { GROUND } from '@shared/mascot/rig'
 import { hitMask, isMascotCharacter, maskFromAlpha, pictureBox } from './pictureLayout'
 
 describe('pictureBox', () => {

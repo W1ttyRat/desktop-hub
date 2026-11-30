@@ -1,6 +1,6 @@
 /** The one shared resize handle (phase 56): drag it, use the arrow keys, double-click (or Enter) to reset. */
 import { useRef } from 'react'
-import { keySize, SIZES, type SizeKey } from '@shared/shell'
+import { keySize, SIZES, type SizeKey } from '@shared/ui/shell'
 import { getShell, setSize, useShell } from './shellStore'
 
 interface Props {

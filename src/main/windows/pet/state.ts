@@ -1,9 +1,9 @@
 // The pet window's shared state and the few helpers every part of it needs.
 import type { BrowserWindow } from 'electron'
-import { DEFAULT_PET_OPTIONS, type PetOptions } from '@shared/petOptions'
-import { sanitizeSizes } from '@shared/rig'
-import type { TestAnim } from '@shared/testAnim'
-import { MOVE_STYLES, type MoveStyle } from '@shared/zap'
+import { DEFAULT_PET_OPTIONS, type PetOptions } from '@shared/mascot/petOptions'
+import { sanitizeSizes } from '@shared/mascot/rig'
+import type { TestAnim } from '@shared/mascot/testAnim'
+import { MOVE_STYLES, type MoveStyle } from '@shared/mascot/zap'
 
 export type Pt = { x: number; y: number }
 

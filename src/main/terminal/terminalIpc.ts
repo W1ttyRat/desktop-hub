@@ -13,7 +13,7 @@ import {
   type TermEvent,
   type TermOpenResult,
   type TermRun
-} from '@shared/terminal'
+} from '@shared/tools/terminal'
 import { pathKey } from '../projects/scanner'
 import { listKnownProjectPaths } from '../projects/service'
 import { knownWorkDir } from '../git/workDir'

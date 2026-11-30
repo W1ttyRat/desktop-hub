@@ -15,10 +15,10 @@ import { createCanvas, loadImage, ImageData } from '@napi-rs/canvas'
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { boxDownscale, buildPalette, cleanAlpha, despillEdge, removeThinLines, quantizeToPalette } from '../src/shared/bakeart'
-import { tintMask } from '../src/shared/aiart'
-import { recolorPixel, recolorSmooth, themeKeys, type ThemeKeys } from '../src/shared/recolor'
-import { CELL, PERCH_SEAT_FRAC, SHARD_AXIS_FRAC, type PaletteEntry } from '../src/shared/sprites'
+import { boxDownscale, buildPalette, cleanAlpha, despillEdge, removeThinLines, quantizeToPalette } from '../src/shared/mascot/bakeart'
+import { tintMask } from '../src/shared/mascot/aiart'
+import { recolorPixel, recolorSmooth, themeKeys, type ThemeKeys } from '../src/shared/mascot/recolor'
+import { CELL, PERCH_SEAT_FRAC, SHARD_AXIS_FRAC, type PaletteEntry } from '../src/shared/mascot/sprites'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const dir = join(root, 'resources', 'mascot')

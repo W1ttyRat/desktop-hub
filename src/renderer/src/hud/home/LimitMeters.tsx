@@ -1,7 +1,7 @@
 import {
   LEVEL_WORD, expireWindow, formatAsOf, formatCountdown, formatResetClock, formatResetShort, limitLevel, rejectedWindow,
   type LimitWindow, type LimitsSnapshot
-} from '@shared/limits'
+} from '@shared/metrics/limits'
 import { useLimits } from './useLimits'
 
 const pctText = (p: number | null): string => (p === null ? '--' : `${Math.round(p)}%`)

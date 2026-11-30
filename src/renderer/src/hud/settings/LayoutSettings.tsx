@@ -7,7 +7,7 @@ import {
   type HomeSection,
   type Side,
   type SideKey
-} from '@shared/shell'
+} from '@shared/ui/shell'
 import { SectionCard, SelectField, Toggle } from '../../ui/controls'
 import { resetLayout, updateShell, useShell } from '../shell/shellStore'
 import { SECTION_LABELS } from '../home/HomeNav'

@@ -10,7 +10,7 @@ import {
   type ProjectListSettings,
   type ProjectSort,
   type SourceFilter
-} from '@shared/projectList'
+} from '@shared/projects/projectList'
 
 const ACTIVITY_LABELS: Record<ActivityFilter, string> = { all: 'All', active: 'Active', inactive: 'Inactive' }
 const SOURCE_LABELS: Record<SourceFilter, string> = { all: 'Any source', documents: 'Documents', manual: 'Added by hand' }

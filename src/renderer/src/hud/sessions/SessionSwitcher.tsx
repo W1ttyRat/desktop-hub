@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { emptyOrg, type SessionOrg } from '@shared/sessionOrg'
-import { pathKey } from '@shared/tasks'
+import { emptyOrg, type SessionOrg } from '@shared/projects/sessionOrg'
+import { pathKey } from '@shared/notifications/tasks'
 import type { SessionIndexEntry } from '@shared/ipc'
 import type { Sessions, TabInfo } from './useSessions'
 import { Frame } from '../common/Frame'

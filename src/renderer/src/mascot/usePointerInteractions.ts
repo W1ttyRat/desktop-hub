@@ -1,5 +1,5 @@
 import { useEffect, useRef, type RefObject } from 'react'
-import { PatStroke } from '@shared/bond'
+import { PatStroke } from '@shared/mascot/bond'
 import { mascotDirector } from './director'
 import { isAtHead } from './petHit'
 

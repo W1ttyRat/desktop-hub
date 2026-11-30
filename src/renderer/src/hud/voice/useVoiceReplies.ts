@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { mouthForSapiViseme } from '@shared/voice'
+import { mouthForSapiViseme } from '@shared/voice/voice'
 import { getCharacter } from '../../mascot/characters'
 import { mascotDirector } from '../../mascot/director'
 import { mascotController } from '../../mascot/MascotController'

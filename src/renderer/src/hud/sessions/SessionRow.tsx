@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import type { SessionIndexEntry } from '@shared/ipc'
-import { displayName, type Container, type OrgAction, type SessionGroup, type SessionOrg } from '@shared/sessionOrg'
+import { displayName, type Container, type OrgAction, type SessionGroup, type SessionOrg } from '@shared/projects/sessionOrg'
 import { afterHalf, allowDrop, altArrow, dragEnd, dragStart, refocus } from '../shell/dnd'
 
 interface Props {

@@ -1,6 +1,6 @@
 import { BrowserWindow, ipcMain, powerMonitor, safeStorage } from 'electron'
 import { IPC } from '@shared/ipc'
-import { sanitizePhone, validTopic, type PhoneEventKind, type PhoneMessage, type PhoneResult, type PhoneState } from '@shared/phone'
+import { sanitizePhone, validTopic, type PhoneEventKind, type PhoneMessage, type PhoneResult, type PhoneState } from '@shared/notifications/phone'
 import { settings } from '../store/settings'
 import { createPhoneService, type PhoneService } from './service'
 import { ntfySink } from './sink'

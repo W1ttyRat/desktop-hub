@@ -1,5 +1,5 @@
 // Merges what push-to-talk and the wake word are doing with the microphone into the one light main shows on the pet.
-import type { MicLight } from '@shared/speech'
+import type { MicLight } from '@shared/voice/speech'
 
 const sources: Record<'ptt' | 'wake', MicLight> = { ptt: 'off', wake: 'off' }
 

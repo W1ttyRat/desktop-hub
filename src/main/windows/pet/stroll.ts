@@ -1,6 +1,6 @@
 // Phase 27: a short stroll along the desktop edge, walked or zapped depending on the movement style.
 import { IPC } from '@shared/ipc'
-import { clampToArea } from '@shared/zap'
+import { clampToArea } from '@shared/mascot/zap'
 import { clampPetPosition, strollTarget } from '../petPosition'
 import { homeAreas, primaryArea } from './screenSpot'
 import type { PetState, Pt } from './state'

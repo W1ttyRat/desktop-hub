@@ -1,8 +1,8 @@
-import { AskGate, isChattiness, type Chattiness } from '@shared/ask'
-import { isMoveStyle, type MoveStyle } from '@shared/zap'
-import { isRoamArea, type RoamArea } from '@shared/roam'
-import { sanitizePetOptions, type PetOptions } from '@shared/petOptions'
-import { DEFAULT_COMPANION, sanitizeCompanion, type CompanionSettings } from '@shared/desktop'
+import { AskGate, isChattiness, type Chattiness } from '@shared/mascot/ask'
+import { isMoveStyle, type MoveStyle } from '@shared/mascot/zap'
+import { isRoamArea, type RoamArea } from '@shared/pet/roam'
+import { sanitizePetOptions, type PetOptions } from '@shared/mascot/petOptions'
+import { DEFAULT_COMPANION, sanitizeCompanion, type CompanionSettings } from '@shared/pet/desktop'
 
 const KEY = 'mascot.chattiness'
 

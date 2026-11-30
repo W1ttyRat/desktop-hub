@@ -1,4 +1,4 @@
-import { sanitizeSizes, type MascotSizes } from '@shared/rig'
+import { sanitizeSizes, type MascotSizes } from '@shared/mascot/rig'
 import { mascotController } from './MascotController'
 
 const KEY = 'mascot.sizes'

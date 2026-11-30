@@ -1,4 +1,4 @@
-import type { WatchEvent } from '@shared/ask'
+import type { WatchEvent } from '@shared/mascot/ask'
 
 /**
  * In-memory bus between the HUD and the roaming mascot (phase 27). Events carry names and counts only

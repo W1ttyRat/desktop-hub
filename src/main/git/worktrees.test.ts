@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { parseWorktreeList, worktreeBranchName } from '@shared/worktree'
+import { parseWorktreeList, worktreeBranchName } from '@shared/git/worktree'
 import { baseBranch, createWorktree, listWorktrees, mergeWorktree, removeWorktree, worktreeOwner } from './worktrees'
 
 let root = ''
