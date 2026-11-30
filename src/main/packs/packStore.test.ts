@@ -1,3 +1,4 @@
+// Tests the pack store: install, remove, model files and the checks on folders and zips.
 import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'

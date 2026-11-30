@@ -1,3 +1,4 @@
+// Tests the character pack format: manifest checks, safe paths, names and the rigs packs register.
 import { afterEach, describe, expect, it } from 'vitest'
 import { extraModels, isLive2dCharacter, isSeatedModel, LIVE2D_CHARACTERS, modelFor, registerRig, unregisterRig, DEFAULT_GAINS } from '../mascot/live2d'
 import { builtinManifest } from './builtin'
