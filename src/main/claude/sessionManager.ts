@@ -20,7 +20,7 @@ export interface SessionManagerDeps {
   executablePath: () => string
   emit: (e: SessionEvent) => void
   /** Phase 15: a tab opened / closed (feeds the background-task tracker). */
-  onOpen?: (tabId: string, cwd: string) => void
+  onOpen?: (tabId: string, cwd: string, dir: string) => void
   onClose?: (tabId: string) => void
   /** Phase 22: cumulative per-model usage of a session after each result. */
   onUsage?: (snap: { sessionId: string; project: string; models: Record<string, UsageNumbers> }) => void
@@ -148,7 +148,7 @@ export class SessionManager {
       options: this.buildOptions(cwd, dir, abort, (name, input, o) => this.askPermission(tab, name, input, o), resumeSessionId)
     })
     this.tabs.set(tab.id, tab)
-    this.deps.onOpen?.(tab.id, cwd)
+    this.deps.onOpen?.(tab.id, cwd, dir)
     this.setStatus(tab, 'starting')
     void this.pump(tab)
     void this.handshake(tab)
