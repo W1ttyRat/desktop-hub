@@ -3,9 +3,9 @@
 A personal Windows desktop app: a HUD for your projects, with a Claude session for each one and an animated mascot that
 also lives on your desktop. Powered by Claude.
 
-![Home page with a list of demo projects and the mascot](docs/images/home.png)
+![Short demo: the Home page, git changes, themes, the three Live2D mascots and a game](docs/images/demo.gif)
 
-*The Home page with demo projects.*
+*A short tour with demo projects.*
 
 - [Features](#features)
 - [Requirements](#requirements)
