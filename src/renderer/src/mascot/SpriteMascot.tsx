@@ -7,6 +7,7 @@ import { getArtStyle } from './artStyle'
 import { getCharacter } from './characters'
 import { Glitch } from './glitch'
 import { GlitchPainter } from './glitchPaint'
+import { patFx } from '@shared/bond'
 import { presentMedia } from '@shared/media'
 import { drawMediaFx, drawMoodFx } from './effects'
 import { loadCalm, loadSignatureFx } from './roamSettings'
@@ -75,6 +76,8 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
     const playback = (playbackRef.current ??= new ClipPlayback())
     let lastModel = ''
     let lastPoke = controller.getInputs().poke
+    let lastPat = controller.getInputs().pat
+    let patAt = -Infinity
     let last = performance.now()
     let frame = 0
     let raf = 0
@@ -98,6 +101,10 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
       if (s.poke !== lastPoke) {
         lastPoke = s.poke
         glitch.trigger(1)
+      }
+      if (s.pat !== lastPat) {
+        lastPat = s.pat
+        patAt = t
       }
       const mood = `${s.state}/${s.emotion}`
       if (mood !== lastMood) {
@@ -239,6 +246,7 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
         // The cast: TypeScript does not see the assignment inside `drawPosed`.
         const shown = playing as MoodFrame | null
         if (shown) drawMoodFx(ctx, shown.fx, s.facing, width, size, colors)
+        if (!calmMood) drawMoodFx(ctx, patFx(t - patAt, s.patLevel), s.facing, width, size, colors)
       }
       raf = requestAnimationFrame(loop)
     }

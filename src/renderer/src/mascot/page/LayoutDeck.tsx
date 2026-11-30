@@ -8,7 +8,7 @@ import { Card, type CardId } from './cards'
 import { CharacterPicker, Stage } from './parts'
 
 const TABS: { id: string; label: string; cards: CardId[] }[] = [
-  { id: 'behaviour', label: 'Behaviour', cards: ['claude', 'you'] },
+  { id: 'behaviour', label: 'Behaviour', cards: ['bond', 'claude', 'you'] },
   { id: 'look', label: 'Look', cards: ['look', 'size'] },
   { id: 'desktop', label: 'Desktop', cards: ['movement', 'pet', 'companion'] },
   { id: 'speech', label: 'Speech and breaks', cards: ['speech', 'breaks'] },

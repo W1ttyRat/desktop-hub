@@ -1,6 +1,7 @@
 /** Phase 67: every card of the Mascot page by id. The layouts only decide where each card goes. */
 import { SectionCard } from '../../ui/controls'
 import type { AnimationTest } from '../useAnimationTest'
+import { BondCard } from './bondCard'
 import { CompanionCard, PetWindowCard } from './desktopCards'
 import { LookCard, MovementCard, SizeCard } from './lookCards'
 import { ClaudeReactions, YouReactions } from './reactionCards'
@@ -8,6 +9,7 @@ import { BreakCardSettings, SpeechCard } from './speechCards'
 import { TestAnimationsCard, TestEventsCard } from './testCards'
 
 const CARDS = {
+  bond: ['Bond', () => <BondCard />],
   claude: ['Claude and events', () => <ClaudeReactions />],
   you: ['You', () => <YouReactions />],
   look: ['Appearance', () => <LookCard />],

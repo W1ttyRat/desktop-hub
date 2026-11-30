@@ -9,10 +9,11 @@ import { Card, type CardId } from './cards'
 import { CharacterPicker, Stage } from './parts'
 
 /** Grid width of each card, in reading order. */
-const GRID: [CardId, 'third' | 'half'][] = [
+const GRID: [CardId, 'third' | 'half' | 'full'][] = [
   ['look', 'third'],
   ['size', 'third'],
   ['movement', 'third'],
+  ['bond', 'full'],
   ['claude', 'half'],
   ['you', 'half'],
   ['pet', 'third'],

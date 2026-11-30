@@ -217,6 +217,10 @@ export interface HubApi {
     dragEnd(): void
     /** A click without drag: restore the HUD. */
     click(): void
+    /** Pet side (phase 72): the head was stroked. */
+    pat(): void
+    /** HUD side (phase 72): the pet was patted. */
+    onPatted(cb: () => void): () => void
     /** HUD side (phase 24): gaze from the global cursor while the pet is visible; null = tracking stopped. */
     onCursor(cb: (g: { x: number; y: number; dist: number } | null) => void): () => void
     /** HUD side: the pet was clicked (the HUD is about to come back). */
@@ -258,7 +262,7 @@ export interface HubApi {
   }
   persona: {
     /** One fresh line from Claude for `event`, or null (failure/timeout/not signed in): use the bank then. */
-    freshLine(event: PersonaEvent): Promise<string | null>
+    freshLine(event: PersonaEvent, bond: number): Promise<string | null>
   }
   voice: {
     /** Start the voice engine early (hover the mic) so the first press is not slow. */
@@ -570,6 +574,8 @@ export const IPC = {
   petClick: 'pet:click',
   petCursor: 'pet:cursor',
   petClicked: 'pet:clicked',
+  petPat: 'pet:pat',
+  petPatted: 'pet:patted',
   petRoamFlag: 'pet:roam-flag',
   petRoam: 'pet:roam',
   petWalk: 'pet:walk',

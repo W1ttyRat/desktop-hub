@@ -316,6 +316,12 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
     drag = null
     companion.onDragEnd() // she flies on with the throw velocity and lands (position saved there)
   })
+  ipcMain.on(IPC.petPat, (e) => {
+    if (!own(e) || testing) return
+    companion.wakeIfNapping()
+    const hud = getHud()
+    if (hud && !hud.isDestroyed()) hud.webContents.send(IPC.petPatted)
+  })
   ipcMain.on(IPC.petClick, (e) => {
     if (!own(e) || testing) return
     companion.wakeIfNapping()

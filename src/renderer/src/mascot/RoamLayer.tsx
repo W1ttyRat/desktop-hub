@@ -5,6 +5,8 @@ import { MASCOT_ASPECT, GROUND } from '@shared/rig'
 import { Roamer, limitPerches, perchesFrom, type Perch, type Surface } from '@shared/roam'
 import { mascotController } from './MascotController'
 import { mascotDirector } from './director'
+import { PatStroke } from '@shared/bond'
+import { isAtHead } from './petHit'
 import { SpriteMascot } from './SpriteMascot'
 import { personaSpeaker } from './useMascotHost'
 import { askGate, moveSettings, roamArea, syncMoveToPet } from './roamSettings'
@@ -65,6 +67,8 @@ export function RoamLayer({ onAction }: { onAction: (a: AskAction) => void }): R
     return { st, source }
   }, [])
   const askTimer = useRef<number | null>(null)
+  // Phase 72: strokes on the head of the roaming mascot; a press that patted is not also a poke.
+  const stroke = useRef<{ head: PatStroke | null; patted: boolean }>({ head: null, patted: false })
   const closeAsk = useRef<(accepted: boolean) => void>(() => undefined)
 
   closeAsk.current = (accepted: boolean): void => {
@@ -244,7 +248,21 @@ export function RoamLayer({ onAction }: { onAction: (a: AskAction) => void }): R
             tabIndex={-1}
             aria-label="Poke the mascot"
             data-testid="roam-hit"
-            onClick={() => mascotDirector.poke()}
+            onPointerDown={(e) => {
+              const r = e.currentTarget.parentElement!.getBoundingClientRect()
+              stroke.current = { head: isAtHead(e.clientY - r.top, r.height) ? new PatStroke() : null, patted: false }
+            }}
+            onPointerMove={(e) => {
+              const r = e.currentTarget.parentElement!.getBoundingClientRect()
+              if (e.buttons !== 1 || !isAtHead(e.clientY - r.top, r.height)) return
+              if (!stroke.current.head?.move(e.clientX, performance.now())) return
+              stroke.current.patted = true
+              mascotDirector.headPat()
+            }}
+            onClick={() => {
+              if (!stroke.current.patted) mascotDirector.poke()
+              stroke.current.patted = false
+            }}
           />
         )}
         {(ask || line) && (

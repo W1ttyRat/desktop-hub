@@ -3,6 +3,7 @@ import { defaultToggles, type MascotToggles } from '@shared/mascot'
 import { readBreakSettings, type BreakSettings } from '@shared/breaks'
 import { REACTION_LEVELS, type ReactionLevel } from '@shared/reactions'
 import { mascotDirector } from './director'
+import { addToBond, currentLevel } from './bondStore'
 import { mascotController } from './MascotController'
 import { nowPlaying } from './mediaState'
 import { applySizes, loadSizes } from './scaleSetting'
@@ -84,8 +85,10 @@ export function saveBreakSettings(s: BreakSettings): void {
 const PERSONA_KEY = 'persona.settings'
 
 /** The one bubble owner; fresh lines go through the main process (never the renderer) so keys stay there. */
-export const personaSpeaker = new PersonaSpeaker((e) => window.hub.persona.freshLine(e))
+export const personaSpeaker = new PersonaSpeaker((e) => window.hub.persona.freshLine(e, currentLevel()))
+personaSpeaker.bondLevel = currentLevel
 mascotDirector.speak = personaSpeaker.say
+mascotDirector.bond = { add: addToBond, level: currentLevel }
 
 export function loadPersonaSettings(): PersonaSettings {
   try {
@@ -130,6 +133,7 @@ export function useMascotHost(): void {
     const unsubReport = window.hub.report.onDone(() => mascotDirector.onSystem({ type: 'briefing' }))
     const unsubTasks = window.hub.tasks.onChange((tasks) => mascotDirector.onTasks(tasks))
     // Phase 8: mirror the inputs to the desktop pet (main relays; it only shows while the HUD is away).
+    const unsubPat = window.hub.pet.onPatted(() => mascotDirector.headPat())
     const unsubCursor = window.hub.pet.onCursor((g) => (g ? mascotDirector.petCursor(g) : mascotDirector.petCursorGone()))
     const unsubClick = window.hub.pet.onClicked(() => mascotDirector.petClicked())
     // Phase 63: listen before the settings go out; main answers them with what is playing now.
@@ -152,6 +156,7 @@ export function useMascotHost(): void {
       unsubMedia()
       unsubCursor()
       unsubClick()
+      unsubPat()
       window.clearInterval(id)
       window.removeEventListener('online', on)
       window.removeEventListener('offline', off)

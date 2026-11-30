@@ -1,4 +1,5 @@
 import type { AuthMode } from '@shared/ipc'
+import { BOND_NAMES } from '@shared/bond'
 import { sanitizeLine, type PersonaEvent } from '@shared/persona'
 
 export const PERSONA_MODEL = 'claude-haiku-5-5'
@@ -31,8 +32,16 @@ const SYSTEM =
   'You are Wisp, a small playful holographic desktop mascot with a dry, slightly sarcastic but kind sense of humour. ' +
   'Reply with exactly ONE short line (max 12 words), no quotes, no emoji, no hashtags, no explanation.'
 
-export function buildPersonaPrompt(event: PersonaEvent): string {
-  return `Situation: ${SITUATION[event]}. React in one short line.`
+const BOND_TONE = [
+  'You only met this user recently, so stay a little reserved.',
+  'You are getting to know this user.',
+  'This user is your friend.',
+  'This user is a close friend; you can be warm and teasing.',
+  'You and this user are inseparable; be warm and familiar.'
+]
+
+export function buildPersonaPrompt(event: PersonaEvent, bond = 0): string {
+  return `Situation: ${SITUATION[event]}. Bond: ${BOND_NAMES[bond]} (level ${bond} of ${BOND_NAMES.length - 1}). ${BOND_TONE[bond]} React in one short line.`
 }
 
 type FetchLike = (
@@ -42,6 +51,8 @@ type FetchLike = (
 
 export interface PersonaDeps {
   mode: AuthMode
+  /** Phase 72: bond level 0..4. */
+  bond?: number
   /** Mode (a): the stored key. Never logged. */
   apiKey: string | null
   env: Record<string, string | undefined>
@@ -71,7 +82,7 @@ export function textFromMessagesResponse(body: unknown): string {
  */
 export async function freshPersonaLine(event: PersonaEvent, d: PersonaDeps): Promise<string | null> {
   try {
-    const prompt = buildPersonaPrompt(event)
+    const prompt = buildPersonaPrompt(event, d.bond)
     if (d.mode === 'api-key') {
       if (!d.apiKey) return null
       const ac = new AbortController()

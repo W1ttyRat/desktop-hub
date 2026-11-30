@@ -2,6 +2,7 @@ import { BrowserWindow, clipboard, ipcMain, type IpcMainInvokeEvent } from 'elec
 import { IPC, THEMES, type AuthChoice, type PingResult, type ThemeId } from '@shared/ipc'
 import { migrateStoredTheme, settings } from './store/settings'
 import { MAX_CLIP_CHARS } from '@shared/notesPrompt'
+import { isBondLevel } from '@shared/bond'
 import { PERSONA_EVENTS, type PersonaEvent } from '@shared/persona'
 import { apiKeyForDirectCall, chooseAuth, childEnvForCurrentAuth, getAuthState, resetAuth } from './claude/auth'
 import { freshPersonaLine } from './claude/persona'
@@ -84,12 +85,13 @@ export function registerIpc(): void {
     }
   })
 
-  ipcMain.handle(IPC.personaFreshLine, async (_e, event: unknown): Promise<string | null> => {
+  ipcMain.handle(IPC.personaFreshLine, async (_e, event: unknown, bond: unknown): Promise<string | null> => {
     if (!PERSONA_EVENTS.includes(event as PersonaEvent)) return null
     try {
       const { mode, env } = childEnvForCurrentAuth()
       return await freshPersonaLine(event as PersonaEvent, {
         mode,
+        bond: isBondLevel(bond) ? bond : 0,
         apiKey: mode === 'api-key' ? apiKeyForDirectCall() : null,
         env,
         onUsage: (model, t) => recordDirect('persona', model, t),

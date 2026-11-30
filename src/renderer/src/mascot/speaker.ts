@@ -29,6 +29,8 @@ export class PersonaSpeaker {
   private hideTimer: ReturnType<typeof setTimeout> | null = null
   private seq = 0
   private lastBank: string | undefined
+  /** Phase 72: the current bond level; it unlocks extra lines. */
+  bondLevel: () => number = () => 0
   /** Fresh lines fetched ahead of time, one per event: a Claude call takes seconds, a bubble must be instant. */
   private stock = new Map<PersonaEvent, string>()
 
@@ -59,7 +61,7 @@ export class PersonaSpeaker {
       this.stock.delete(event)
       this.show(id, { text: stocked, source: 'fresh' })
     } else {
-      this.show(id, { text: pickBankLine(event, this.rand, this.lastBank), source: 'bank' })
+      this.show(id, { text: pickBankLine(event, this.rand, this.lastBank, this.bondLevel()), source: 'bank' })
     }
     if (this.settings.fresh) this.refill(event)
   }
