@@ -64,6 +64,8 @@ export function useWakeWord(active: boolean, send: (text: string) => Promise<voi
   useEffect(() => {
     if (!active || !enabled || !ready) return
     let stopped = false
+    // Main said the wake word is off: the microphone must close, also if it is still opening.
+    let failed = false
     let mic: Mic | null = null
     // The mascot must not wake itself while it speaks.
     let speaking = false
@@ -77,7 +79,8 @@ export function useWakeWord(active: boolean, send: (text: string) => Promise<voi
           if (!text) update({ note: "Didn't catch that." })
           else await sendRef.current(text)
         } catch (e) {
-          update({ note: message(e) })
+          // Why the wake word stopped is the note to keep.
+          if (!failed) update({ note: message(e) })
         }
       }
     })
@@ -85,6 +88,7 @@ export function useWakeWord(active: boolean, send: (text: string) => Promise<voi
       if (e.kind === 'speak-start') speaking = true
       else if (e.kind === 'speak-end' || e.kind === 'error') speaking = false
       else if (e.kind === 'wake-error') {
+        failed = true
         close()
         update({ note: e.message })
       } else if (e.kind === 'wake' && session.wake()) {
@@ -101,9 +105,9 @@ export function useWakeWord(active: boolean, send: (text: string) => Promise<voi
     }
     const open = async (): Promise<void> => {
       await window.hub.voice.wakeStart(character)
-      if (stopped) return
+      if (stopped || failed) return
       const opened = await openMic((chunk) => session.feed(chunk))
-      if (stopped) {
+      if (stopped || failed) {
         opened.close()
         return
       }
@@ -112,7 +116,7 @@ export function useWakeWord(active: boolean, send: (text: string) => Promise<voi
     }
     open().catch((e) => {
       // A start that was cancelled is allowed to fail quietly.
-      if (!stopped) update({ note: message(e) })
+      if (!stopped && !failed) update({ note: message(e) })
     })
     return () => {
       stopped = true

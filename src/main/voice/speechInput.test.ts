@@ -49,6 +49,37 @@ describe('SpeechInput', () => {
     expect(asrClient.stop).toHaveBeenCalled()
   })
 
+  it('stops a running wake word when Parakeet fails, and refuses to start it again', async () => {
+    const { input, asrClient, wakeClient, events } = setup()
+    await input.startWake('nyx')
+    wakeClient.stop.mockClear()
+    asrClient.call.mockRejectedValueOnce(new Error('bad model'))
+    await expect(input.transcribe(second)).rejects.toThrow('Push-to-talk uses Windows recognition')
+    expect(wakeClient.stop).toHaveBeenCalled()
+    expect(events.errors).toHaveLength(1)
+    expect(events.errors[0]).toContain('bad model')
+    await expect(input.startWake('nyx')).rejects.toThrow('until the app restarts')
+  })
+
+  it('rejects a wake word that was starting when Parakeet failed', async () => {
+    const { input, asrClient, wakeClient, events } = setup()
+    asrClient.call.mockRejectedValueOnce(new Error('bad model'))
+    const starting = expect(input.startWake('nyx')).rejects.toThrow('until the app restarts')
+    await expect(input.warm()).rejects.toThrow('bad model')
+    await starting
+    expect(wakeClient.call).not.toHaveBeenCalled()
+    expect(events.errors).toHaveLength(1)
+  })
+
+  it('reports no wake word error when it was off', async () => {
+    const { input, asrClient, events } = setup()
+    await input.startWake('nyx')
+    input.stopWake()
+    asrClient.call.mockRejectedValueOnce(new Error('bad model'))
+    await expect(input.warm()).rejects.toThrow('bad model')
+    expect(events.errors).toEqual([])
+  })
+
   it("writes the character's keywords and restarts the spotter", async () => {
     const { input, wakeClient, events } = setup()
     await input.startWake('nyx')
