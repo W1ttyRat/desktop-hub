@@ -1,45 +1,53 @@
 # mascot
 
-Original holographic mascots Shard, Volt and Nyx (soft-anime netrunners). All art is Illustrated (Gemini sheets packed by `npm run pack:ai`) and baked into Smooth and Pixel strips (`npm run bake:styles`, listed in `resources/mascot/baked.json`). The player (`spritePlayer.ts`) plays the strips; nothing is drawn live except the glitch/zap effects. The canvas is wider than the figure box by `CANVAS_BLEED` per side (negative margins), so tilted hair is not cut.
+Original holographic mascots Shard, Volt and Nyx (soft-anime netrunners).
 
-**Characters and styles:** `characters.ts` picks Shard / Volt / Nyx, `artStyle.ts` picks Illustrated / Smooth / Pixel (and Live2D for all three) per character. `pictureLayout.ts` (tested) places the figure and hit-tests alpha.
+## Art and clips
+- Illustrated art is Gemini sheets packed by `npm run pack:ai`, baked into Smooth and Pixel strips by
+  `npm run bake:styles` (listed in `resources/mascot/baked.json`). `spritePlayer.ts` plays the strips; only the glitch /
+  zap effects are drawn live. The canvas is wider than the figure box by `CANVAS_BLEED` per side (negative margins), so
+  tilted hair is not cut.
+- `characters.ts` picks the character, `artStyle.ts` the style per character (Illustrated / Smooth / Pixel / Live2D).
+  `pictureLayout.ts` (tested) places the figure and hit-tests alpha.
+- New clip: add a `ClipSpec` to `CLIP_SPECS` (`src/shared/sprites.ts`), add its sheet rows to `scripts/pack-ai-art.ts`,
+  map it in `clipFor` if states should pick it, run `npm run pack:ai -- --char=<id>`, then `npm run bake:styles`.
+  Characters without art for a clip borrow the idle strip with `clipMotion`.
+- Desktop body clips: `perch` / `perch_music` (seated; hip at `PERCH_SEAT_FRAC` of the cell, anchor is the feet line),
+  `dangle`, `tossed`, `land`, `laydown` (once) / `laydown_sleep` (loop), `dance`, `arrive` / `leave`. In the pet window
+  main forces the pose (`pet:pose`). The HUD uses only the media ones: while something plays (`pet:media`),
+  `presentMedia` turns a resting pose into `dance` / `perch_music` or `watch` / `perch_watch` (effects in `effects.ts`).
 
-**Live2D (phase 40):** `live2d/live2dPlayer.ts` (figure, blit, hit grid, fallback), `live2d/loadModel.ts` (Core, pixi, model; loaded on demand), parameters in `src/shared/live2d.ts` (tested). Files in `resources/live2d/`; after a Cubism re-export copy `<char>.moc3` and `texture_00.png` there.
+## Live2D
+- `live2d/live2dPlayer.ts` (figure, blit, hit grid, fallback), `live2d/loadModel.ts` (Core, pixi, model; loaded on
+  demand), parameters and model per clip in `src/shared/live2d.ts` (tested). Rig method: `docs/live2d-pet-workflow.md`.
+- One shared offscreen WebGL canvas per window, blitted by `SpriteMascot` where a strip would be drawn.
+- Cubism Core is a plain `<script src>` from our bundle, loaded before the library (which throws without it).
+- Model files live in `resources/live2d/<model>/` (after a Cubism re-export copy `<model>.moc3` and `texture_00.png`),
+  found with `import.meta.glob(...?url)`, so a missing file is an empty glob. The settings object uses resolved URLs.
+- `pixi-live2d-display` wrongly depends on `gh-pages`; `overrides` in package.json lifts it past the advisories.
+- No Core, model or WebGL, or a load error: that character draws Illustrated, with one console warning and a panel hint.
+- The pet hit-test reads a small alpha grid sampled about 5 times a second (`live2dHit`); the roaming layer uses box hit.
+- No theme recolour, no per-joint physics beyond the springs.
+- Known art limits (a fix needs a new layer split): Volt shows a few dots beside the brows at the gaze limits, thin hair
+  slivers when a pigtail swings out and a faint eyelid crease; `volt-pet/model/` has the old texture
+  (`scripts/clean-volt-texture.py` can fix it; never run it on the walk atlas). Faint leotard-edge lines show on
+  Shard's swung thighs. Seated heads of Shard and Volt are smaller than standing ones.
 
-**Adding a clip:** add a `ClipSpec` to `CLIP_SPECS` in `src/shared/sprites.ts` (frames, fps, loop), add its sheet rows to `scripts/pack-ai-art.ts`, map it in `clipFor` if states should pick it, run `npm run pack:ai -- --char=<id>` then `npm run bake:styles`. Characters without art for a clip borrow the idle strip with `clipMotion`.
-
-- `src/shared/mascot.ts` — input types (state, emotion, isTalking, lookX/lookY, blink/poke counters,
-  visemeIndex) and the pure `reduceMascot` reducer (tested).
-- `MascotController.ts` — holds inputs, `dispatch(action)`, `subscribe`; `useMascotInputs` hook. Later phases feed it
-  from session events (`director.ts`).
-- `SpriteMascot.tsx` — rAF canvas renderer (sprite player), mouse look + click poke, reads colors from theme tokens.
-- `glitch.ts` (pure, tested) + `glitchPaint.ts` — RGB-split + sliced-band glitch on poke, mood change and rare idle bursts; offscreen buffers only while active.
-- `MascotDebugPanel.tsx` — the Mascot page with its three designs; `page/` holds the setting and test cards and the layouts.
-
-Triggers (`blink`, `poke`) are counters: a renderer plays the animation whenever the number changes.
-While `isTalking` with no real audio, `useFakeVisemes` randomises the mouth (debug panel). Phase 10: spoken replies set `controller.externalVisemes`; `useVoiceReplies` (hud/) dispatches `visemeIndex` from SAPI visemes and `director.setSpeaking` holds the `talking` state.
-
-Persona bubble (phase 7): `director.speak` → `PersonaSpeaker` (`speaker.ts`: rate limit, bank line, optional fresh line via
-`window.hub.persona.freshLine`) → `SpeechBubble.tsx`. Lines/limiter live in `src/shared/persona.ts`; fresh-line calls in `src/main/claude/persona.ts`.
-
-Roaming (phase 27): `RoamLayer.tsx` is a click-through overlay where the character walks/jumps between panel edges (`shared/roam.ts`), reacts to `watchBus` events and asks buttoned questions (`shared/ask.ts`, throttled by `askGate`).
-
-## Desktop clips
-Body clips (see `CLIP_SPECS`): `perch` / `perch_music` (seated, legs dangling; the hip is at `PERCH_SEAT_FRAC` of the cell, the anchor is the feet line as for every clip), `dangle`, `tossed` (whole-body spin + glitch), `land` (squash), `laydown` (once) / `laydown_sleep` (loop), `dance`, and the wired `arrive` / `leave`. Each character's strips carry their own art for the clips they have; the rest borrow idle. In the pet window main forces the pose (`pet:pose`). The HUD uses only the media ones: while something plays (`pet:media`), `presentMedia` turns a resting pose into `dance` / `perch_music` (floating notes) or `watch` / `perch_watch` (idle / perch clip, a holographic screen the eyes follow); effects are in `effects.ts`.
-
-## Moods (phase 64)
-`happy`, `worried`, `sad` and `think` have two variants each in `src/shared/mood.ts` (tested), alternating on every repeat. `moodFrame` gives the face and head offsets (Live2D), a small whole-body motion (Live2D and drawn clips without art; packed strips play their own frames) and the effect shapes (`effects.ts`). Calm mode keeps only a weaker face.
-
-## Signature effects (phase 65)
-
-Shard: crystals around the shoulders. Volt: electric arcs on the ribbons and coat seams. Nyx: a glow around the halo.
-`src/shared/signature.ts` (tested) holds the strength per mood, the event boost and the shapes; `signaturePaint.ts`
-draws them after the figure, anchored on it and inside its body motion. The hit-tests read the figure alone, so effects
-never take clicks. Off switch on the Mascot page; calm mode shows a still picture.
-
-## Bond, head pats and mischief (phase 72)
-
-`src/shared/bond.ts` (tested): points, levels, decay, the head-stroke detector and the pat effects; `bondStore.ts` saves
-one entry per character. A press that starts on the head (HUD canvas, roaming mascot, desktop pet) strokes it and is not
-a click; leaving the head turns it into a drag. Mischief: rules in `src/shared/mischief.ts` (tested), pranks in
-`main/windows/mischief.ts`. `HUB_MISCHIEF_S` (unpackaged only) sets a short gap for testing.
+## Code
+- `src/shared/mascot.ts`: input types and the pure `reduceMascot` reducer. `MascotController.ts` holds inputs;
+  `director.ts` feeds it from session events. `SpriteMascot.tsx` is the rAF canvas renderer.
+- Triggers (`blink`, `poke`) are counters: the animation plays whenever the number changes. While `isTalking` without
+  audio, `useFakeVisemes` randomises the mouth; spoken replies set `controller.externalVisemes`.
+- `glitch.ts` (pure) + `glitchPaint.ts`: glitch on poke, mood change and rare idle bursts.
+- `MascotDebugPanel.tsx` is the Mascot page with three designs; `page/` holds the cards and layouts.
+- Speech bubble: `director.speak` -> `speaker.ts` (rate limit, bank line, optional fresh line) -> `SpeechBubble.tsx`.
+  Lines and limiter in `src/shared/persona.ts`, fresh-line calls in `src/main/claude/persona.ts`.
+- Roaming: `RoamLayer.tsx` is a click-through overlay walking panel edges (`shared/roam.ts`); it reacts to `watchBus`
+  and asks buttoned questions (`shared/ask.ts`, throttled by `askGate`).
+- Moods: `shared/mood.ts`, two variants each of happy / worried / sad / think (face and head offsets, small body motion,
+  effects). Calm mode keeps only a weaker face.
+- Signature effects (Shard crystals, Volt arcs, Nyx halo glow): `shared/signature.ts` + `signaturePaint.ts`, drawn
+  after the figure and ignored by hit-tests. Off switch on the Mascot page; calm mode shows a still picture.
+- Bond and head pats: `shared/bond.ts` + `bondStore.ts`. A press starting on the head strokes it and is not a click;
+  leaving the head turns it into a drag. Mischief: `shared/mischief.ts`, pranks in `main/windows/mischief.ts`
+  (`HUB_MISCHIEF_S`, unpackaged only, shortens the gap for testing).

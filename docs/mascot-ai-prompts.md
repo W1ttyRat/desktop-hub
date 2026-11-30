@@ -21,7 +21,7 @@ Generate an image: Character sheet of the same original character as in the atta
 front view and 3/4 view side by side, arms held a little away from the body, mouth closed, no glow, no halo, no
 scanlines, no glitch squares, flat solid magenta (#FF00FF) background, no text
 ```
-See "Art checklist" in `live2d-pet-workflow.md` for size and the separate part images.
+See "1. Sheet" in `live2d-pet-workflow.md` for size and the separate part images.
 `art-src/` is not in git (local only): back it up.
 
 ### Nyx Live2D (worked 2026-11-26, attach `nyx-sheet.jpg`)
