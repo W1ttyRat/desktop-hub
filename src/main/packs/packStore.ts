@@ -71,11 +71,14 @@ async function zipSource(file: string, size: number): Promise<PackSource> {
   if (size > MAX_PACK_BYTES) fail(`The zip is larger than ${MAX_PACK_BYTES / 1024 / 1024} MB`)
   const zip = new Uint8Array(await readFile(file))
   const entries: Source[] = []
+  // Windows PowerShell 5.1 `Compress-Archive` separates folders with backslashes.
+  const pathOf = (name: string): string => name.replace(/\\/g, '/')
   try {
     // Only lists the entries: nothing is unpacked.
     unzipSync(zip, {
       filter: (f) => {
-        if (!f.name.endsWith('/') && !isClutter(f.name)) entries.push({ path: f.name, size: f.originalSize })
+        const path = pathOf(f.name)
+        if (!path.endsWith('/') && !isClutter(path)) entries.push({ path, size: f.originalSize })
         return false
       }
     })
@@ -87,7 +90,8 @@ async function zipSource(file: string, size: number): Promise<PackSource> {
     read: async (paths) => {
       const wanted = new Set(paths)
       try {
-        return new Map(Object.entries(unzipSync(zip, { filter: (f) => wanted.has(f.name) })))
+        const unzipped = unzipSync(zip, { filter: (f) => wanted.has(pathOf(f.name)) })
+        return new Map(Object.entries(unzipped).map(([name, data]) => [pathOf(name), data]))
       } catch {
         return fail('The .zip is damaged')
       }

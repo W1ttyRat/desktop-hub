@@ -88,6 +88,16 @@ describe('pack store', () => {
     expect(await problemsOf(zip)).toContain('not a safe file name')
   })
 
+  it('reads a zip with backslashes, as Windows PowerShell writes it, and still refuses leaving paths', async () => {
+    const content = { ...files(), 'character.json': strToU8(JSON.stringify(manifest)) }
+    const windows = Object.fromEntries(Object.entries(content).map(([k, v]) => [`volt/${k}`.replaceAll('/', '\\'), v]))
+    const pack = await store.install(await zipFile(zipSync(windows)))
+    expect(Object.keys(await store.files(pack.id, 'walk'))).toContain('walk/model.moc3')
+    for (const evil of ['..\\evil.png', 'stand\\..\\..\\evil.png', '\\evil.png', 'C:\\evil.png']) {
+      expect(await problemsOf(await zipFile(packZip(manifest, { ...files(), [evil]: PNG })))).toContain('not a safe file name')
+    }
+  })
+
   it('names missing and fake files', async () => {
     const missing = files()
     delete missing['walk/model.moc3']
