@@ -1,3 +1,4 @@
+// Tests that the hook installer adds, backs up and removes only its own entry in a scratch settings.json.
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -43,8 +44,10 @@ describe('hook installer', () => {
     expect(text()).toBe(first)
     installHooks(file, MOVED, [SCRIPT])
     expect(installed()).toEqual([MOVED])
-    expect(readFileSync(backupPath(file, SCRIPT), 'utf8')).toBe('{"model":"opus"}')
-    removeHooks(file, MOVED, [SCRIPT])
+    expect(existsSync(backupPath(file, SCRIPT))).toBe(false)
+    expect(readFileSync(backupPath(file, MOVED), 'utf8')).toBe('{"model":"opus"}')
+    // Only the new path is remembered after the move.
+    removeHooks(file, MOVED, [MOVED])
     expect(text()).toBe('{"model":"opus"}')
   })
 
@@ -65,6 +68,14 @@ describe('hook installer', () => {
     expect(json().hooks.PermissionRequest).toHaveLength(1)
     removeHooks(file, SCRIPT)
     expect(existsSync(file)).toBe(false)
+  })
+
+  it('removes its backup together with the hooks', () => {
+    writeFileSync(file, '{}')
+    installHooks(file, SCRIPT)
+    installHooks(file, MOVED, [SCRIPT])
+    removeHooks(file, MOVED, [MOVED])
+    expect(text()).toBe('{}')
   })
 
   it('leaves a file without its entry alone', () => {
