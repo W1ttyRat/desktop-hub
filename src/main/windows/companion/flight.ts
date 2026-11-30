@@ -54,6 +54,15 @@ export class Flight {
     this.start(this.c.pos.feetOf(cur), releaseVelocity(this.samples))
   }
 
+  /** End a drag without a throw: the pet stays where it is. */
+  dragCancel(): void {
+    const { c } = this
+    if (c.mode !== 'dragging') return
+    c.mode = 'free'
+    c.applyRates()
+    c.applyPose()
+  }
+
   /** Fall straight down from where the pet is. */
   fall(): void {
     const cur = this.c.pos.winPos()

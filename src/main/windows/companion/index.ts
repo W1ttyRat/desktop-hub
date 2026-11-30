@@ -116,6 +116,10 @@ export class Companion implements CompanionContext {
     this.flight.dragStart()
   }
 
+  onDragCancel(): void {
+    this.flight.dragCancel()
+  }
+
   onDragMove(): void {
     this.flight.dragMove()
   }
