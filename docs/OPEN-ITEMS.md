@@ -95,3 +95,7 @@ Live2D items are in the phase files (40, 42-48).
 - Phase 67: by eye and by mouse, the three Mascot page designs in all themes: switching, tabs, part labels and their
   lines with each character, calm mode (no scan line), clicking the mascot, keyboard focus, and the packaged app.
   One automated run showed no mascot in 3 screenshots (Anatomy scan, Bento wall at 175%); two later runs did not repeat it.
+- Phase 72: by eye and by mouse, head pats with all three characters (in the app, roaming and desktop pet), the pat
+  effects at each bond level and in the drawn styles, and the Mascot page bond card in all three designs. Mischief over
+  a longer real day: each prank, never while typing or in a full-screen app, two monitors with different scaling, and the
+  packaged app.
