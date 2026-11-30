@@ -1,6 +1,6 @@
 # Status
 
-**Next up:** [phase 71](phases/phase-71-speech-recognition.md). The by-hand items of phases 42-53, 66 and 67 and
+**Next up:** [phase 72](phases/phase-72-mascot-bond.md). The by-hand items of phases 42-53, 66 and 67 and
 [OPEN-ITEMS.md](OPEN-ITEMS.md) stay open.
 
 Phases 0-39 are built (files of finished phases are in git history). Their unchecked by-hand tests are in
@@ -70,7 +70,9 @@ Base: the `live2d` style from [phase 40](phases/phase-40-live2d-style.md) (Shard
 - [x] 70 React to Claude sessions outside the hub: typecheck and tests green; a terminal `claude -p` run showed in the
   task list and moved the pet (thinking, worried, happy), hook on / off checked on a scratch settings copy, over CDP in
   dev (2026-11-30); interactive session and by-eye checks in OPEN-ITEMS
-- [ ] [71 Better speech recognition and a wake word](phases/phase-71-speech-recognition.md)
+- [x] 71 Better speech recognition and a wake word: typecheck and tests green; the real models read test WAVs, and
+  in the built app (fake microphone, over CDP) the download, wake word, pet light and a run with the app's network
+  blocked worked (2026-11-30); real microphone checks in OPEN-ITEMS
 - [ ] [72 Mascot bond](phases/phase-72-mascot-bond.md)
 - [ ] [73 Mini-games with the mascot](phases/phase-73-mini-games.md)
 - [ ] [74 Character packs](phases/phase-74-character-packs.md)
