@@ -45,8 +45,8 @@ export function SpeechCard(): React.JSX.Element {
 
 export function BreakCardSettings(): React.JSX.Element {
   const [s, setS] = useState<BreakSettings>(loadBreakSettings)
-  const [snoozed, setSnoozed] = useState(() => mascotDirector.breaksSnoozed)
-  const state = useSyncExternalStore(mascotDirector.subscribeBreak, mascotDirector.getBreakState)
+  const [snoozed, setSnoozed] = useState(() => mascotDirector.breaks.snoozed)
+  const state = useSyncExternalStore(mascotDirector.breaks.subscribe, mascotDirector.breaks.getState)
   const save = (patch: Partial<BreakSettings>): void => {
     const next = { ...s, ...patch }
     saveBreakSettings(next)
@@ -61,13 +61,13 @@ export function BreakCardSettings(): React.JSX.Element {
         <button
           className="btn"
           onClick={() => {
-            mascotDirector.snoozeBreaks()
+            mascotDirector.breaks.snooze()
             setSnoozed(true)
           }}
         >
           {snoozed ? 'Snoozed (30 min)' : 'Snooze 30 min'}
         </button>
-        <button className="btn" data-testid="break-now" disabled={state.phase === 'running'} onClick={() => mascotDirector.triggerBreak()}>
+        <button className="btn" data-testid="break-now" disabled={state.phase === 'running'} onClick={() => mascotDirector.breaks.trigger()}>
           Remind me now
         </button>
       </div>
