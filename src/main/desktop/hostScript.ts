@@ -9,8 +9,10 @@ import { BROWSER_APP_PATTERN } from '@shared/media'
  * the playback status, the media type and the playing app's id; the id only tells browsers apart (Windows reports
  * their video as music) and never leaves this script. For windows the only identifying filter is "this window belongs
  * to the hub's own process id", passed as `$ownPid`.
+ * For mischief mode (phase 72), only on command: it pulls the cursor, shakes a window or puts the pet behind one.
  * Protocol (JSON lines out, see `DesktopEvent` in src/shared/desktop.ts; lines in):
- *   in:  {"c":"hz","value":4}   window poll rate in Hz (0 = pause), {"c":"media","on":true}, {"c":"quit"}
+ *   in:  {"c":"hz","value":4}   window poll rate in Hz (0 = pause), {"c":"media","on":true}, {"c":"quit"},
+ *        {"c":"tug","dx":110,"ms":450}, {"c":"nudge","id":1,"dx":16}, {"c":"behind","pet":2,"id":1}
  *   out: {"t":"ready"} {"t":"wins","list":[...]} (only when the list changed) {"t":"media","kind":"none|music|video"} (only on change)
  * Passed as `-EncodedCommand` like the voice host.
  */
@@ -41,6 +43,33 @@ public static class WinList {
   [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int n);
   [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out RECT v, int n);
   [StructLayout(LayoutKind.Sequential)] struct RECT { public int L, T, R, B; }
+  [StructLayout(LayoutKind.Sequential)] struct POINT { public int X, Y; }
+  [DllImport("user32.dll")] static extern bool GetCursorPos(out POINT p);
+  [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
+  [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+  const uint NOSIZE = 0x1, NOMOVE = 0x2, NOZORDER = 0x4, NOACTIVATE = 0x10;
+  // Mischief (phase 72). The cursor is let go the moment the user moves it.
+  public static void Tug(int dx, int ms) {
+    POINT start; if (!GetCursorPos(out start)) return;
+    int last = start.X, steps = Math.Max(1, ms / 15);
+    for (int i = 1; i <= steps; i++) {
+      POINT now; if (!GetCursorPos(out now) || Math.Abs(now.X - last) > 4 || Math.Abs(now.Y - start.Y) > 4) return;
+      last = start.X + dx * i / steps;
+      SetCursorPos(last, start.Y);
+      System.Threading.Thread.Sleep(15);
+    }
+  }
+  // A short shake that ends exactly where the window was.
+  public static void Nudge(long id, int dx) {
+    var h = new IntPtr(id);
+    RECT r; if (!IsWindowVisible(h) || IsIconic(h) || IsZoomed(h) || !GetWindowRect(h, out r)) return;
+    foreach (int o in new[] { dx, 0, dx / 2, 0 }) {
+      SetWindowPos(h, IntPtr.Zero, r.L + o, r.T, 0, 0, NOSIZE | NOZORDER | NOACTIVATE);
+      System.Threading.Thread.Sleep(90);
+    }
+  }
+  public static void Behind(long pet, long id) { SetWindowPos(new IntPtr(pet), new IntPtr(id), 0, 0, 0, 0, NOSIZE | NOMOVE | NOACTIVATE); }
   public static void Init() { SetProcessDPIAware(); }
   public static string Json(uint own) {
     var sb = new StringBuilder("[");
@@ -124,6 +153,9 @@ while ($true) {
     switch ($cmd.c) {
       'hz' { $hz = [double]$cmd.value; $nextWins = 0; $lastWins = '' }
       'media' { $mediaOn = [bool]$cmd.on; $nextMedia = 0; $lastKind = $null }
+      'tug' { [WinList]::Tug([int]$cmd.dx, [int]$cmd.ms) }
+      'nudge' { [WinList]::Nudge([long]$cmd.id, [int]$cmd.dx) }
+      'behind' { [WinList]::Behind([long]$cmd.pet, [long]$cmd.id) }
       'quit' { [Environment]::Exit(0) }
     }
   }

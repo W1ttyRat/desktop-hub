@@ -135,7 +135,8 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
       const hud = getHud()
       if (hud && !hud.isDestroyed()) hud.webContents.send(IPC.petMedia, kind)
     },
-    calm: () => move.calm
+    calm: () => move.calm,
+    setOnTop: (on) => win?.setAlwaysOnTop(on && options.onTop, 'floating')
   })
   // Phase 30: movement style. `zap` (default) glitches out, jumps the window while it is invisible, then reveals it.
   let move: { style: MoveStyle; calm: boolean } = { style: MOVE_STYLES[0], calm: false }
