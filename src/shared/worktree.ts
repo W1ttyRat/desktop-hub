@@ -11,6 +11,8 @@ export interface WorktreeInfo extends WorktreeRef {
   base: string | null
   /** Uncommitted files (0 when the folder is gone). */
   dirty: number
+  /** Ignored files and folders that removal deletes for good, without dependencies and build output. */
+  ignored: string[]
   /** An open session tab runs in it. */
   open: boolean
 }
