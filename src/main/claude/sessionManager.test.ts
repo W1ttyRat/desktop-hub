@@ -61,7 +61,7 @@ function fakeQuery() {
   return { queryFn, calls, options: () => options as Record<string, unknown> }
 }
 
-function setup(over: { exists?: boolean; known?: SessionIndexEntry; trusted?: boolean } = {}) {
+function setup(over: { exists?: boolean | ((p: string) => boolean); known?: SessionIndexEntry; trusted?: boolean } = {}) {
   const events: SessionEvent[] = []
   const stored: SessionIndexEntry[] = over.known ? [over.known] : []
   const fq = fakeQuery()
@@ -83,7 +83,7 @@ function setup(over: { exists?: boolean; known?: SessionIndexEntry; trusted?: bo
       }
     },
     permissions,
-    pathExists: () => over.exists ?? true,
+    pathExists: (p) => (typeof over.exists === 'function' ? over.exists(p) : (over.exists ?? true)),
     isTrusted: () => over.trusted ?? true,
     now: () => 1000
   })
@@ -105,6 +105,16 @@ describe('SessionManager', () => {
     mgr.open('C:/proj', 'sess-1')
     expect(fq.options().cwd).toBe(worktree.path)
     mgr.closeAll()
+  })
+
+  it('a resumed session whose worktree was removed opens as a closed, history-only tab', () => {
+    const worktree = { path: 'C:/proj-worktrees/wt-1', branch: 'wt-1' }
+    const known = { sessionId: 'sess-1', cwd: 'C:/proj', title: 't', lastUsed: 1, worktree }
+    const { mgr, events, fq } = setup({ known, exists: (p) => p !== worktree.path })
+    const tab = mgr.open('C:/proj', 'sess-1')
+    expect(events).toEqual([{ kind: 'status', status: 'closed', error: expect.stringContaining('wt-1'), tabId: tab }])
+    expect(fq.options()).toBeUndefined()
+    expect(mgr.openCount).toBe(0)
   })
 
   it('an untrusted folder loads only user settings', () => {

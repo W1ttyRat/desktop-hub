@@ -153,7 +153,8 @@ export function registerSessionIpc(): void {
     return {
       tabId,
       history: resume ? await loadHistory(worktree?.path ?? known, resume) : [],
-      ...(worktree ? { worktree } : {})
+      // A removed worktree is only where the history is read from: the tab must not point at the missing folder.
+      ...(worktree && existsSync(worktree.path) ? { worktree } : {})
     }
   })
   ipcMain.handle(IPC.sessionSend, (_e, tabId: unknown, text: unknown) =>

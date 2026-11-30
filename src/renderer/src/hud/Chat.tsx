@@ -362,7 +362,7 @@ export function Chat({
         )}
         {chat.status === "closed" && (
           <p className="error">
-            The Claude process ended. Close this tab and open a new one.
+            {chat.error ?? "The Claude process ended. Close this tab and open a new one."}
           </p>
         )}
         <div ref={endRef} />
