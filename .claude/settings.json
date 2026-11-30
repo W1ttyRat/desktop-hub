@@ -4,6 +4,8 @@
     "allow": [
       "Bash(npm run typecheck)",
       "Bash(npm run test)",
+      "Bash(npx vitest related:*)",
+      "Bash(npx vitest run:*)",
       "Bash(npm run build)",
       "Bash(git status)",
       "Bash(git diff:*)",
