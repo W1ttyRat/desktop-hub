@@ -20,6 +20,7 @@ preload                     typed contextBridge API (window.hub)
 renderer (React)
   hud/                      layout, project grid, tabs, chat, permission panel, theme switcher
   mascot/                   see its README
+  games/                    tic-tac-toe (own minimax) and chess (chess.js + Stockfish in a web worker)
   charts/                   SVG chart kit
   theme/                    3 token sets
 shared/                     IPC contracts, session events, pure tested logic
@@ -62,6 +63,9 @@ query({ prompt: asyncIterable, options: {
   `desktop.ts`. IPC `pet:companion` (settings), `pet:pose` (forced pose), `pet:media` (media kind
   for the in-app mascot; `shared/media.ts`, effects in `mascot/effects.ts`). Signature effects per character: `shared/signature.ts`, drawn by
   `mascot/signaturePaint.ts`.
+- Mini-games: `games/` reports to `MascotDirector.game()` (move, good move, won, lost, draw). Rules and levels are
+  pure and tested; `chessEngine.ts` speaks UCI to the worker made in `stockfishWorker.ts`. Unfinished games are kept in
+  localStorage. "Play" on the break card is a break action; from the pet, main also brings the app window up.
 - Live2D: `mascot/live2d/` (player, model loader), `shared/live2d.ts` (parameters, model per clip),
   models in `resources/live2d/<model>/`. How it works: `phases/phase-40-live2d-style.md`.
 

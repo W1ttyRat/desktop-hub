@@ -246,3 +246,9 @@ The full per-phase history is in git (`git log -p docs/DECISIONS.md`).
   after a day without that character. Pats earn at most once per 30 s; mini-games get their gain in phase 73. "Never
   during typing" reads no keys: mischief needs 3 s without any keyboard or mouse input (and under 90 s, so someone is
   there). The desktop host moves the cursor and other windows only on command, and lets the cursor go if the user moves it.
+- Phase 73: chess uses chess.js and the lite single-threaded Stockfish.js build (about 2 MB; no COOP/COEP headers).
+  `stockfish` is a devDependency, so the package's 200 MB of other builds stay out and Vite bundles only two files; the
+  script gets the .wasm address in its URL hash. It is GPL-3.0: the licence text ships with the app, and giving the app
+  to others means offering the matching source too (see OPEN-ITEMS, "Before going public"). Easy is skill 0 at depth 1,
+  medium skill 6 at depth 6, hard full skill for 1 s. A "good move" is judged by material and double threats, without
+  engine analysis. Only a win against the mascot adds to the bond.
