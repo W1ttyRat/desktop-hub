@@ -16,6 +16,9 @@ export interface OutsideState extends OutsideSettings {
   error?: string
 }
 
+/** Hooks only say that a question was asked; the logs show that it was answered, so hooks need watching. */
+export const requireWatch = (s: OutsideSettings): OutsideSettings => ({ watch: s.watch, hooks: s.watch && s.hooks })
+
 export function sanitizeOutside(v: unknown): OutsideSettings {
   const r = typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {}
   return {
