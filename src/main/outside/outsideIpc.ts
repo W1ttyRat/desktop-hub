@@ -6,7 +6,7 @@ import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { app, ipcMain } from 'electron'
 import { IPC } from '@shared/ipc'
-import { sanitizeOutside, type OutsideSettings, type OutsideState } from '@shared/outside'
+import { requireWatch, sanitizeOutside, type OutsideSettings, type OutsideState } from '@shared/outside'
 import { settings } from '../store/settings'
 import { tracker } from '../tasks/tasksIpc'
 import { listenForHooks } from './hookPipe'
@@ -63,18 +63,28 @@ function addHooks(): void {
   const script = scriptPath()
   mkdirSync(dirname(script), { recursive: true })
   writeFileSync(script, hookScript(pipeName()), 'utf8')
-  installHooks(settingsPath(), script)
+  installHooks(settingsPath(), script, previousScripts())
+  settings().set('outsideHookScript', script)
 }
 
+/** Where this instance's script was when its hook was last installed, in case userData has moved since. */
+function previousScripts(): string[] {
+  const last = settings().get('outsideHookScript')
+  return last ? [last] : []
+}
+
+const dropHooks = (): void => removeHooks(settingsPath(), scriptPath(), previousScripts())
+
 /** Save and apply. A failed hook change keeps the old hook setting and reports why. */
-function apply(next: OutsideSettings): void {
+function apply(wanted: OutsideSettings): void {
+  const next = requireWatch(wanted)
   const before = stored()
   let hooks = next.hooks
   hookError = undefined
   if (next.hooks !== before.hooks) {
     try {
       if (next.hooks) addHooks()
-      else removeHooks(settingsPath())
+      else dropHooks()
     } catch (e) {
       hookError = message(e)
       hooks = before.hooks
@@ -84,7 +94,7 @@ function apply(next: OutsideSettings): void {
   // Turning a source off drops what is listed; whatever the other one still sees comes back with its next signal.
   if ((before.watch && !next.watch) || (before.hooks && !hooks)) sessions?.clear()
   setWatching(next.watch)
-  setPipe(hooks)
+  setPipe(next.watch && hooks) // off also when removing the hook failed
 }
 
 export function startOutside(): void {
@@ -92,13 +102,17 @@ export function startOutside(): void {
   const s = stored()
   if (s.hooks) {
     try {
-      addHooks() // keeps the script current; the settings file only changes if the entry is missing
+      if (s.watch) addHooks() // keeps the script current; the settings file only changes if the entry is missing
+      else {
+        dropHooks() // saved before hooks needed watching
+        settings().set('outside', requireWatch(s))
+      }
     } catch (e) {
       hookError = message(e)
     }
   }
   setWatching(s.watch)
-  setPipe(s.hooks)
+  setPipe(requireWatch(s).hooks)
   timer = setInterval(() => {
     watcher?.poll()
     sessions?.sweep()

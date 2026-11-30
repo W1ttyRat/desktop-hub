@@ -31,11 +31,13 @@ export function OutsideSettingsPanel(): React.JSX.Element {
         label="Show when they wait for permission (adds a hook)"
         testId="outside-hooks"
         checked={s.hooks}
+        disabled={!s.watch}
         onChange={(hooks) => save({ hooks })}
       />
       <p className="dim">
         The hook goes into {s.settingsPath}. The file is backed up next to it first, and switching this off removes only
-        the hub's own entry. Sessions that are already running may need a restart to pick it up.
+        the hub's own entry. It needs the log setting above, which shows the hub that a request was answered, so switching
+        that off removes the hook too. Sessions that are already running may need a restart to pick it up.
       </p>
       {s.error && <p className="error">{s.error}</p>}
     </div>

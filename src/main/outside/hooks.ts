@@ -1,10 +1,10 @@
-// Adds and removes the hub's own hook entries in the user-level Claude settings.json, leaving everything else alone.
+// Adds and removes this hub instance's own hook entries in the user-level Claude settings.json, leaving everything else alone.
 // The file is backed up before the hub's entries go in, and is never touched when it cannot be parsed.
+import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname } from 'node:path'
+import { dirname, win32 } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 
-/** The file name marks which hook handlers are the hub's. */
 export const HOOK_SCRIPT = 'desktop-hub-hook.ps1'
 export const HOOK_EVENTS = ['PermissionRequest'] as const
 export const BACKUP_SUFFIX = '.desktop-hub-backup'
@@ -45,11 +45,23 @@ const hookGroup = (scriptPath: string): Obj => ({
   ]
 })
 
-const isOurs = (handler: unknown): boolean =>
-  isObj(handler) && Array.isArray(handler.args) && handler.args.some((a) => typeof a === 'string' && a.endsWith(HOOK_SCRIPT))
+const pathId = (path: string): string => win32.normalize(path).toLowerCase()
 
-/** `settings` without the hub's handlers (the same object when it had none). Containers go only if that emptied them. */
-export function withoutHubHooks(settings: Obj): Obj {
+/**
+ * A handler is this instance's when it runs one of `scripts` (full paths: the current one and any used before). Other
+ * instances, such as a dev and an installed hub, use the same file name in their own folders.
+ */
+const isOurs = (handler: unknown, scripts: string[]): boolean =>
+  isObj(handler) &&
+  Array.isArray(handler.args) &&
+  handler.args.some((a) => typeof a === 'string' && scripts.some((s) => pathId(s) === pathId(a)))
+
+/** One backup per instance, so one never overwrites or deletes another's. */
+export const backupPath = (settingsPath: string, scriptPath: string): string =>
+  `${settingsPath}${BACKUP_SUFFIX}-${createHash('sha1').update(pathId(scriptPath)).digest('hex').slice(0, 8)}`
+
+/** `settings` without the handlers running `scripts` (the same object when it had none). Containers go only if that emptied them. */
+export function withoutHubHooks(settings: Obj, scripts: string[]): Obj {
   if (!isObj(settings.hooks)) return settings
   let removed = false
   const hooks: Obj = {}
@@ -60,9 +72,9 @@ export function withoutHubHooks(settings: Obj): Obj {
     }
     let touched = false
     const kept = groups.flatMap((g: unknown) => {
-      if (!isObj(g) || !Array.isArray(g.hooks) || !g.hooks.some(isOurs)) return [g]
+      if (!isObj(g) || !Array.isArray(g.hooks) || !g.hooks.some((h) => isOurs(h, scripts))) return [g]
       touched = removed = true
-      const others = g.hooks.filter((h) => !isOurs(h))
+      const others = g.hooks.filter((h) => !isOurs(h, scripts))
       return others.length ? [{ ...g, hooks: others }] : []
     })
     if (!touched || kept.length) hooks[event] = kept
@@ -73,8 +85,8 @@ export function withoutHubHooks(settings: Obj): Obj {
   return out
 }
 
-export function withHubHooks(settings: Obj, scriptPath: string): Obj {
-  const clean = withoutHubHooks(settings)
+export function withHubHooks(settings: Obj, scriptPath: string, oldPaths: string[] = []): Obj {
+  const clean = withoutHubHooks(settings, [scriptPath, ...oldPaths])
   const current = clean.hooks ?? {}
   if (!isObj(current)) throw new Error('"hooks" in settings.json is not an object, so it was left unchanged')
   const hooks: Obj = { ...current }
@@ -84,6 +96,22 @@ export function withHubHooks(settings: Obj, scriptPath: string): Obj {
     hooks[event] = [...groups, hookGroup(scriptPath)]
   }
   return { ...clean, hooks }
+}
+
+/** Exactly this entry once per event, and no other of this instance's. Its place among other entries does not matter. */
+function isInstalled(settings: Obj, scriptPath: string, scripts: string[]): boolean {
+  const hooks = isObj(settings.hooks) ? settings.hooks : {}
+  const own = Object.values(hooks)
+    .flatMap((groups): unknown[] => (Array.isArray(groups) ? groups : []))
+    .flatMap((g): unknown[] => (isObj(g) && Array.isArray(g.hooks) ? g.hooks : []))
+    .filter((h) => isOurs(h, scripts))
+  return (
+    own.length === HOOK_EVENTS.length &&
+    HOOK_EVENTS.every((event) => {
+      const groups = hooks[event]
+      return Array.isArray(groups) && groups.some((g) => isDeepStrictEqual(g, hookGroup(scriptPath)))
+    })
+  )
 }
 
 const parse = (text: string): Obj => {
@@ -112,26 +140,29 @@ function write(path: string, text: string): void {
 
 const format = (v: Obj): string => `${JSON.stringify(v, null, 2)}\n`
 
-export function installHooks(settingsPath: string, scriptPath: string): void {
+export function installHooks(settingsPath: string, scriptPath: string, oldPaths: string[] = []): void {
+  const scripts = [scriptPath, ...oldPaths]
   const text = readText(settingsPath)
   const current = parse(text ?? '')
-  const next = withHubHooks(current, scriptPath)
-  if (isDeepStrictEqual(current, next)) return
-  if (withoutHubHooks(current) === current) {
-    const backup = settingsPath + BACKUP_SUFFIX
-    if (text === null) rmSync(backup, { force: true })
-    else writeFileSync(backup, text, 'utf8')
+  // Rewriting would move the entry behind another instance's, so the two would take turns changing the file.
+  if (isInstalled(current, scriptPath, scripts)) return
+  const next = withHubHooks(current, scriptPath, oldPaths)
+  if (withoutHubHooks(current, scripts) === current) {
+    for (const s of scripts) rmSync(backupPath(settingsPath, s), { force: true })
+    if (text !== null) writeFileSync(backupPath(settingsPath, scriptPath), text, 'utf8')
   }
   write(settingsPath, format(next))
 }
 
-export function removeHooks(settingsPath: string): void {
+export function removeHooks(settingsPath: string, scriptPath: string, oldPaths: string[] = []): void {
+  const scripts = [scriptPath, ...oldPaths]
   const text = readText(settingsPath)
   if (text === null) return
   const current = parse(text)
-  const next = withoutHubHooks(current)
+  const next = withoutHubHooks(current, scripts)
   if (next === current) return
-  const backup = readText(settingsPath + BACKUP_SUFFIX)
+  // After a move the backup is still named after the old path.
+  const backup = scripts.map((s) => readText(backupPath(settingsPath, s))).find((b) => b !== null) ?? null
   // Nothing else changed since the hooks went in: put the original file back, byte for byte.
   if (backup !== null && isDeepStrictEqual(parse(backup), next)) write(settingsPath, backup)
   else if (backup === null && !Object.keys(next).length) rmSync(settingsPath)

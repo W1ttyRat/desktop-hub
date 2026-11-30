@@ -30,6 +30,8 @@ export interface Settings {
   notify: NotifySettings
   /** Claude sessions outside the hub (phase 70); always read through `sanitizeOutside`. */
   outside: OutsideSettings
+  /** Script path of the hub's installed hook, so a moved one is still recognised as its own. */
+  outsideHookScript: string | null
   /** PC-notification reactions (phase 16); always read through `sanitizePcNotify`. */
   pcNotify: PcNotifySettings
   /** Scheduled routines (phase 17); always read through `sanitizeRoutines`. */
@@ -65,6 +67,7 @@ export function settings(): Store<Settings> {
         hotkey: DEFAULT_HOTKEY,
         notify: DEFAULT_NOTIFY,
         outside: DEFAULT_OUTSIDE,
+        outsideHookScript: null,
         pcNotify: DEFAULT_PCNOTIFY,
         routines: DEFAULT_ROUTINES,
         routinesLast: null,
@@ -95,6 +98,7 @@ export function settings(): Store<Settings> {
         },
         notify: { type: 'object' },
         outside: { type: 'object' },
+        outsideHookScript: { type: ['string', 'null'] },
         pcNotify: { type: 'object' },
         routines: { type: 'object' },
         routinesLast: { type: ['object', 'null'] },
