@@ -15,6 +15,7 @@ export interface PetBreakDeps {
   fromPet(e: Electron.IpcMainEvent): boolean
   toHud(e: BreakAction | 'alarm'): void
   toPet(state: BreakState): void
+  showHud(): void
 }
 
 export function createPetBreak(deps: PetBreakDeps): { state(): BreakState; destroy(): void } {
@@ -35,7 +36,9 @@ export function createPetBreak(deps: PetBreakDeps): { state(): BreakState; destr
     deps.toPet(state)
   })
   ipcMain.on(IPC.petBreakAction, (e, action: unknown) => {
-    if (deps.fromPet(e) && isBreakAction(action)) deps.toHud(action)
+    if (!deps.fromPet(e) || !isBreakAction(action)) return
+    if (action === 'play') deps.showHud() // the game is in the app window
+    deps.toHud(action)
   })
   return { state: () => state, destroy: stopAlarm }
 }

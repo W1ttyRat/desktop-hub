@@ -109,7 +109,8 @@ export function createPet(getHud: () => BrowserWindow | null, onRestore: () => v
       const hud = getHud()
       if (hud && !hud.isDestroyed()) hud.webContents.send(IPC.petBreakAction, ev)
     },
-    toPet: (state) => toPet(IPC.petBreakState, state)
+    toPet: (state) => toPet(IPC.petBreakState, state),
+    showHud: () => onRestore()
   })
   // Phase 34: perch / toss / nap / dance. Created here so the zap helpers below can be handed to it.
   let fsHidden = false

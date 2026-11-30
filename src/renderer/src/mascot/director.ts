@@ -23,6 +23,8 @@ export const T = {
   /** Petting = this many horizontal direction changes within the window. */
   pettingTurns: 4,
   pettingWindow: 1500,
+  /** Phase 73: the mood after a mini-game ends. */
+  gameHold: 4000,
   /** Phase 72: extra happy time per bond level after a head pat. */
   patBonus: 400,
   togetherStep: 60_000
@@ -58,7 +60,21 @@ const SPECS: Record<PersonaEvent, ReactionSpec> = {
   todo: { cooldown: 20_000, priority: 'normal' },
   dirty: { cooldown: 120_000, priority: 'normal' },
   remark: { cooldown: 60_000, priority: 'normal' },
-  stat: { cooldown: 600_000, priority: 'normal' }
+  stat: { cooldown: 600_000, priority: 'normal' },
+  goodmove: { cooldown: 8000, priority: 'normal' },
+  gamewon: { cooldown: 0, priority: 'important' },
+  gamelost: { cooldown: 0, priority: 'important' },
+  gamedraw: { cooldown: 0, priority: 'important' }
+}
+
+/** Phase 73: what happened in a mini-game, from the user's side. */
+export type GameEvent = 'move' | 'good' | 'won' | 'lost' | 'draw'
+
+/** The mascot is the opponent: pleased when it wins, down when it loses. */
+const GAME_END: Record<'won' | 'lost' | 'draw', { state: MascotState; line: PersonaEvent }> = {
+  won: { state: 'sad', line: 'gamewon' },
+  lost: { state: 'happy', line: 'gamelost' },
+  draw: { state: 'thinking', line: 'gamedraw' }
 }
 
 /** Gaze distance (in reach units) below which the cursor counts as "close", and above which it is "away" again. */
@@ -90,6 +106,8 @@ export class MascotDirector {
   speak: ((e: PersonaEvent) => void) | null = null
   /** Phase 72: the current character's bond, set by the host. */
   bond: { add(gain: BondGain): void; level(): number } | null = null
+  /** Phase 73: "Play" on the break countdown; set by the app, which opens the Games page. */
+  onPlay: (() => void) | null = null
   private togetherAt: number
   private sleepyFired = false
   private tabs = new Map<string, TabActivity>()
@@ -201,6 +219,8 @@ export class MascotDirector {
     } else if (a === 'cancel' && phase === 'running') {
       this.breaks.fired() // the next reminder comes after another full stretch of work
       this.setBreakState(NO_BREAK)
+    } else if (a === 'play' && phase === 'running') {
+      this.onPlay?.()
     } else if (a === 'dismiss' && phase === 'over') {
       this.setBreakState(NO_BREAK)
     }
@@ -456,6 +476,27 @@ export class MascotDirector {
     this.c.dispatch({ type: 'pat', level })
     this.interactHold = { state: 'happy', until: this.now() + T.pettingHold + level * T.patBonus }
     this.say('petted')
+    this.apply()
+  }
+
+  /** Phase 73: a move or the end of a mini-game. Every one keeps the mascot awake; only a win adds to the bond. */
+  game(e: GameEvent): void {
+    this.touch()
+    if (e === 'won') this.bond?.add('game')
+    if (e !== 'move' && this.toggles.interactions) {
+      if (e === 'good') {
+        if (this.gate.allow('goodmove')) {
+          this.c.dispatch({ type: 'poke' })
+          this.interactHold = { state: 'happy', until: this.now() + T.pokeHold }
+          this.speak?.('goodmove')
+        }
+      } else {
+        const end = GAME_END[e]
+        this.c.dispatch({ type: 'poke' })
+        this.interactHold = { state: end.state, until: this.now() + T.gameHold }
+        this.say(end.line)
+      }
+    }
     this.apply()
   }
 

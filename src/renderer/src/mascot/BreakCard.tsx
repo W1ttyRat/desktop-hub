@@ -41,7 +41,12 @@ export function BreakCard({ state, onAction, className = '' }: Props): React.JSX
             {button('snooze', 'Snooze')}
           </>
         )}
-        {state.phase === 'running' && button('cancel', 'Cancel')}
+        {state.phase === 'running' && (
+          <>
+            {button('play', 'Play', true)}
+            {button('cancel', 'Cancel')}
+          </>
+        )}
         {state.phase === 'over' && button('dismiss', 'OK', true)}
       </span>
     </div>

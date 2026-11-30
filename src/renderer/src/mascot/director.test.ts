@@ -570,3 +570,57 @@ describe('phase 72 bond and head pats', () => {
     expect(gains).toEqual(['minute'])
   })
 })
+
+describe('phase 73 mini-games', () => {
+  const setup = (): { lines: string[]; gains: string[] } => {
+    const lines: string[] = []
+    const gains: string[] = []
+    d.speak = (e) => lines.push(e)
+    d.bond = { add: (g) => gains.push(g), level: () => 0 }
+    return { lines, gains }
+  }
+
+  it('comments on a good move, but not on every one', () => {
+    const { lines, gains } = setup()
+    d.game('good')
+    d.game('good')
+    expect(lines).toEqual(['goodmove'])
+    expect(c.getInputs().state).toBe('happy')
+    expect(gains).toEqual([])
+  })
+
+  it('takes the end of a game as the opponent, and only a win adds to the bond', () => {
+    const { lines, gains } = setup()
+    for (const [result, state] of [['won', 'sad'], ['lost', 'happy'], ['draw', 'thinking']] as const) {
+      d.game(result)
+      expect(c.getInputs().state).toBe(state)
+      advance(T.gameHold + 10)
+      expect(c.getInputs().state).toBe('idle')
+    }
+    expect(lines).toEqual(['gamewon', 'gamelost', 'gamedraw'])
+    expect(gains).toEqual(['game'])
+  })
+
+  it('stays awake while a game goes on, and keeps quiet with interactions off', () => {
+    const { lines, gains } = setup()
+    advance(T.sleepAfter + 10)
+    d.game('move')
+    expect(c.getInputs().state).toBe('idle')
+    d.setToggle('interactions', false)
+    d.game('won')
+    expect(lines.filter((l) => l !== 'sleepy')).toEqual([])
+    expect(gains).toContain('game')
+  })
+
+  it('offers Play only while the break countdown runs', () => {
+    let opened = 0
+    d.onPlay = () => opened++
+    d.breakAction('play')
+    d.triggerBreak()
+    d.breakAction('play')
+    d.breakAction('start')
+    d.breakAction('play')
+    expect(opened).toBe(1)
+    expect(d.breakState.phase).toBe('running')
+  })
+})

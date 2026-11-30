@@ -18,6 +18,9 @@ asarUnpack:
 extraResources:
   - from: resources/icon.png
     to: icon.png
+  # The chess engine (Stockfish.js) is GPL-3.0: ship its licence text with the app.
+  - from: node_modules/stockfish/Copying.txt
+    to: licenses/stockfish-GPL-3.0.txt
 npmRebuild: false
 win:
   target: nsis
