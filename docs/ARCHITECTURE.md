@@ -45,7 +45,7 @@ query({ prompt: asyncIterable, options: {
   are in localStorage, shared by HUD and pet via the `storage` event.
 - Roaming: `shared/roam.ts` (perches from DOM panels, `Roamer`), `zap.ts`, `ask.ts`; `mascot/RoamLayer.tsx`. The pet
   asks for strolls (`pet:walk`) and main moves the window.
-- Companion: `main/windows/companion.ts` drives perch / toss / nap / watch / dance with `shared/perch.ts`, `toss.ts`,
+- Companion: `main/windows/companion/` drives perch / toss / nap / watch / dance with `shared/perch.ts`, `toss.ts`,
   `desktop.ts`. IPC `pet:companion` (settings), `pet:pose` (forced pose), `pet:media` (for the in-app mascot;
   `shared/media.ts`, `mascot/effects.ts`). Signature effects: `shared/signature.ts`, `mascot/signaturePaint.ts`.
 - Mini-games report to `MascotDirector.game()`. `games/chessEngine.ts` speaks UCI to `stockfishWorker.ts`. Unfinished
