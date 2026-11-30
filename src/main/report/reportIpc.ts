@@ -3,9 +3,9 @@ import { IPC } from '@shared/ipc'
 import {
   buildReport, gitCard, isReportDue, notificationCards, reportSummary, sanitizeReport, stripDetails, tasksCard, todosCard,
   type OpenTodos, type Report, type ReportCard, type ReportSettings, type ReportState
-} from '@shared/report'
-import { reportMessage } from '@shared/phone'
-import { sinceFor } from '@shared/routines'
+} from '@shared/notifications/report'
+import { reportMessage } from '@shared/notifications/phone'
+import { sinceFor } from '@shared/notifications/routines'
 import { notifyPhone } from '../phone/phoneIpc'
 import { listVisibleProjects } from '../projects/service'
 import { createNotesStore } from '../store/notes'

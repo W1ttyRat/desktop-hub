@@ -1,6 +1,6 @@
 import Store from 'electron-store'
 import { pathKey } from '../projects/scanner'
-import { sanitizeCommands, type SavedCommand } from '@shared/terminal'
+import { sanitizeCommands, type SavedCommand } from '@shared/tools/terminal'
 
 export interface CommandsStore {
   get(path: string): SavedCommand[]

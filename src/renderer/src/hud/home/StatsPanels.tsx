@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { PERIODS, type StatsData, type StatsPeriod } from '@shared/stats'
+import { PERIODS, type StatsData, type StatsPeriod } from '@shared/metrics/stats'
 import { PanelIntro } from '../common/Feat'
 import { useStats } from './useStats'
 import { SectionCard, Segmented } from '../../ui/controls'

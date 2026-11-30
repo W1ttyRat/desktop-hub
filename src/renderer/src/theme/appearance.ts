@@ -1,5 +1,5 @@
 /** Puts the look settings on <html> as CSS variables; the UI scale itself is the window zoom, applied by main. */
-import { CODE_FONTS, DEFAULT_APPEARANCE, readableAccent, UI_FONTS, type Appearance } from '@shared/appearance'
+import { CODE_FONTS, DEFAULT_APPEARANCE, readableAccent, UI_FONTS, type Appearance } from '@shared/ui/appearance'
 
 let current: Appearance = DEFAULT_APPEARANCE
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { Report, ReportTarget } from '@shared/report'
+import type { Report, ReportTarget } from '@shared/notifications/report'
 
 import { Frame } from '../common/Frame'
 import { Mascot } from '../../mascot/Mascot'

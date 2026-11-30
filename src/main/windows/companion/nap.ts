@@ -1,9 +1,9 @@
 // Napping: lie down after a quiet spell and wake on input.
 import { powerMonitor } from 'electron'
-import { shouldNap } from '@shared/desktop'
-import { sanitizeNotify } from '@shared/tasks'
-import { specOf } from '@shared/sprites'
-import type { Pose } from '@shared/pose'
+import { shouldNap } from '@shared/pet/desktop'
+import { sanitizeNotify } from '@shared/notifications/tasks'
+import { specOf } from '@shared/mascot/sprites'
+import type { Pose } from '@shared/mascot/pose'
 import { settings } from '../../store/settings'
 import type { CompanionContext } from './context'
 

@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import DOMPurify from 'dompurify'
 import { Marked } from 'marked'
-import { isBrowsableUrl } from '@shared/browser'
+import { isBrowsableUrl } from '@shared/tools/browser'
 
 // Raw HTML in Claude's Markdown is turned into literal text, never parsed.
 const md = new Marked({

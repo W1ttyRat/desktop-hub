@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { BrowserWindow, ipcMain, screen } from 'electron'
 import { IPC } from '@shared/ipc'
-import type { QuickPromptRequest } from '@shared/hotkey'
+import type { QuickPromptRequest } from '@shared/ui/hotkey'
 import { listKnownProjectPaths } from '../projects/service'
 import { pathKey } from '../projects/scanner'
 

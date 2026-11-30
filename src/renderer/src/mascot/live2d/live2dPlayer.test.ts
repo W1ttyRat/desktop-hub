@@ -1,6 +1,6 @@
 /** Phases 42-43: Shard's standing model keeps being drawn when the walking or seated model cannot load or draw. */
-import { Live2dMotion } from '@shared/live2d'
-import { initialMascot } from '@shared/mascot'
+import { Live2dMotion } from '@shared/mascot/live2d'
+import { initialMascot } from '@shared/mascot/mascot'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import { drawLive2d, live2dStatus, type Live2dDraw } from './live2dPlayer'
 
@@ -85,7 +85,7 @@ describe('drawLive2d', () => {
     vi.resetModules()
     models.load = ['shard', id]
     const player = await import('./live2dPlayer')
-    const { Live2dMotion: Motion } = await import('@shared/live2d')
+    const { Live2dMotion: Motion } = await import('@shared/mascot/live2d')
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     const step = vi.spyOn(Motion.prototype, 'step')
     let depth = 0

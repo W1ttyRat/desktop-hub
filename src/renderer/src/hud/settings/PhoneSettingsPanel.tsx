@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { PanelIntro } from '../common/Feat'
-import { EVENT_KINDS, type PhoneEventKind, type PhoneSettings, type PhoneState } from '@shared/phone'
+import { EVENT_KINDS, type PhoneEventKind, type PhoneSettings, type PhoneState } from '@shared/notifications/phone'
 import { Field, TimeRangeField, Toggle } from '../../ui/controls'
 
 const LABELS: Record<PhoneEventKind, string> = {

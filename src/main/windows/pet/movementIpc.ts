@@ -1,7 +1,7 @@
 // IPC for how the pet moves on its own: the roam toggle, movement style, stroll requests and companion settings.
 import { ipcMain } from 'electron'
 import { IPC } from '@shared/ipc'
-import { isMoveStyle } from '@shared/zap'
+import { isMoveStyle } from '@shared/mascot/zap'
 import type { Companion } from '../companion'
 import type { PetState } from './state'
 import type { Stroll } from './stroll'

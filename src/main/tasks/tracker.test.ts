@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { SessionEvent, SessionEventBody } from '@shared/ipc'
-import type { ToastKind } from '@shared/tasks'
+import type { ToastKind } from '@shared/notifications/tasks'
 import { TaskTracker, type TaskChange } from './tracker'
 
 let tr: TaskTracker

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { Task, TaskState } from '@shared/tasks'
+import type { Task, TaskState } from '@shared/notifications/tasks'
 import { T } from './director'
 import { advance, c, d, ev, setup } from './directorHarness'
 

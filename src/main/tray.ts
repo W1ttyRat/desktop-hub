@@ -1,5 +1,5 @@
 import { Menu, nativeImage, Tray, type BrowserWindow, type NativeImage } from 'electron'
-import { summaryLine, type TaskSummary } from '@shared/tasks'
+import { summaryLine, type TaskSummary } from '@shared/notifications/tasks'
 import { badgeColor, paintBadge } from './tasks/badge'
 
 export interface TrayHandle {

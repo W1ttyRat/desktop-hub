@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_COMPANION } from './desktop'
-import { initialMascot } from './mascot'
+import { initialMascot } from '../mascot/mascot'
 import { BROWSER_APP_PATTERN, WATCH_LOOK, allowedMedia, mediaPetPose, presentMedia, toMediaKind } from './media'
 
 describe('media kinds', () => {

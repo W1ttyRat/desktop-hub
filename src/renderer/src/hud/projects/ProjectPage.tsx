@@ -7,9 +7,9 @@ import { NewBranchCheck, useNewBranch } from '../git/NewBranchCheck'
 import { emitWatch } from '../../mascot/watchBus'
 import { PanelGrid } from '../shell/PanelGrid'
 import { ProjectStatsPanel } from '../home/StatsPanels'
-import type { PanelDef } from '@shared/layout'
-import { displayName, emptyOrg, type SessionOrg } from '@shared/sessionOrg'
-import { dayKey, projectWeek, type UsageNumbers } from '@shared/usage'
+import type { PanelDef } from '@shared/ui/layout'
+import { displayName, emptyOrg, type SessionOrg } from '@shared/projects/sessionOrg'
+import { dayKey, projectWeek, type UsageNumbers } from '@shared/metrics/usage'
 import type { GitInfo, Project, SessionIndexEntry } from '@shared/ipc'
 
 const PROJECT_PANELS: PanelDef[] = [

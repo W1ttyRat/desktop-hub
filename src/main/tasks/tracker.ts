@@ -5,7 +5,7 @@ import {
   toastFor,
   type Task,
   type ToastKind
-} from '@shared/tasks'
+} from '@shared/notifications/tasks'
 import type { SessionEvent } from '@shared/ipc'
 
 export interface TaskChange {

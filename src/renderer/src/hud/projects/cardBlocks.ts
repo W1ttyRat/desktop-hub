@@ -1,5 +1,5 @@
 // Phase 57: turns the card's field list into rows; neighbouring chip fields share one wrapping row.
-import type { CardField, CardFieldPref } from '@shared/cardPrefs'
+import type { CardField, CardFieldPref } from '@shared/projects/cardPrefs'
 
 const CHIP_FIELDS: readonly CardField[] = ['idle', 'branch', 'changes']
 

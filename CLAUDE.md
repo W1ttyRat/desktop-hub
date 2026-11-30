@@ -19,21 +19,21 @@ main, electron-store, Vitest.
 
 ## Where to look
 IPC types are in `src/shared/ipc/` (one module per domain), the bridge in `src/preload/index.ts`. Pure logic and its tests are usually in
-`src/shared/`. Paths below are under `src/`.
+`src/shared/<feature>/` (mascot, pet, voice, projects, git, ui, tools, notifications, metrics). Paths below are under `src/`.
 
 | Area | Start in |
 | --- | --- |
 | Sessions, auth, permissions | `main/claude/`, `renderer/src/hud/chat/`, `hud/sessions/` |
-| Sessions outside the hub | `main/outside/`, `shared/outside.ts` |
+| Sessions outside the hub | `main/outside/`, `shared/notifications/outside.ts` |
 | Windows, pet, tray | `main/windows/`, `main/tray.ts`, `renderer/src/pet.tsx` |
-| Perch, toss, roaming, mischief | `shared/{perch,toss,roam,desktop,mischief}.ts`, `main/desktop/` |
-| Mascot (read its README) | `renderer/src/mascot/`, `shared/{mascot,sprites,rig,live2d}.ts` |
+| Perch, toss, roaming, mischief | `shared/pet/`, `main/desktop/` |
+| Mascot (read its README) | `renderer/src/mascot/`, `shared/mascot/` |
 | Games | `renderer/src/games/` |
-| Voice | `main/voice/`, `shared/{voice,speech,neuralSpeech}.ts`, `renderer/src/hud/voice/` |
-| Projects, git, worktrees | `main/projects/`, `main/git/`, `shared/{projectList,git,worktree}.ts` |
+| Voice | `main/voice/`, `shared/voice/`, `renderer/src/hud/voice/` |
+| Projects, git, worktrees | `main/projects/`, `main/git/`, `shared/{projects,git}/` |
 | Saved data | `main/store/` |
-| HUD, layout, theme | `renderer/src/{hud,theme,ui,charts}/` (`hud/{shell,home,projects,git,terminal,settings,common}/`), `shared/{layout,shell,appearance,theme}.ts` |
-| Tasks, notifications, usage, stats | `main/{tasks,pcnotify,phone,usage,limits,stats,report,routines}/` |
+| HUD, layout, theme | `renderer/src/{hud,theme,ui,charts}/` (`hud/{shell,home,projects,git,terminal,settings,common}/`), `shared/ui/` |
+| Tasks, notifications, usage, stats | `main/{tasks,pcnotify,phone,usage,limits,stats,report,routines}/`, `shared/{notifications,metrics}/` |
 
 ## Commands
 - `npm run dev`: hot reload (`ALLOW_LOCAL_LOGIN` on)

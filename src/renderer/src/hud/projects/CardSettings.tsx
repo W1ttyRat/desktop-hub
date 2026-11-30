@@ -9,7 +9,7 @@ import {
   type CardPrefs,
   type CardSize,
   type CardView
-} from '@shared/cardPrefs'
+} from '@shared/projects/cardPrefs'
 
 const VIEW_LABELS: Record<CardView, string> = { grid: 'Grid', list: 'Compact list' }
 const SIZE_LABELS: Record<CardSize, string> = { s: 'Small', m: 'Medium', l: 'Large' }

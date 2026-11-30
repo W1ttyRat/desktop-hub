@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Project } from './ipc'
+import type { Project } from '../ipc'
 import {
   DEFAULT_LIST_SETTINGS,
   applyFilters,

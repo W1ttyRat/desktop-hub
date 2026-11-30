@@ -1,8 +1,8 @@
 // The button and progress line for a one-time model download; hidden once the models are installed.
 import { useEffect, useState } from 'react'
-import { VOICE_MODEL_MB, type VoiceModelStatus } from '@shared/neuralSpeech'
-import { SPEECH_MODEL_MB } from '@shared/speech'
-import type { DownloadId } from '@shared/voice'
+import { VOICE_MODEL_MB, type VoiceModelStatus } from '@shared/voice/neuralSpeech'
+import { SPEECH_MODEL_MB } from '@shared/voice/speech'
+import type { DownloadId } from '@shared/voice/voice'
 
 const TEXT: Record<DownloadId, { what: string; button: string; title: string }> = {
   voices: {

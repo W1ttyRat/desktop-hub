@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { normalizeBrowserUrl, type BrowserState } from '@shared/browser'
+import { normalizeBrowserUrl, type BrowserState } from '@shared/tools/browser'
 
 interface Props {
   id: string

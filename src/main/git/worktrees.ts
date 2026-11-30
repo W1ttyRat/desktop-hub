@@ -2,11 +2,11 @@
 // The base branch is kept in the repo's git config, so worktrees left by a crash can still be merged or removed.
 import { rmdir } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
-import type { GitActionResult } from '@shared/git'
+import type { GitActionResult } from '@shared/git/git'
 import {
   parseWorktreeList, WORKTREES_SUFFIX, worktreeBranchName,
   type GitWorktreeEntry, type WorktreeInfo, type WorktreeRef
-} from '@shared/worktree'
+} from '@shared/git/worktree'
 import { pathKey } from '../projects/scanner'
 import { git, GitError, status } from './gitRun'
 

@@ -1,5 +1,5 @@
 // Phase 72: the saved bond of each character (localStorage), with a change signal for the Mascot page.
-import { addBond, bondLevel, bondPoints, sanitizeBond, type BondEntry, type BondGain } from '@shared/bond'
+import { addBond, bondLevel, bondPoints, sanitizeBond, type BondEntry, type BondGain } from '@shared/mascot/bond'
 import { getCharacter } from './characters'
 import type { MascotCharacter } from './pictureLayout'
 

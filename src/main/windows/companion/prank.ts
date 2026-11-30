@@ -1,7 +1,7 @@
 // Mischief (phase 72): when a prank may start, and putting the pet back afterwards.
 import { app, powerMonitor } from 'electron'
-import { mayMischief, mischiefGap } from '@shared/mischief'
-import type { PerchRider } from '@shared/perch'
+import { mayMischief, mischiefGap } from '@shared/pet/mischief'
+import type { PerchRider } from '@shared/pet/perch'
 import { playPrank } from '../mischief'
 import type { CompanionContext } from './context'
 

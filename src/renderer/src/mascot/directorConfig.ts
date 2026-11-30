@@ -1,7 +1,7 @@
 // Timings, reaction cooldowns and other constants of the mascot director.
-import type { MascotState } from '@shared/mascot'
-import type { PersonaEvent } from '@shared/persona'
-import type { ReactionSpec } from '@shared/reactions'
+import type { MascotState } from '@shared/mascot/mascot'
+import type { PersonaEvent } from '@shared/mascot/persona'
+import type { ReactionSpec } from '@shared/mascot/reactions'
 
 /** Timings in ms. */
 export const T = {

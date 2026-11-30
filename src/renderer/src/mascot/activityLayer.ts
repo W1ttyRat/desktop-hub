@@ -1,8 +1,8 @@
 // The Claude activity layer: what hub sessions, saved scripts and outside sessions are doing.
 import type { SessionEvent } from '@shared/ipc'
-import type { Task, TaskState } from '@shared/tasks'
-import type { MascotState } from '@shared/mascot'
-import type { PersonaEvent } from '@shared/persona'
+import type { Task, TaskState } from '@shared/notifications/tasks'
+import type { MascotState } from '@shared/mascot/mascot'
+import type { PersonaEvent } from '@shared/mascot/persona'
 import { T, type Hold } from './directorConfig'
 
 interface TabActivity {

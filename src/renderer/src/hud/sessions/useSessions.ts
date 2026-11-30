@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { emptyChat, reduceChat, withHistory, type ChatState } from '../chat/chatState'
-import { moveItem } from '@shared/sessionOrg'
-import type { WorktreeRef } from '@shared/worktree'
+import { moveItem } from '@shared/projects/sessionOrg'
+import type { WorktreeRef } from '@shared/git/worktree'
 
 export interface TabInfo {
   tabId: string

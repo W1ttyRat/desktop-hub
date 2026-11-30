@@ -1,4 +1,4 @@
-import type { ZapView } from '@shared/zap'
+import type { ZapView } from '@shared/mascot/zap'
 
 /** Theme colours the glitch and zap effects paint with. */
 export interface MascotColors {

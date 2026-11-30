@@ -3,7 +3,7 @@
  * `@pixi/unsafe-eval` replaces pixi's `new Function` uniform code, so the CSP stays without `unsafe-eval`.
  */
 import type { Renderer as PixiRenderer } from '@pixi/core'
-import type { Live2dModelId } from '@shared/live2d'
+import type { Live2dModelId } from '@shared/mascot/live2d'
 
 const coreUrls = import.meta.glob('../../../../../resources/live2d/core/*.js', { query: '?url', import: 'default' }) as Record<string, () => Promise<string>>
 const files = import.meta.glob('../../../../../resources/live2d/*/*.{moc3,png}', { query: '?url', import: 'default' }) as Record<string, () => Promise<string>>

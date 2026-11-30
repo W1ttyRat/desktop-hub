@@ -1,7 +1,7 @@
 // Phase 69: the project's Git panel plus its session worktrees: pick the folder to work on, merge or remove.
 import { useCallback, useEffect, useState } from 'react'
-import type { GitActionResult } from '@shared/git'
-import type { WorktreeInfo } from '@shared/worktree'
+import type { GitActionResult } from '@shared/git/git'
+import type { WorktreeInfo } from '@shared/git/worktree'
 import { GitPanel } from './GitPanel'
 
 const SHOWN = 8

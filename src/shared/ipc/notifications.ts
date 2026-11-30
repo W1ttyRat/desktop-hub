@@ -1,10 +1,10 @@
 // IPC: Task, notification, routine and report contracts.
-import type { PhoneSettings, PhoneState } from '../phone'
-import type { NotifySettings, Task } from '../tasks'
-import type { OutsideSettings, OutsideState } from '../outside'
-import type { Briefing, RoutineSettings, RoutinesState } from '../routines'
-import type { Report, ReportSettings, ReportState } from '../report'
-import type { PcNotifySettings, PcNotifySource, PcNotifyState } from '../pcnotify'
+import type { PhoneSettings, PhoneState } from '../notifications/phone'
+import type { NotifySettings, Task } from '../notifications/tasks'
+import type { OutsideSettings, OutsideState } from '../notifications/outside'
+import type { Briefing, RoutineSettings, RoutinesState } from '../notifications/routines'
+import type { Report, ReportSettings, ReportState } from '../notifications/report'
+import type { PcNotifySettings, PcNotifySource, PcNotifyState } from '../notifications/pcnotify'
 
 /** Part of `window.hub`; see HubApi in ./index. */
 export interface NotificationsApi {

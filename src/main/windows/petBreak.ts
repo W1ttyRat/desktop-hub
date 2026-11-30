@@ -4,7 +4,7 @@
  */
 import { ipcMain } from 'electron'
 import { IPC } from '@shared/ipc'
-import { BREAK_MINUTES_RANGE, NO_BREAK, isBreakAction, isBreakState, type BreakAction, type BreakState } from '@shared/breaks'
+import { BREAK_MINUTES_RANGE, NO_BREAK, isBreakAction, isBreakState, type BreakAction, type BreakState } from '@shared/pet/breaks'
 
 /** Fire just after the end, so the HUD's clock check cannot be a few ms early. */
 const ALARM_SLACK_MS = 50

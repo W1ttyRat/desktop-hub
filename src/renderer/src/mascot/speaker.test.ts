@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { LINE_BANK, PersonaRateLimiter, type PersonaEvent } from '@shared/persona'
+import { LINE_BANK, PersonaRateLimiter, type PersonaEvent } from '@shared/mascot/persona'
 import { BUBBLE_SHOW_MS, PersonaSpeaker } from './speaker'
 
 beforeEach(() => vi.useFakeTimers())

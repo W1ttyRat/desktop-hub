@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { isListed, type Task, type TaskState } from '@shared/tasks'
+import { isListed, type Task, type TaskState } from '@shared/notifications/tasks'
 import { useTasks, useTaskSummary } from './tasksStore'
 import { useShell } from './shellStore'
 import { Splitter } from './Splitter'

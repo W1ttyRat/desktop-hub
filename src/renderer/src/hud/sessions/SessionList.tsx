@@ -9,7 +9,7 @@ import {
   type Container,
   type OrgAction,
   type SessionOrg
-} from '@shared/sessionOrg'
+} from '@shared/projects/sessionOrg'
 import { Splitter } from '../shell/Splitter'
 import { SessionRow } from './SessionRow'
 import { SessionGroupHeader } from './SessionGroupHeader'

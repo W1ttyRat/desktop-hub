@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { runningCount, type TermRun } from '@shared/terminal'
+import { runningCount, type TermRun } from '@shared/tools/terminal'
 
 /** Module-level mirror of main's pty states, so project cards and panels share one subscription. */
 let runs: ReadonlyMap<string, TermRun> = new Map()

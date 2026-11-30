@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { GitActivity } from '@shared/projectList'
+import type { GitActivity } from '@shared/projects/projectList'
 import { ACTIVITY_TTL_MS, createActivityCache } from './activity'
 
 const git = (lastCommit: number): GitActivity => ({ lastCommit, commitTimes: [], dirty: false })

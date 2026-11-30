@@ -1,6 +1,6 @@
 import { spawn as nodeSpawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { createInterface } from 'node:readline'
-import { VOICE_PROFILES, parseHostLine, ssmlFor, type HostCommand, type HostEvent, type VoiceCharacter } from '@shared/voice'
+import { VOICE_PROFILES, parseHostLine, ssmlFor, type HostCommand, type HostEvent, type VoiceCharacter } from '@shared/voice/voice'
 import { encodedHostScript } from './hostScript'
 
 type Spawn = (cmd: string, args: string[]) => ChildProcessWithoutNullStreams

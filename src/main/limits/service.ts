@@ -1,7 +1,7 @@
 import {
   EMPTY_LIMITS, REFRESH_EVERY_MS, fromUsageResponse, mergeRateLimitEvent, shouldRefresh,
   type LimitsSnapshot, type LimitsView, type RateLimitInfoLike
-} from '@shared/limits'
+} from '@shared/metrics/limits'
 
 export interface LimitsDeps {
   load: () => LimitsSnapshot

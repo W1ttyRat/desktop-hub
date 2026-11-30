@@ -1,7 +1,7 @@
 // Where the pet window is and how it moves: figure geometry, feet / seat conversions and the glide along an edge.
 import { screen } from 'electron'
-import type { Area } from '@shared/perch'
-import { petGeo } from '@shared/sprites'
+import type { Area } from '@shared/pet/perch'
+import { petGeo } from '@shared/mascot/sprites'
 import type { CompanionDeps } from './context'
 
 export type Pt = { x: number; y: number }

@@ -1,5 +1,5 @@
 // Phase 57: one catalog of Home panels; the projects page and the dashboard differ only in what they show by default.
-import type { PanelDef } from '@shared/layout'
+import type { PanelDef } from '@shared/ui/layout'
 
 /** Size and smallest size of every panel, in grid cells. */
 const CATALOG = {

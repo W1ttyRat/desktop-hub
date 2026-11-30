@@ -25,7 +25,7 @@ def dil(m, n): return ndi.binary_dilation(m, iterations=n)
 
 
 # the drawn ledge (it shows only outside the coat): gray rows and its outline, painted as background
-LEDGE_TOP = 871  # the seat row: SEAT_Y in src/shared/live2d.ts
+LEDGE_TOP = 871  # the seat row: SEAT_Y in src/shared/mascot/live2d.ts
 i16 = src.astype(np.int16)
 spread = i16.max(-1) - i16.min(-1)
 band = (yy >= LEDGE_TOP - 6) & (yy <= 940) & ((xx < 205) | (xx > 405))

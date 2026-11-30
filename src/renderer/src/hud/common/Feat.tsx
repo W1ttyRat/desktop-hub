@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { usesClaude, type FeatureId } from '@shared/features'
+import { usesClaude, type FeatureId } from '@shared/ui/features'
 
 /** Label of a feature; in dev builds, features that call Claude get a distinct color and a small "Claude" tag. */
 export function Feat({ id, children }: { id: FeatureId; children: React.ReactNode }): React.JSX.Element {

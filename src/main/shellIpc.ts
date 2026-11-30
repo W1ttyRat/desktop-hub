@@ -1,7 +1,7 @@
 /** Shell layout in the main process (phase 56): store the preferences and handle "reset layout" (button or Ctrl+Shift+9). */
 import { ipcMain, type BrowserWindow } from 'electron'
 import { IPC } from '@shared/ipc'
-import { isLayoutResetShortcut } from '@shared/shell'
+import { isLayoutResetShortcut } from '@shared/ui/shell'
 import { createLayoutStore } from './store/layouts'
 
 export function registerShellIpc(hud: BrowserWindow): void {

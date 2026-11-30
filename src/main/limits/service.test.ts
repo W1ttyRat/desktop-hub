@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { EMPTY_LIMITS, type LimitsSnapshot } from '@shared/limits'
+import { EMPTY_LIMITS, type LimitsSnapshot } from '@shared/metrics/limits'
 import { LimitsService } from './service'
 
 function make(over: Partial<{ has: boolean; fetch: () => Promise<unknown>; snap: LimitsSnapshot }> = {}) {

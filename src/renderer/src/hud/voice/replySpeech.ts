@@ -1,5 +1,5 @@
 import type { SessionEvent } from '@shared/ipc'
-import { stripForSpeech } from '@shared/voice'
+import { stripForSpeech } from '@shared/voice/voice'
 
 export type ReplyAction = { kind: 'speak'; text: string } | { kind: 'stop' } | null
 

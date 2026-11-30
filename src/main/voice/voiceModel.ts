@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs'
 import { mkdir, open, rename, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
-import type { VoiceModelStatus } from '@shared/neuralSpeech'
+import type { VoiceModelStatus } from '@shared/voice/neuralSpeech'
 import { KWS_FILES } from './sherpaSpeech'
 
 export interface ModelSpec {

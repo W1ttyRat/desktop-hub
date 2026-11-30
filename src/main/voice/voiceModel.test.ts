@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import type { VoiceModelStatus } from '@shared/neuralSpeech'
+import type { VoiceModelStatus } from '@shared/voice/neuralSpeech'
 import { VoiceModel, type ModelSpec } from './voiceModel'
 
 const data = Buffer.from('pretend archive')

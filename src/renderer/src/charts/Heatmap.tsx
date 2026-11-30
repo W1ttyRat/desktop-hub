@@ -1,6 +1,6 @@
 import { fmtDay, heatLevel } from './scale'
 import { Frame, useChartFrame } from './Frame'
-import { weekKey } from '@shared/usage'
+import { weekKey } from '@shared/metrics/usage'
 
 export interface HeatDay {
   day: string

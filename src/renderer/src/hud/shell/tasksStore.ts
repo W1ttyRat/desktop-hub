@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from 'react'
-import { isListed, pathKey, summarize, type Task, type TaskSummary } from '@shared/tasks'
+import { isListed, pathKey, summarize, type Task, type TaskSummary } from '@shared/notifications/tasks'
 
 /** Module-level mirror of main's task list: title bar, tabs, cards and the drawer share one subscription. */
 let tasks: readonly Task[] = []

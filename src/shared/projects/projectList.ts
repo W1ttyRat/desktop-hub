@@ -1,6 +1,6 @@
 // Phase 54: pure activity, filter, sort and group rules of the project list, shared by main and the renderer.
 import { defaultCardPrefs, sanitizeCardPrefs, type CardPrefs } from './cardPrefs'
-import type { Project } from './ipc'
+import type { Project } from '../ipc'
 
 const DAY_MS = 86_400_000
 /** "Used more" counts sessions and commits in this window. */

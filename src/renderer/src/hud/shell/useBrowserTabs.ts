@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { normalizeBrowserUrl } from '@shared/browser'
+import { normalizeBrowserUrl } from '@shared/tools/browser'
 
 export interface BrowserTabInfo {
   id: string

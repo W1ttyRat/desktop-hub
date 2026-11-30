@@ -7,7 +7,7 @@ import {
   type PhoneMessage,
   type PhoneResult,
   type PhoneSettings
-} from '@shared/phone'
+} from '@shared/notifications/phone'
 import type { PhoneSink } from './sink'
 
 export interface PhoneServiceDeps {

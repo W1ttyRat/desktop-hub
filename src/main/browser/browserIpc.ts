@@ -1,6 +1,6 @@
 import { BrowserWindow, ipcMain, session, shell, WebContentsView } from 'electron'
 import { IPC } from '@shared/ipc'
-import { isBrowsableUrl, normalizeBrowserUrl, type BrowserAction, type BrowserBounds, type BrowserState } from '@shared/browser'
+import { isBrowsableUrl, normalizeBrowserUrl, type BrowserAction, type BrowserBounds, type BrowserState } from '@shared/tools/browser'
 
 /**
  * In-app browser tabs: one WebContentsView per tab, drawn over the HUD at the bounds the renderer reports.

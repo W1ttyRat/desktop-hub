@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { emptyOrg } from '@shared/sessionOrg'
+import { emptyOrg } from '@shared/projects/sessionOrg'
 import type { SessionIndexEntry } from '@shared/ipc'
 import { buildSwitcher, openTitle, relTime } from './switcherList'
 

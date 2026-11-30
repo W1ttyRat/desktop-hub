@@ -1,6 +1,6 @@
 // Tests the wake word flow from listening to a finished sentence.
 import { describe, expect, it } from 'vitest'
-import type { MicLight } from '@shared/speech'
+import type { MicLight } from '@shared/voice/speech'
 import { WakeSession } from './wakeSession'
 
 const chunk = (level: number): Float32Array => new Float32Array(1600).fill(level)

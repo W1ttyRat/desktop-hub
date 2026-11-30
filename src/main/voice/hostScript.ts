@@ -2,7 +2,7 @@
  * The PowerShell program behind voice: Windows' built-in System.Speech, offline, no dependencies.
  * Speech-to-text = dictation grammar on the default microphone; text-to-speech = SpeechSynthesizer,
  * whose VisemeReached events drive the mascot's mouth. Protocol: JSON lines (see `HostCommand`/`HostEvent`
- * in src/shared/voice.ts). Text never goes into code: it arrives base64-encoded.
+ * in src/shared/voice/voice.ts). Text never goes into code: it arrives base64-encoded.
  * It is passed as `-EncodedCommand`, so no script file and no execution-policy problems when packaged.
  */
 export const HOST_SCRIPT = String.raw`

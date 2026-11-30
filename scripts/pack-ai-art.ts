@@ -6,17 +6,17 @@
  * largest blob of each cell as the figure, scale every frame by ONE factor (so the figure never pulses) and align it
  * by its axis (x) and by the feet or the ledge top (y). Writes `resources/mascot/illustrated/<clip>.png` (+ `.mask.png`
  * tint mask) as strips of `CELL.smooth` cells with exactly the clip's frame count, so the player runs them unchanged.
- * Also folds in the figure cut of the old `scripts/cut-ai-mascots.py` (same key logic, now in `src/shared/aiart.ts`).
+ * Also folds in the figure cut of the old `scripts/cut-ai-mascots.py` (same key logic, now in `src/shared/mascot/aiart.ts`).
  * Relative imports only (runs under tsx).
  */
 import { createCanvas, loadImage, ImageData } from '@napi-rs/canvas'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { blobBox, cutBackground, keyFromCorners, growBlob, largestBlob, removeLedge, resampleFrames, sharedBase, tintMask, torsoCx } from '../src/shared/aiart'
-import { extractEyes, type FrameEyes } from '../src/shared/aigaze'
-import { GROUND } from '../src/shared/rig'
-import { CELL, PERCH_SEAT_FRAC, SHARD_AXIS_FRAC, specOf, type ClipName } from '../src/shared/sprites'
+import { blobBox, cutBackground, keyFromCorners, growBlob, largestBlob, removeLedge, resampleFrames, sharedBase, tintMask, torsoCx } from '../src/shared/mascot/aiart'
+import { extractEyes, type FrameEyes } from '../src/shared/mascot/aigaze'
+import { GROUND } from '../src/shared/mascot/rig'
+import { CELL, PERCH_SEAT_FRAC, SHARD_AXIS_FRAC, specOf, type ClipName } from '../src/shared/mascot/sprites'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const srcDir = join(root, 'art-src', 'ai')

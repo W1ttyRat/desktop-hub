@@ -5,7 +5,7 @@ import { THEMES, type ThemeId } from '@shared/ipc'
 import {
   CHAT_SIZE, CODE_FONTS, CODE_SIZE, DENSITIES, UI_FONTS, UI_SCALE, readableAccent,
   type Appearance, type CodeFontId, type Density, type UiFontId
-} from '@shared/appearance'
+} from '@shared/ui/appearance'
 import { THEME_LABELS } from '../../theme/themes'
 import { moveSettings, saveCalm } from '../../mascot/roamSettings'
 import { LayoutPicker } from '../../mascot/page/LayoutPicker'

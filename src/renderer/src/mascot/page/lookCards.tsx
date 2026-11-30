@@ -1,9 +1,9 @@
 /** Phase 67: appearance, size per place and movement inside the app. */
 import { useState, useSyncExternalStore } from 'react'
-import { isLive2dCharacter, type MascotStyle } from '@shared/live2d'
-import { MASCOT_LIMITS, MASCOT_PLACES, MASCOT_SCALES, presetOf, presetSizes, type MascotPlace } from '@shared/rig'
-import { ROAM_AREAS, type RoamArea } from '@shared/roam'
-import { MOVE_STYLES } from '@shared/zap'
+import { isLive2dCharacter, type MascotStyle } from '@shared/mascot/live2d'
+import { MASCOT_LIMITS, MASCOT_PLACES, MASCOT_SCALES, presetOf, presetSizes, type MascotPlace } from '@shared/mascot/rig'
+import { ROAM_AREAS, type RoamArea } from '@shared/pet/roam'
+import { MOVE_STYLES } from '@shared/mascot/zap'
 import { Field, Segmented, SelectField, SliderField, Toggle } from '../../ui/controls'
 import { getArtStyle, setArtStyle, stylesOf, subscribeArtStyle } from '../artStyle'
 import { getCharacter, subscribeCharacter } from '../characters'

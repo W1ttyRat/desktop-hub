@@ -4,7 +4,7 @@
  * window titles, process names, app ids or media titles, so none can appear here.
  */
 import { toMediaKind, type MediaKind } from './media'
-import { inQuietHours, type QuietHours } from './tasks'
+import { inQuietHours, type QuietHours } from '../notifications/tasks'
 import type { Area, WinRect } from './perch'
 
 /** Host → main, one JSON object per line. Rects are physical pixels, top-most window first. */

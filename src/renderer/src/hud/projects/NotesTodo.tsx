@@ -1,8 +1,8 @@
 import { Feat } from '../common/Feat'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { emitWatch } from '../../mascot/watchBus'
-import { addTodo, moveTodo, removeTodo, toggleTodo, type NoteDoc, type TodoItem } from '@shared/notes'
-import { notesPrompt, todoPrompt, todosAsMarkdown } from '@shared/notesPrompt'
+import { addTodo, moveTodo, removeTodo, toggleTodo, type NoteDoc, type TodoItem } from '@shared/projects/notes'
+import { notesPrompt, todoPrompt, todosAsMarkdown } from '@shared/projects/notesPrompt'
 
 interface Props {
   /** Project path; `null` = the global scratch list (todos only). */

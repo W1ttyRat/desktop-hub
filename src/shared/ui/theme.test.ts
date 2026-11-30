@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { THEMES } from './ipc'
+import { THEMES } from '../ipc'
 import { DEFAULT_THEME, LEGACY_THEME_IDS, migrateThemeId } from './theme'
 
 describe('migrateThemeId', () => {

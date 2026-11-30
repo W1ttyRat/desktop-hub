@@ -1,5 +1,5 @@
-import { isLive2dCharacter, type MascotStyle } from '@shared/live2d'
-import { ART_STYLES, DEFAULT_ART_STYLE, isArtStyle } from '@shared/sprites'
+import { isLive2dCharacter, type MascotStyle } from '@shared/mascot/live2d'
+import { ART_STYLES, DEFAULT_ART_STYLE, isArtStyle } from '@shared/mascot/sprites'
 import { MASCOT_CHARACTERS, type MascotCharacter } from './pictureLayout'
 
 /**

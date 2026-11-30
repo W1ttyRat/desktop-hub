@@ -1,7 +1,7 @@
 // Speaks a reply with a neural voice: synthesizes it chunk by chunk, plays the clips and times the mouth to them.
 import { join } from 'node:path'
-import { MOUTH_STEP_MS, speechChunks } from '@shared/neuralSpeech'
-import type { VoiceEvent } from '@shared/voice'
+import { MOUTH_STEP_MS, speechChunks } from '@shared/voice/neuralSpeech'
+import type { VoiceEvent } from '@shared/voice/voice'
 
 export interface Clip {
   path: string

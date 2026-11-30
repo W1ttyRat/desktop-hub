@@ -1,7 +1,7 @@
 // The grouped, filtered project list. While the pointer is on the list, background updates do not move cards.
 import { useRef, useState } from 'react'
 import type { Project } from '@shared/ipc'
-import { applyFilters, groupProjects, holdGroups, type ProjectGroups, type ProjectListSettings } from '@shared/projectList'
+import { applyFilters, groupProjects, holdGroups, type ProjectGroups, type ProjectListSettings } from '@shared/projects/projectList'
 import { filterProjects } from './ProjectGridFilter'
 
 export interface HeldGroups {

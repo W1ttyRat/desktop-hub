@@ -1,5 +1,5 @@
 import Store from 'electron-store'
-import { sanitizeSnapshot, type LimitsSnapshot } from '@shared/limits'
+import { sanitizeSnapshot, type LimitsSnapshot } from '@shared/metrics/limits'
 
 /** Last known plan-limit numbers (`limits.json` in userData): percentages and times only. */
 export function createLimitsStore(): { load(): LimitsSnapshot; save(s: LimitsSnapshot): void } {

@@ -1,4 +1,4 @@
-import { parseAccelerator, type HotkeySettings, type HotkeyState } from '@shared/hotkey'
+import { parseAccelerator, type HotkeySettings, type HotkeyState } from '@shared/ui/hotkey'
 
 /** The slice of Electron's `globalShortcut` we use (injectable for tests). */
 export interface ShortcutApi {

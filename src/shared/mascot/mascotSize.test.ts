@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { initialMascot, reduceMascot } from './mascot'
 import { sanitizePetOptions } from './petOptions'
 import { MASCOT_ASPECT, MASCOT_LIMITS, canvasBleed, presetOf, presetSizes, sanitizeSizes } from './rig'
-import { limitPerches, type Perch } from './roam'
+import { limitPerches, type Perch } from '../pet/roam'
 import { petGeo } from './sprites'
 
 describe('mascot sizes (phase 58)', () => {

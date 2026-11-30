@@ -5,7 +5,7 @@ import { PlanLimitsPanel } from './LimitMeters'
 import { useStats } from './useStats'
 import { SectionCard, Segmented, type Option } from '../../ui/controls'
 import { Donut, LineChart, fmtDay, fmtMoney } from '../../charts'
-import { groupUsage, HUB_KEY, sessionsUsage, totalTokens, type GroupBy, type SessionSort } from '@shared/usage'
+import { groupUsage, HUB_KEY, sessionsUsage, totalTokens, type GroupBy, type SessionSort } from '@shared/metrics/usage'
 
 const money = (n: number): string => `$${n.toFixed(n >= 100 ? 0 : 2)}`
 const tok = (n: number): string => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : String(n))

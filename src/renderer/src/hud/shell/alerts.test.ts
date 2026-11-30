@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Task } from '@shared/tasks'
+import type { Task } from '@shared/notifications/tasks'
 import { ALERT_COOLDOWN_MS, alertKey, makeAlertGate, newAlertKeys } from './alerts'
 
 const task = (o: Partial<Task>): Task => ({

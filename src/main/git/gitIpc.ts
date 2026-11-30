@@ -1,6 +1,6 @@
 import { BrowserWindow, ipcMain } from 'electron'
 import { IPC } from '@shared/ipc'
-import { cleanCommitMessage, commitMessagePrompt, type GitAction, type GitMessageResult } from '@shared/git'
+import { cleanCommitMessage, commitMessagePrompt, type GitAction, type GitMessageResult } from '@shared/git/git'
 import { childEnvForCurrentAuth } from '../claude/auth'
 import { oneShot } from '../claude/ping'
 import { PERSONA_MODEL } from '../claude/persona'

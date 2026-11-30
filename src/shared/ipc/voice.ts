@@ -1,8 +1,8 @@
 // IPC: Voice and quick-prompt contracts.
-import type { VoiceEvent, VoiceCharacter, DownloadId } from '../voice'
-import type { MicLight, SpeechEngine } from '../speech'
-import type { VoiceModelStatus } from '../neuralSpeech'
-import type { HotkeySettings, HotkeyState, QuickPromptRequest } from '../hotkey'
+import type { VoiceEvent, VoiceCharacter, DownloadId } from '../voice/voice'
+import type { MicLight, SpeechEngine } from '../voice/speech'
+import type { VoiceModelStatus } from '../voice/neuralSpeech'
+import type { HotkeySettings, HotkeyState, QuickPromptRequest } from '../ui/hotkey'
 
 /** Part of `window.hub`; see HubApi in ./index. */
 export interface VoiceApi {

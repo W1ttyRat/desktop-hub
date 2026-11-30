@@ -1,7 +1,7 @@
 /** Phase 67: the desktop pet window (phase 58) and what the mascot does on the desktop. */
 import { useEffect, useState } from 'react'
-import { NAP_MINUTES_RANGE } from '@shared/desktop'
-import { OPACITY, type PetDisplay, type PetOptions } from '@shared/petOptions'
+import { NAP_MINUTES_RANGE } from '@shared/pet/desktop'
+import { OPACITY, type PetDisplay, type PetOptions } from '@shared/mascot/petOptions'
 import { MinutesField, SelectField, SliderField, Toggle } from '../../ui/controls'
 import { companionSettings, moveSettings, petOptions, saveCompanion, savePetOptions } from '../roamSettings'
 

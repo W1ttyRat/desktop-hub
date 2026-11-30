@@ -1,7 +1,7 @@
 // IPC: Window, theme, appearance, layout and clipboard contracts.
-import type { Appearance } from '../appearance'
-import type { Layout, LayoutPreset } from '../layout'
-import type { ShellPrefs } from '../shell'
+import type { Appearance } from '../ui/appearance'
+import type { Layout, LayoutPreset } from '../ui/layout'
+import type { ShellPrefs } from '../ui/shell'
 
 export const THEMES = ['steel-amber', 'oxide-bone', 'phosphor-lime'] as const
 export type ThemeId = (typeof THEMES)[number]

@@ -1,5 +1,5 @@
 // Opens the default microphone as 16 kHz mono chunks. The audio is only passed on, never recorded to disk.
-import { SPEECH_SAMPLE_RATE } from '@shared/speech'
+import { SPEECH_SAMPLE_RATE } from '@shared/voice/speech'
 import workletUrl from './micWorklet.js?url&no-inline'
 
 export interface Mic {

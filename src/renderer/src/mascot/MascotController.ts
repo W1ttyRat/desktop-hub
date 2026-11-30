@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react'
-import { initialMascot, reduceMascot, type MascotAction, type MascotInputs } from '@shared/mascot'
+import { initialMascot, reduceMascot, type MascotAction, type MascotInputs } from '@shared/mascot/mascot'
 
 /** Holds the mascot inputs. Any renderer (canvas now, Rive later) subscribes to the same thing. */
 export class MascotController {

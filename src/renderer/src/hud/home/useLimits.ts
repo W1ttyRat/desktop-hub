@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { LimitsView } from '@shared/limits'
+import type { LimitsView } from '@shared/metrics/limits'
 
 /** Phase 39: the plan-limit snapshot from main, plus a clock that ticks each 30 s so countdowns stay honest. */
 export function useLimits(): { view: LimitsView | null; now: number } {

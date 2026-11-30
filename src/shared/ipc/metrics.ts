@@ -1,7 +1,7 @@
 // IPC: Usage, plan limit and stats contracts.
-import type { UsageEntry } from '../usage'
-import type { LimitsView } from '../limits'
-import type { StatKind, StatsData, StatsRequest } from '../stats'
+import type { UsageEntry } from '../metrics/usage'
+import type { LimitsView } from '../metrics/limits'
+import type { StatKind, StatsData, StatsRequest } from '../metrics/stats'
 
 export interface UsageData {
   entries: UsageEntry[]

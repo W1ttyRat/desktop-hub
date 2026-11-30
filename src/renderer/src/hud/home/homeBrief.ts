@@ -1,6 +1,6 @@
-import type { Report, ReportItem } from '@shared/report'
-import type { DayStats } from '@shared/stats'
-import { isListed, type Task } from '@shared/tasks'
+import type { Report, ReportItem } from '@shared/notifications/report'
+import type { DayStats } from '@shared/metrics/stats'
+import { isListed, type Task } from '@shared/notifications/tasks'
 import { fmtDay } from '../../charts/scale'
 
 /** Pure text and numbers for the Home header band and the project cards (phase 38c). */

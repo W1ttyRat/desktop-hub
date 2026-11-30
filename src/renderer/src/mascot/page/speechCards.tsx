@@ -1,7 +1,7 @@
 /** Phase 67: speech bubbles and break reminders (phase 62), with snooze and a button that runs the whole flow. */
 import { useState, useSyncExternalStore } from 'react'
-import { CHATTINESS, type Chattiness } from '@shared/ask'
-import { BREAK_MINUTES_RANGE, WORK_MINUTES_RANGE, type BreakSettings } from '@shared/breaks'
+import { CHATTINESS, type Chattiness } from '@shared/mascot/ask'
+import { BREAK_MINUTES_RANGE, WORK_MINUTES_RANGE, type BreakSettings } from '@shared/pet/breaks'
 import { Feat } from '../../hud/common/Feat'
 import { Field, MinutesField, Segmented, Toggle } from '../../ui/controls'
 import { mascotDirector } from '../director'

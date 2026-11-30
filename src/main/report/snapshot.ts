@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { parseSnapshotLine, type WaitingToast } from '@shared/report'
+import { parseSnapshotLine, type WaitingToast } from '@shared/notifications/report'
 import { snapshotScript } from './snapshotScript'
 
 export interface SnapshotResult {

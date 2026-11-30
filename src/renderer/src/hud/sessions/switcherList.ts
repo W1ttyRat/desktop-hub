@@ -1,4 +1,4 @@
-import { arrangeSessions, displayName, searchSessions, type SessionOrg } from '@shared/sessionOrg'
+import { arrangeSessions, displayName, searchSessions, type SessionOrg } from '@shared/projects/sessionOrg'
 import type { SessionIndexEntry } from '@shared/ipc'
 
 export interface OpenTab {

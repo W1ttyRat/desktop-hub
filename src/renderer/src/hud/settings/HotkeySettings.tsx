@@ -1,6 +1,6 @@
 import { Feat } from '../common/Feat'
 import { useEffect, useState } from 'react'
-import { acceleratorFromEvent, type HotkeyState } from '@shared/hotkey'
+import { acceleratorFromEvent, type HotkeyState } from '@shared/ui/hotkey'
 import { Field, Toggle } from '../../ui/controls'
 
 /** Settings for the global quick-prompt hotkey: capture a combination, enable/disable, see conflicts. */

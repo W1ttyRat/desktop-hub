@@ -1,9 +1,9 @@
 // IPC: Project list, notes, session organisation, git and worktree contracts.
-import type { ProjectActivity, ProjectListSettings } from '../projectList'
-import type { NoteDoc } from '../notes'
-import type { SessionOrg } from '../sessionOrg'
-import type { GitAction, GitActionResult, GitBranch, GitLogEntry, GitMessageResult, GitStash, GitStatus } from '../git'
-import type { WorktreesInfo } from '../worktree'
+import type { ProjectActivity, ProjectListSettings } from '../projects/projectList'
+import type { NoteDoc } from '../projects/notes'
+import type { SessionOrg } from '../projects/sessionOrg'
+import type { GitAction, GitActionResult, GitBranch, GitLogEntry, GitMessageResult, GitStash, GitStatus } from '../git/git'
+import type { WorktreesInfo } from '../git/worktree'
 
 export type ProjectSource = 'documents' | 'manual'
 

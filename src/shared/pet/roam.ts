@@ -2,9 +2,9 @@
  * Free-roaming mascot (phase 27): where it can stand (perches from panel rectangles), which idle behavior it picks,
  * and a small walker that moves between perches without teleporting. Pure: time (`dt`) and randomness are passed in.
  */
-import type { MascotState } from './mascot'
-import type { Facing, Pose } from './pose'
-import { ZapRunner, pickPattern, planHops, type MoveStyle } from './zap'
+import type { MascotState } from '../mascot/mascot'
+import type { Facing, Pose } from '../mascot/pose'
+import { ZapRunner, pickPattern, planHops, type MoveStyle } from '../mascot/zap'
 
 export interface Rect {
   x: number

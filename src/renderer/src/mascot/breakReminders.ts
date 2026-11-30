@@ -1,5 +1,5 @@
 // Break reminders: settings, the offer / countdown / over state and the buttons on the break card.
-import { BreakTracker, NO_BREAK, sanitizeBreakSettings, type BreakAction, type BreakSettings, type BreakState } from '@shared/breaks'
+import { BreakTracker, NO_BREAK, sanitizeBreakSettings, type BreakAction, type BreakSettings, type BreakState } from '@shared/pet/breaks'
 
 export interface BreakHost {
   now(): number

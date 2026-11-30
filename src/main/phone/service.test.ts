@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { DEFAULT_PHONE, type PhoneMessage, type PhoneResult, type PhoneSettings } from '@shared/phone'
+import { DEFAULT_PHONE, type PhoneMessage, type PhoneResult, type PhoneSettings } from '@shared/notifications/phone'
 import { createPhoneService } from './service'
 import { mimeWord, ntfySink } from './sink'
 

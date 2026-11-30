@@ -1,6 +1,6 @@
 // The light that shows the microphone is open: dim while waiting for the wake word, bright while taking down speech.
 import { useEffect, useState } from 'react'
-import type { MicLight } from '@shared/speech'
+import type { MicLight } from '@shared/voice/speech'
 
 export function MicLightDot({ onClick }: { onClick?: () => void }): React.JSX.Element | null {
   const [light, setLight] = useState<MicLight>('off')

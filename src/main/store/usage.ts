@@ -1,5 +1,5 @@
 import Store from 'electron-store'
-import { sanitizeEntries, type UsageEntry } from '@shared/usage'
+import { sanitizeEntries, type UsageEntry } from '@shared/metrics/usage'
 
 export interface UsageKv {
   get(): unknown

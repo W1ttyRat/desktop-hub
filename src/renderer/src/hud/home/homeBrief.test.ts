@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { Report } from '@shared/report'
-import type { DayStats } from '@shared/stats'
-import type { Task } from '@shared/tasks'
+import type { Report } from '@shared/notifications/report'
+import type { DayStats } from '@shared/metrics/stats'
+import type { Task } from '@shared/notifications/tasks'
 import { activityPoints, attentionItems, cardState, greeting, hasActivity, idleDays, latest, spentToday, statusSentence, tasksThisWeek } from './homeBrief'
 
 const task = (o: Partial<Task>): Task => ({

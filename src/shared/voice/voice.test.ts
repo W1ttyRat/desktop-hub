@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { VISEME_COUNT } from './mascot'
+import { VISEME_COUNT } from '../mascot/mascot'
 import { mouthForSapiViseme, parseHostLine, SAPI_TO_MOUTH, ssmlFor, stripForSpeech, VOICE_CHARACTERS, VOICE_PROFILES } from './voice'
 
 describe('viseme map', () => {

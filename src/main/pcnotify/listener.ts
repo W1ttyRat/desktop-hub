@@ -2,7 +2,7 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import {
   classifySource, NewNotificationDetector, parseListenerLine, type PcNotifySource, type PcNotifyStatus
-} from '@shared/pcnotify'
+} from '@shared/notifications/pcnotify'
 import { LISTENER_SCRIPT } from './script'
 
 export interface ListenerEvents {

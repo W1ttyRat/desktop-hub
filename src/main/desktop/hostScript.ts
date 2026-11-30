@@ -1,4 +1,4 @@
-import { BROWSER_APP_PATTERN } from '@shared/media'
+import { BROWSER_APP_PATTERN } from '@shared/pet/media'
 
 /**
  * The PowerShell program behind phase 34: one long-lived child that (1) lists the visible top-level windows as
@@ -10,7 +10,7 @@ import { BROWSER_APP_PATTERN } from '@shared/media'
  * their video as music) and never leaves this script. For windows the only identifying filter is "this window belongs
  * to the hub's own process id", passed as `$ownPid`.
  * For mischief mode (phase 72), only on command: it pulls the cursor, shakes a window or puts the pet behind one.
- * Protocol (JSON lines out, see `DesktopEvent` in src/shared/desktop.ts; lines in):
+ * Protocol (JSON lines out, see `DesktopEvent` in src/shared/pet/desktop.ts; lines in):
  *   in:  {"c":"hz","value":4}   window poll rate in Hz (0 = pause), {"c":"media","on":true}, {"c":"quit"},
  *        {"c":"tug","dx":110,"ms":450}, {"c":"nudge","id":1,"dx":16}, {"c":"behind","pet":2,"id":1}
  *   out: {"t":"ready"} {"t":"wins","list":[...]} (only when the list changed) {"t":"media","kind":"none|music|video"} (only on change)

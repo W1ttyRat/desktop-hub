@@ -1,7 +1,7 @@
 /** Phase 67: what the mascot reacts to, split into "Claude and events" and "You". */
 import { useState } from 'react'
-import type { MascotToggles } from '@shared/mascot'
-import { REACTION_LEVELS, type ReactionLevel } from '@shared/reactions'
+import type { MascotToggles } from '@shared/mascot/mascot'
+import { REACTION_LEVELS, type ReactionLevel } from '@shared/mascot/reactions'
 import { Field, Segmented, Toggle } from '../../ui/controls'
 import { mascotDirector } from '../director'
 import { loadLevel, saveLevel, saveToggle } from '../useMascotHost'

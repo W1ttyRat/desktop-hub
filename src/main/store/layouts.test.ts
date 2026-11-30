@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createLayoutStoreOn } from './layouts'
-import type { Layout } from '@shared/layout'
-import { defaultShell } from '@shared/shell'
+import type { Layout } from '@shared/ui/layout'
+import { defaultShell } from '@shared/ui/shell'
 
 const mem = (): ReturnType<typeof createLayoutStoreOn> => {
   let v: Record<string, Layout> = {}

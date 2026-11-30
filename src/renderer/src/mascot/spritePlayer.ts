@@ -1,9 +1,9 @@
 import bakedJson from '../../../../resources/mascot/baked.json'
 import gazeJson from '../../../../resources/mascot/illustrated/gaze.json'
-import type { FrameEyes } from '@shared/aigaze'
-import { recolorPixel, recolorSmooth, themeId, type ThemeKeys } from '@shared/recolor'
-import { CELL, LAZY_RELEASE_S, drawScale, type ArtStyle, type BodyMotion, clipDef, CLIP_SPECS, type ClipDef, type ClipName, type PaletteEntry } from '@shared/sprites'
-import { frameBounds, type Bounds } from '@shared/signature'
+import type { FrameEyes } from '@shared/mascot/aigaze'
+import { recolorPixel, recolorSmooth, themeId, type ThemeKeys } from '@shared/mascot/recolor'
+import { CELL, LAZY_RELEASE_S, drawScale, type ArtStyle, type BodyMotion, clipDef, CLIP_SPECS, type ClipDef, type ClipName, type PaletteEntry } from '@shared/mascot/sprites'
+import { frameBounds, type Bounds } from '@shared/mascot/signature'
 import type { MascotCharacter } from './pictureLayout'
 
 /**

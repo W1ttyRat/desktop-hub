@@ -1,7 +1,7 @@
 /** Phase 63: what is playing (video, music or nothing) and how the mascot shows it. Pure and tested. */
 import type { CompanionSettings } from './desktop'
-import type { MascotInputs } from './mascot'
-import type { Pose } from './pose'
+import type { MascotInputs } from '../mascot/mascot'
+import type { Pose } from '../mascot/pose'
 
 export const MEDIA_KINDS = ['none', 'music', 'video'] as const
 export type MediaKind = (typeof MEDIA_KINDS)[number]

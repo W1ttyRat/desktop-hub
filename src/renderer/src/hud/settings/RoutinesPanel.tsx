@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { PanelIntro } from '../common/Feat'
-import { briefingSummary, type RoutineSettings, type RoutinesState } from '@shared/routines'
+import { briefingSummary, type RoutineSettings, type RoutinesState } from '@shared/notifications/routines'
 import { Field, SectionCard, Toggle } from '../../ui/controls'
 
 const when = (ms: number): string => new Date(ms).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })

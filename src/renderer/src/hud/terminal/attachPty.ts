@@ -1,5 +1,5 @@
 /** Connects a terminal pane to its main-owned pty; shared by the project page and the session drawer. */
-import { termId } from '@shared/terminal'
+import { termId } from '@shared/tools/terminal'
 
 /**
  * Returns the output to repaint. The project shell is re-attached, or started if it is not running.

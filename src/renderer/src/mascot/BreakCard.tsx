@@ -1,6 +1,6 @@
 /** Phase 62: the break offer, countdown and "over" card. Used in the HUD and in the desktop pet window. */
 import { useEffect, useState } from 'react'
-import { formatCountdown, type BreakAction, type BreakState } from '@shared/breaks'
+import { formatCountdown, type BreakAction, type BreakState } from '@shared/pet/breaks'
 import './breakCard.css'
 
 function TimeLeft({ endsAt }: { endsAt: number }): React.JSX.Element {
