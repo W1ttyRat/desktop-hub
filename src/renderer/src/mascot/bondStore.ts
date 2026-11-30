@@ -1,6 +1,7 @@
 // Phase 72: the saved bond of each character (localStorage), with a change signal for the Mascot page.
 import { addBond, bondLevel, bondPoints, sanitizeBond, type BondEntry, type BondGain } from '@shared/mascot/bond'
 import { getCharacter } from './characters'
+import { onPackRemoved } from './packs'
 import type { MascotCharacter } from './pictureLayout'
 
 const KEY = 'mascot.bond'
@@ -33,6 +34,22 @@ export function addToBond(gain: BondGain): void {
   version++
   for (const l of listeners) l()
 }
+
+/** A pack imported later may get the same id, and must not inherit this bond. */
+function forgetBond(c: MascotCharacter): void {
+  const all = readAll()
+  if (!(c in all)) return
+  delete all[c]
+  try {
+    localStorage.setItem(KEY, JSON.stringify(all))
+  } catch {
+    return // storage unavailable: the saved bond stays
+  }
+  version++
+  for (const l of listeners) l()
+}
+
+onPackRemoved(forgetBond)
 
 export const bondVersion = (): number => version
 
