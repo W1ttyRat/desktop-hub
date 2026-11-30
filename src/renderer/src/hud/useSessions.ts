@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import { emptyChat, reduceChat, withHistory, type ChatState } from './chatState'
 import { moveItem } from '@shared/sessionOrg'
+import type { WorktreeRef } from '@shared/worktree'
 
 export interface TabInfo {
   tabId: string
   name: string
+  /** The project folder, also for worktree sessions. */
   path: string
+  /** Set when the session works in its own worktree. */
+  worktree?: WorktreeRef
   /** Text prefilled in the composer when the tab opened (not sent). */
   draft?: string
 }
@@ -17,9 +21,9 @@ export interface Sessions {
   active: string | null
   setActive: (id: string | null) => void
   /** `draft` prefills the composer; the user edits and sends it. */
-  open: (project: { name: string; path: string }, resumeSessionId?: string, draft?: string) => Promise<void>
+  open: (project: { name: string; path: string }, resumeSessionId?: string, draft?: string, newBranch?: boolean) => Promise<void>
   /** Same as `open`, but resolves with the new tab id. */
-  openTab: (project: { name: string; path: string }, resumeSessionId?: string, draft?: string) => Promise<string>
+  openTab: (project: { name: string; path: string }, resumeSessionId?: string, draft?: string, newBranch?: boolean) => Promise<string>
   close: (tabId: string) => void
   /** Reorder: put `tabId` at `index` (drag and drop, Alt+arrows). Lives only as long as the tabs do. */
   move: (tabId: string, index: number) => void
@@ -39,16 +43,16 @@ export function useSessions(): Sessions {
     []
   )
 
-  const openTab = useCallback<Sessions['openTab']>(async (project, resumeSessionId, draft) => {
-    const { tabId, history } = await window.hub.sessions.open({ path: project.path, resumeSessionId })
+  const openTab = useCallback<Sessions['openTab']>(async (project, resumeSessionId, draft, newBranch) => {
+    const { tabId, history, worktree } = await window.hub.sessions.open({ path: project.path, resumeSessionId, newBranch })
     setChats((c) => ({ ...c, [tabId]: withHistory(c[tabId] ?? emptyChat(), history) }))
-    setTabs((t) => [...t, { tabId, name: project.name, path: project.path, draft }])
+    setTabs((t) => [...t, { tabId, name: project.name, path: project.path, worktree, draft }])
     setActive(tabId)
     return tabId
   }, [])
 
-  const open = useCallback<Sessions['open']>(async (project, resumeSessionId, draft) => {
-    await openTab(project, resumeSessionId, draft)
+  const open = useCallback<Sessions['open']>(async (project, resumeSessionId, draft, newBranch) => {
+    await openTab(project, resumeSessionId, draft, newBranch)
   }, [openTab])
 
   const close = useCallback((tabId: string) => {

@@ -90,6 +90,7 @@ export function SessionRow(p: Props): React.JSX.Element {
             {pinned && <span aria-label="pinned">📌 </span>}
             {name}
           </strong>
+          {entry.worktree && <span className="chip mono" data-testid="session-branch">{entry.worktree.branch}</span>}
           <span className="dim cmd-desc">
             {new Date(entry.lastUsed).toLocaleString()}
             {custom && ` · ${entry.title}`}

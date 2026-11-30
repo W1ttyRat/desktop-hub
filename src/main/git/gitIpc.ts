@@ -1,21 +1,14 @@
-import { existsSync } from 'node:fs'
 import { BrowserWindow, ipcMain } from 'electron'
 import { IPC } from '@shared/ipc'
 import { cleanCommitMessage, commitMessagePrompt, type GitAction, type GitMessageResult } from '@shared/git'
 import { childEnvForCurrentAuth } from '../claude/auth'
 import { oneShot } from '../claude/ping'
 import { PERSONA_MODEL } from '../claude/persona'
-import { listKnownProjectPaths } from '../projects/service'
 import { recordOneShot } from '../usage/usageIpc'
 import * as g from './gitRun'
+import { knownWorkDir as projectPath } from './workDir'
 
-async function projectPath(raw: unknown): Promise<string> {
-  const known = await listKnownProjectPaths()
-  if (typeof raw !== 'string' || !known.includes(raw) || !existsSync(raw)) throw new Error('Unknown project')
-  return raw
-}
-
-function changed(path: string): void {
+export function changed(path: string): void {
   for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send(IPC.gitChanged, path)
 }
 

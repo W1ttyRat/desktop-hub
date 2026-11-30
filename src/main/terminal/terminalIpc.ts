@@ -16,6 +16,7 @@ import {
 } from '@shared/terminal'
 import { pathKey } from '../projects/scanner'
 import { listKnownProjectPaths } from '../projects/service'
+import { knownWorkDir } from '../git/workDir'
 import { createCommandsStore } from '../store/commands'
 import { tracker } from '../tasks/tasksIpc'
 
@@ -124,8 +125,9 @@ export function registerTerminalIpc(): void {
   ipcMain.handle(
     IPC.termOpen,
     async (_e, path: unknown, commandId: unknown, cols: unknown, rows: unknown): Promise<TermOpenResult> => {
-      const project = await knownProject(path)
       const cmdId = commandId === null || commandId === undefined ? null : str(commandId, 'command')
+      // A session's shell may also run in its worktree; saved commands belong to the project only.
+      const project = cmdId === null ? await knownWorkDir(path) : await knownProject(path)
       const id = termId(project, cmdId)
       const existing = entries.get(id)
       if (existing?.run.running) return { run: existing.run, replay: existing.replay }
@@ -173,6 +175,15 @@ export function registerTerminalIpc(): void {
       en.proc.kill()
     }
   })
+}
+
+/** Ends every shell in `path` (Windows cannot delete a folder a process is working in). */
+export function killTerminalsIn(path: string): void {
+  for (const [id, e] of entries) {
+    if (pathKey(e.run.path) !== pathKey(path)) continue
+    if (e.alive) e.proc.kill()
+    entries.delete(id)
+  }
 }
 
 export function shutdownTerminals(): void {

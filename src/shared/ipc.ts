@@ -24,6 +24,7 @@ import type { UsageEntry } from './usage'
 import type { LimitsView } from './limits'
 import type { StatKind, StatsData, StatsRequest } from './stats'
 import type { GitAction, GitActionResult, GitBranch, GitLogEntry, GitMessageResult, GitStash, GitStatus } from './git'
+import type { WorktreeRef, WorktreesInfo } from './worktree'
 import type { Report, ReportSettings, ReportState } from './report'
 import type { PcNotifySettings, PcNotifySource, PcNotifyState } from './pcnotify'
 import type { BrowserAction, BrowserBounds, BrowserState } from './browser'
@@ -88,6 +89,8 @@ export interface SessionIndexEntry {
   /** First prompt up to 2000 chars, for search (absent on entries older than phase 20). */
   firstPrompt?: string
   lastUsed: number
+  /** Set when the session runs in its own git worktree; `cwd` stays the project folder. */
+  worktree?: WorktreeRef
 }
 
 export interface SessionCommand {
@@ -144,12 +147,15 @@ export interface OpenSessionRequest {
   path: string
   /** Resume this session id (same cwd). */
   resumeSessionId?: string
+  /** New session on a new branch in its own worktree. Omitted = the saved default. Ignored when resuming. */
+  newBranch?: boolean
 }
 
 export interface OpenSessionResult {
   tabId: string
   /** Prior transcript when resuming. */
   history: SessionEventBody[]
+  worktree?: WorktreeRef
 }
 
 /** The API exposed on `window.hub` by the preload script. */
@@ -402,6 +408,14 @@ export interface HubApi {
     /** A git action finished for this project path. */
     onChanged(cb: (path: string) => void): () => void
   }
+  worktrees: {
+    info(path: string): Promise<WorktreesInfo>
+    setDefault(on: boolean): Promise<void>
+    /** Merge the worktree's branch into its base; conflicts undo the merge and are listed in the error. */
+    merge(path: string, worktree: string): Promise<GitActionResult>
+    /** `force` also drops uncommitted changes (the UI asks first). */
+    remove(path: string, worktree: string, force: boolean): Promise<GitActionResult>
+  }
   usage: {
     /** All stored entries plus session titles (by session id) for the list. */
     get(): Promise<UsageData>
@@ -458,6 +472,10 @@ export const IPC = {
   gitRun: 'git:run',
   gitSuggestMessage: 'git:suggest-message',
   gitChanged: 'git:changed',
+  worktreesInfo: 'worktrees:info',
+  worktreesSetDefault: 'worktrees:set-default',
+  worktreesMerge: 'worktrees:merge',
+  worktreesRemove: 'worktrees:remove',
   usageGet: 'usage:get',
   usageClear: 'usage:clear',
   usageExport: 'usage:export',

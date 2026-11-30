@@ -93,6 +93,20 @@ function setup(over: { exists?: boolean; known?: SessionIndexEntry; trusted?: bo
 const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 20))
 
 describe('SessionManager', () => {
+  it('a worktree session runs in its folder, stays filed under the project and resumes there', async () => {
+    const worktree = { path: 'C:/proj-worktrees/wt-1', branch: 'wt-1' }
+    const { mgr, fq, stored } = setup()
+    mgr.open('C:/proj', undefined, worktree)
+    await settle()
+    expect(fq.options().cwd).toBe(worktree.path)
+    expect(stored[0]).toMatchObject({ cwd: 'C:/proj', worktree })
+    expect(mgr.isDirOpen(worktree.path)).toBe(true)
+    mgr.closeAll()
+    mgr.open('C:/proj', 'sess-1')
+    expect(fq.options().cwd).toBe(worktree.path)
+    mgr.closeAll()
+  })
+
   it('an untrusted folder loads only user settings', () => {
     const { mgr, fq } = setup({ trusted: false })
     mgr.open('C:/proj')

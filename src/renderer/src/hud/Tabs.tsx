@@ -41,7 +41,7 @@ export function Tabs({ s, b, onHome, onNew }: { s: Sessions; b: BrowserTabs; onH
           <div
             key={t.tabId}
             className={`tab${s.active === t.tabId ? ' active' : ''}`}
-            title={`${t.path}\nDrag or Alt+←/→ to reorder`}
+            title={`${t.worktree?.path ?? t.path}\nDrag or Alt+←/→ to reorder`}
             draggable
             data-testid="session-tab"
             onDragStart={(e) => dragStart(e, 'tab', t.tabId)}
@@ -63,6 +63,7 @@ export function Tabs({ s, b, onHome, onNew }: { s: Sessions; b: BrowserTabs; onH
             >
               <TabDot tabId={t.tabId} status={chat?.status ?? 'starting'} />
               {t.name}
+              {t.worktree && <span className="chip mono" data-testid="tab-branch">{t.worktree.branch}</span>}
             </button>
             <button className="tab-x" aria-label={`Close ${t.name}`} onClick={() => s.close(t.tabId)}>
               ✕

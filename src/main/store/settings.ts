@@ -16,6 +16,8 @@ export interface Settings {
   /** Last HUD window bounds; always read through `sanitizeHudState`. */
   hudWindow: { x: number; y: number; width: number; height: number; maximized: boolean } | null
   authMode: AuthMode | null
+  /** Phase 69: new sessions get their own branch and worktree unless unchecked. */
+  worktreeDefault: boolean
   /** API key encrypted with Electron safeStorage, base64. Never sent to the renderer. */
   encryptedApiKey: string | null
   localLoginWarningAcked: boolean
@@ -53,6 +55,7 @@ export function settings(): Store<Settings> {
         appearance: DEFAULT_APPEARANCE,
         hudWindow: null,
         authMode: null,
+        worktreeDefault: false,
         encryptedApiKey: null,
         localLoginWarningAcked: false,
         petPosition: null,
@@ -73,6 +76,7 @@ export function settings(): Store<Settings> {
         appearance: { type: 'object' },
         hudWindow: { type: ['object', 'null'] },
         authMode: { type: ['string', 'null'], enum: ['api-key', 'local-login', null] },
+        worktreeDefault: { type: 'boolean' },
         encryptedApiKey: { type: ['string', 'null'] },
         localLoginWarningAcked: { type: 'boolean' },
         petPosition: {
