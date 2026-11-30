@@ -74,9 +74,9 @@ export function loadBreakSettings(): BreakSettings {
 }
 
 export function saveBreakSettings(s: BreakSettings): void {
-  mascotDirector.configureBreaks(s)
+  mascotDirector.breaks.configure(s)
   try {
-    localStorage.setItem(BREAK_KEY, JSON.stringify(mascotDirector.breakSettings))
+    localStorage.setItem(BREAK_KEY, JSON.stringify(mascotDirector.breaks.settings))
   } catch {
     /* applies for this run only */
   }
@@ -118,7 +118,7 @@ export function useMascotHost(): void {
     for (const k of Object.keys(saved) as (keyof MascotToggles)[]) mascotDirector.setToggle(k, saved[k])
     mascotDirector.setLevel(loadLevel())
     window.hub.pet.setRoam(saved.roam)
-    mascotDirector.configureBreaks(loadBreakSettings())
+    mascotDirector.breaks.configure(loadBreakSettings())
     personaSpeaker.configure(loadPersonaSettings())
     if (!navigator.onLine) mascotDirector.onSystem({ type: 'online', value: false })
 
@@ -145,10 +145,10 @@ export function useMascotHost(): void {
     push()
     const unsubPet = mascotController.subscribe(push)
     // Phase 62: the pet shows the same break card and sends its buttons back.
-    const pushBreak = (): void => window.hub.pet.setBreak(mascotDirector.breakState)
+    const pushBreak = (): void => window.hub.pet.setBreak(mascotDirector.breaks.state)
     pushBreak()
-    const unsubBreak = mascotDirector.subscribeBreak(pushBreak)
-    const unsubBreakEvent = window.hub.pet.onBreakEvent((e) => (e === 'alarm' ? mascotDirector.tick() : mascotDirector.breakAction(e)))
+    const unsubBreak = mascotDirector.breaks.subscribe(pushBreak)
+    const unsubBreakEvent = window.hub.pet.onBreakEvent((e) => (e === 'alarm' ? mascotDirector.tick() : mascotDirector.breaks.action(e)))
     return () => {
       unsubBreak()
       unsubBreakEvent()

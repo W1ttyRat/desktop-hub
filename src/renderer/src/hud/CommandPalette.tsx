@@ -93,7 +93,7 @@ export function CommandPalette({ onClose, onHome, onPage, onSession, activeProje
       { id: 'home', group: 'Go', label: 'Home', run: () => (onHome(), onClose()) },
       { id: 'browser', group: 'Go', label: 'Open browser', run: () => (onBrowser(), onClose()) },
       { id: 'praise', group: 'Mascot', label: 'Praise the mascot', run: () => (mascotDirector.praise(), onClose()) },
-      { id: 'break-snooze', group: 'Mascot', label: 'Snooze break reminders (30 min)', run: () => (mascotDirector.snoozeBreaks(), onClose()) }
+      { id: 'break-snooze', group: 'Mascot', label: 'Snooze break reminders (30 min)', run: () => (mascotDirector.breaks.snooze(), onClose()) }
     ]
     for (const p of projects) {
       out.push({ id: `page:${p.path}`, group: 'Project', label: p.name, hint: p.path, run: () => (onPage(p), onClose()) })
