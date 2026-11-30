@@ -174,8 +174,7 @@ all. Older detail: `git log -p docs/DECISIONS.md`.
   clone. Core 5.1.0.
 - Going public with it is not OK as read from the Live2D Proprietary Software License Agreement (v2.1, checked
   2026-11-30; not legal advice): redistribution is allowed only as part of derivative works (art. 5), and not under a
-  non-Live2D licence (art. 5.3.2, 6.8). Before the repo is public: untrack Core, remove it from history with
-  `git filter-repo` and publish as a new GitHub repository (`refs/pull/*` keep the file and can't be force-pushed).
+  non-Live2D licence (art. 5.3.2, 6.8).
   Giving others a build with Core also brings terms (art. 2 publication licence and exemptions, art. 5).
 - Stay on Cubism FREE; walk and seated rigs are separate models to fit the caps, without separate hair / iris layers.
 - Physics is damped springs in code, not `physics3.json` (pixi-live2d-display evaluates it too early).

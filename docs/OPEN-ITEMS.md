@@ -7,7 +7,6 @@ Verified only by code, tests or automation (or not at all); each still needs a b
 - API-key mode (a) end to end with a real key, incl. "fresh lines" (direct Haiku call) and its usage entry.
 - Public build, packaged: mode (a) with the isolated `CLAUDE_CONFIG_DIR`; run the NSIS installer UI.
 - Remove mode (b) or ship only `build:public`.
-- Untrack Live2D Cubism Core, remove it from git history and publish as a new repository (DECISIONS "Live2D", #22).
 - Before giving others a build with Cubism Core, meet Live2D's redistribution and publication terms.
 - Stockfish.js (the chess opponent) is GPL-3.0: before giving the app to others, meet its terms (licence text is
   shipped; the source offer is not) or swap the engine.
