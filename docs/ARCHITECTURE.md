@@ -15,7 +15,7 @@
 - `shard-pet/` and `volt-pet/` are standalone apps, not part of the hub.
 
 ## IPC
-All channels are typed in `src/shared/ipc.ts`. The renderer calls `window.hub.<area>.<fn>()` (invoke / handle); main
+All channels are typed in `src/shared/ipc/`. The renderer calls `window.hub.<area>.<fn>()` (invoke / handle); main
 pushes named events exposed as `on*` subscribe functions returning an unsubscribe. The renderer can only set a secret
 and read `hasKey`; secrets never come back over IPC.
 

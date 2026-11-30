@@ -18,7 +18,7 @@ main, electron-store, Vitest.
 - Screenshots only when needed, as small as possible; don't reopen seen images.
 
 ## Where to look
-IPC types are in `src/shared/ipc.ts`, the bridge in `src/preload/index.ts`. Pure logic and its tests are usually in
+IPC types are in `src/shared/ipc/` (one module per domain), the bridge in `src/preload/index.ts`. Pure logic and its tests are usually in
 `src/shared/`. Paths below are under `src/`.
 
 | Area | Start in |
