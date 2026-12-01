@@ -104,7 +104,11 @@ export function ChatComposer({
           }}
         />
         <div className="composer-foot">
-          <span>Enter sends, Shift+Enter adds a line, images paste or drop</span>
+          <span>
+            {drafts.pending
+              ? "Preparing image..."
+              : "Enter sends, Shift+Enter adds a line, images paste or drop"}
+          </span>
           <span>
             {lineCount} {lineCount === 1 ? "line" : "lines"}
           </span>
@@ -117,7 +121,9 @@ export function ChatComposer({
       ) : (
         <button
           className="btn primary"
-          disabled={(!text.trim() && !drafts.images.length) || dead}
+          disabled={
+            (!text.trim() && !drafts.images.length) || drafts.pending || dead
+          }
           onClick={onSend}
         >
           Send

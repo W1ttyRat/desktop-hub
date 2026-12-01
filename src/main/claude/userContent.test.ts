@@ -1,3 +1,4 @@
+// Tests that attached images survive the round trip through SDK message content and the transcript.
 import { describe, expect, it } from 'vitest'
 import { mapMessageBody } from './mapMessage'
 import { imagesOf, toChatImage, userContent } from './userContent'

@@ -1,5 +1,6 @@
+// Tests for the chat image rules: type sniffing, downscale size and the upload and draft limits.
 import { describe, expect, it } from 'vitest'
-import { checkUploads, fitWithin, MAX_IMAGE_BYTES, MAX_IMAGES, sniffImageType } from './images'
+import { checkUploads, draftLimitError, fitWithin, MAX_IMAGE_BYTES, MAX_IMAGES, sniffImageType } from './images'
 
 const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0])
 
@@ -16,6 +17,20 @@ describe('chat images', () => {
   it('scales the longest side down, never up', () => {
     expect(fitWithin(4000, 1000, 2000)).toEqual({ width: 2000, height: 500 })
     expect(fitWithin(100, 50, 2000)).toEqual({ width: 100, height: 50 })
+  })
+
+  it('limits the count and total size of images', () => {
+    const big = new Uint8Array(MAX_IMAGE_BYTES)
+    big.set(PNG)
+    expect(checkUploads(Array(4).fill({ data: big }))).toHaveLength(4)
+    expect(() => checkUploads(Array(5).fill({ data: big }))).toThrow('MB of images')
+
+    const small = { mediaType: 'image/png' as const, base64: 'AQID' }
+    const large = { mediaType: 'image/png' as const, base64: 'A'.repeat((MAX_IMAGE_BYTES * 4) / 3) }
+    expect(draftLimitError([], small)).toBeNull()
+    expect(draftLimitError(Array(MAX_IMAGES).fill(small), small)).toContain(`${MAX_IMAGES} images`)
+    expect(draftLimitError(Array(3).fill(large), large)).toBeNull()
+    expect(draftLimitError(Array(4).fill(large), small)).toContain('MB of images')
   })
 
   it('accepts only real images within the limits', () => {

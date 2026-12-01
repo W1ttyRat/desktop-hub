@@ -15,6 +15,8 @@ Verified only by code, tests or automation (or not at all); each still needs a b
 ## App
 - Chat images: Ctrl+V of a real screenshot, a real drag from Explorer, an animated GIF and a very large photo;
   packaged. (Checked in dev with synthetic paste and drop events on generated PNGs.)
+- Chat images over several turns: in one session send several large messages (over 32 MB together) and see that later
+  turns still work (how the SDK handles accumulated images is untested). Also dictate with an image attached.
 - Rewind: check by eye that "Rewind to here" appears on hovering a user message and looks right.
 - Permission presets in a live session: for each preset try one edit and one command (Lockdown blocks both, also with
   an "always allow" rule; Guarded asks for both; Trusted asks only for the command; Full asks for neither); preset

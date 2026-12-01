@@ -50,6 +50,11 @@ export function Chat({
   const dead = chat.status === "closed" || chat.status === "error";
 
   const drafts = useImageDrafts(dead, setError);
+  // For callbacks that run later (a failed send, a rewind, a voice take) and need the prompt box as it is then.
+  const latest = useRef({ text, drafts });
+  useLayoutEffect(() => {
+    latest.current = { text, drafts };
+  });
 
   // A message sent while the panel is open closes it, so it does not come back after the reply.
   useEffect(() => {
@@ -84,13 +89,30 @@ export function Chat({
     );
   };
 
+  /** Puts a message back into the prompt box, whole, and only if nothing new is there. */
+  const putBack = (message: string, images: ChatImage[]): void => {
+    const now = latest.current;
+    if (now.text || now.drafts.images.length || now.drafts.pending) return;
+    setText(message);
+    now.drafts.restore(images);
+  };
+
+  /** Sends with the waiting images; a message that could not be sent comes back. */
+  const submit = (message: string, images: ChatImage[]): Promise<void> => {
+    latest.current.drafts.clear();
+    return window.hub.sessions
+      .send(tabId, message, images.map(toUpload))
+      .catch((e: unknown) => {
+        putBack(message, images);
+        throw e;
+      });
+  };
+
   const send = (): void => {
-    if ((!text.trim() && !drafts.images.length) || dead) return;
-    attempt(
-      window.hub.sessions.send(tabId, text, drafts.images.map(toUpload)),
-    );
+    if ((!text.trim() && !drafts.images.length) || drafts.pending || dead)
+      return;
+    attempt(submit(text, drafts.images));
     setText("");
-    drafts.clear();
   };
 
   return (
@@ -157,10 +179,8 @@ export function Chat({
             setRewindTo(null);
             attempt(
               window.hub.sessions.rewind(tabId, id, scope).then(() => {
-                // The removed message goes back to the composer, unless something is being typed.
-                if (scope === "files") return;
-                setText((t) => t || message);
-                drafts.restore(images);
+                // The removed message goes back to the composer.
+                if (scope !== "files") putBack(message, images);
               }),
             );
           }}
@@ -170,8 +190,10 @@ export function Chat({
       <VoiceControls
         disabled={dead}
         onTranscript={(spoken) => {
-          setError(null);
-          attempt(window.hub.sessions.send(tabId, spoken));
+          const now = latest.current.drafts;
+          // An image is still on its way: keep the words in the box so both can be sent together.
+          if (now.pending) setText((t) => (t ? `${t} ${spoken}` : spoken));
+          else attempt(submit(spoken, now.images));
         }}
       />
       <ChatComposer

@@ -19,6 +19,8 @@ export const MAX_IMAGES = 8
 export const MAX_SOURCE_BYTES = 30 * 1024 * 1024
 /** Largest image sent: the API allows 5 MB of base64, which is 3/4 of that in bytes. */
 export const MAX_IMAGE_BYTES = 3_750_000
+/** All images of one message. The API caps a request at 32 MB; as base64 this is 20 MB, the rest is for context. */
+export const MAX_TOTAL_IMAGE_BYTES = 15_000_000
 /** Longest side sent; the API rejects larger sides in requests with many images. */
 export const MAX_IMAGE_EDGE = 2000
 
@@ -40,14 +42,29 @@ export function fitWithin(width: number, height: number, maxEdge: number): { wid
   return { width: Math.max(1, Math.round(width * k)), height: Math.max(1, Math.round(height * k)) }
 }
 
+const TOO_MANY = `A message can have at most ${MAX_IMAGES} images.`
+const TOO_MUCH = `A message can have at most ${MAX_TOTAL_IMAGE_BYTES / 1_000_000} MB of images.`
+
+const decodedBytes = (base64: string): number => (base64.length * 3) / 4 - (/=*$/.exec(base64)?.[0].length ?? 0)
+
+/** Why `next` can't join the waiting images, or null if it can. */
+export function draftLimitError(waiting: ChatImage[], next: ChatImage): string | null {
+  if (waiting.length >= MAX_IMAGES) return TOO_MANY
+  const total = [...waiting, next].reduce((sum, i) => sum + decodedBytes(i.base64), 0)
+  return total > MAX_TOTAL_IMAGE_BYTES ? TOO_MUCH : null
+}
+
 /** Main's check of what arrived over IPC. The media type comes from the bytes, not from the sender. */
 export function checkUploads(v: unknown): ImageUpload[] {
   if (v === undefined) return []
-  if (!Array.isArray(v) || v.length > MAX_IMAGES) throw new Error(`A message can have at most ${MAX_IMAGES} images.`)
+  if (!Array.isArray(v) || v.length > MAX_IMAGES) throw new Error(TOO_MANY)
+  let total = 0
   return v.map((x: unknown) => {
     const data = (x as { data?: unknown } | null)?.data
     if (!(data instanceof Uint8Array)) throw new Error('Invalid image')
     if (data.byteLength > MAX_IMAGE_BYTES) throw new Error('An image is too large.')
+    total += data.byteLength
+    if (total > MAX_TOTAL_IMAGE_BYTES) throw new Error(TOO_MUCH)
     const mediaType = sniffImageType(data)
     if (!mediaType) throw new Error('Only PNG, JPG, GIF and WebP images can be sent.')
     return { mediaType, data }

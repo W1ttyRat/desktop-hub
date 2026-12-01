@@ -6,6 +6,9 @@ import { settings } from '../store/settings'
 import { HUD_DEFAULT_SIZE, restoreBounds, sanitizeHudState, settleBounds } from './hudState'
 import type { Rect } from './petPosition'
 
+let hudWindow: BrowserWindow | null = null
+export const isHudWindow = (w: BrowserWindow): boolean => w === hudWindow
+
 export function createHudWindow(icon: Electron.NativeImage, startup = false): BrowserWindow {
   const saved = sanitizeHudState(settings().get('hudWindow'))
   const primary = screen.getPrimaryDisplay().workArea
@@ -32,6 +35,8 @@ export function createHudWindow(icon: Electron.NativeImage, startup = false): Br
       additionalArguments: startup ? ['--hub-startup'] : []
     }
   })
+
+  hudWindow = win
 
   // Set again: at fractional display scaling the constructor comes out a few px larger, and that grew on every launch.
   if (bounds) win.setBounds(bounds)

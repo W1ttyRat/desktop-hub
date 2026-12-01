@@ -32,6 +32,7 @@ import { claudeExecutablePath } from './sdkPaths'
 import { dropStaleCut, upTo } from './rewind'
 import { SessionManager } from './sessionManager'
 import { tracker } from '../tasks/tasksIpc'
+import { isHudWindow } from '../windows/hud'
 import { hubSessions } from '../outside/hubSessions'
 import { recordSession } from '../usage/usageIpc'
 import { limits, limitsOnEvent, limitsOnTurnEnd } from '../limits/limitsIpc'
@@ -54,7 +55,9 @@ function broadcast(e: SessionEvent): void {
   if (e.kind === 'init') hubSessions.add(e.tabId, e.sessionId)
   logSessionStat(e)
   tracker.onSessionEvent(e)
-  for (const w of BrowserWindow.getAllWindows()) w.webContents.send(IPC.sessionEvent, e)
+  // Only the HUD shows the transcript, so the other windows are spared the image data.
+  const bare: SessionEvent = e.kind === 'user' && e.images ? { ...e, images: undefined } : e
+  for (const w of BrowserWindow.getAllWindows()) w.webContents.send(IPC.sessionEvent, isHudWindow(w) ? e : bare)
 }
 
 function getManager(): SessionManager {

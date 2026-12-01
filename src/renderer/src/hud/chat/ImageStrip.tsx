@@ -13,7 +13,12 @@ export function ImageStrip({
     <ul className={onRemove ? "img-strip drafts" : "img-strip"}>
       {images.map((image, i) => (
         <li key={i}>
-          <img src={imageSrc(image)} alt={`Attached image ${i + 1}`} />
+          {/* Not draggable: dropped back on the chat it would be attached again. */}
+          <img
+            src={imageSrc(image)}
+            alt={`Attached image ${i + 1}`}
+            draggable={false}
+          />
           {onRemove && (
             <button
               className="img-remove"

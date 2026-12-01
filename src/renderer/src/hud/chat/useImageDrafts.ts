@@ -1,16 +1,18 @@
 // The images waiting in the prompt box, filled by paste and by dropping files on the chat.
-import { useState } from "react";
-import { MAX_IMAGES, type ChatImage } from "@shared/chat/images";
+import { useRef, useState } from "react";
+import { draftLimitError, type ChatImage } from "@shared/chat/images";
 import { prepareImage } from "./prepareImage";
 
 export interface ImageDrafts {
   images: ChatImage[];
+  /** True while added files are still being prepared; sending has to wait. */
+  pending: boolean;
   /** True while files are dragged over the chat. */
   over: boolean;
   add(files: File[]): void;
   remove(index: number): void;
   clear(): void;
-  /** Puts a rewound message's images back, unless others are already waiting. */
+  /** Puts back the images of a rewound or unsent message, unless others are already waiting. */
   restore(images: ChatImage[]): void;
   dropProps: Pick<
     React.HTMLAttributes<HTMLElement>,
@@ -27,29 +29,36 @@ export function useImageDrafts(
 ): ImageDrafts {
   const [images, setImages] = useState<ChatImage[]>([]);
   const [over, setOver] = useState(false);
+  const [preparing, setPreparing] = useState(0);
+  // One chain for all pastes and drops, so images keep the order they were added in.
+  const queue = useRef(Promise.resolve());
 
   const add = (files: File[]): void => {
     if (disabled || !files.length) return;
     onError(null);
-    void (async () => {
+    setPreparing((n) => n + 1);
+    queue.current = queue.current.then(async () => {
       // One at a time keeps the order and the memory use of large files low.
       for (const file of files) {
         try {
           const image = await prepareImage(file);
           setImages((now) => {
-            if (now.length < MAX_IMAGES) return [...now, image];
-            onError(`A message can have at most ${MAX_IMAGES} images.`);
+            const refused = draftLimitError(now, image);
+            if (!refused) return [...now, image];
+            onError(refused);
             return now;
           });
         } catch (e) {
           onError(e instanceof Error ? e.message : String(e));
         }
       }
-    })();
+      setPreparing((n) => n - 1);
+    });
   };
 
   return {
     images,
+    pending: preparing > 0,
     over,
     add,
     remove: (index) => setImages((now) => now.filter((_, i) => i !== index)),
