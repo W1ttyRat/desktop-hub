@@ -138,7 +138,7 @@ describe('SessionManager', () => {
     await mgr.rewind(tab, 'second', 'both')
     expect(fq.options()).toMatchObject({ resume: 'sess-1', resumeSessionAt: 'reply' })
     expect(events).toContainEqual({ kind: 'rewound', messageId: 'second', tabId: tab })
-    expect(stored[0]?.resumeAt).toBe('reply')
+    expect(stored[0]).toMatchObject({ resumeAt: 'reply', resumeTail: 'second' })
     await settle()
     expect(events.filter((e) => e.kind === 'status').at(-1)).toMatchObject({ status: 'idle' })
     mgr.send(tab, 'again')

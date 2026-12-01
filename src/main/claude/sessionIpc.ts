@@ -28,7 +28,7 @@ import { listKnownProjectPaths } from '../projects/service'
 import { childEnvForCurrentAuth } from './auth'
 import { mapMessageBody } from './mapMessage'
 import { claudeExecutablePath } from './sdkPaths'
-import { upTo } from './rewind'
+import { dropStaleCut, upTo } from './rewind'
 import { SessionManager } from './sessionManager'
 import { tracker } from '../tasks/tasksIpc'
 import { hubSessions } from '../outside/hubSessions'
@@ -109,6 +109,15 @@ async function loadHistory(cwd: string, sessionId: string): Promise<SessionEvent
   }
 }
 
+/** Run before a resume: the manager and the history both read the saved cut from the index. */
+async function checkSavedCut(sessionId: string): Promise<void> {
+  const entry = sessionIndex().get(sessionId)
+  if (!entry?.resumeAt) return
+  const chain = await getSessionMessages(sessionId, { dir: entry.worktree?.path ?? entry.cwd }).catch(() => [])
+  const fresh = dropStaleCut(entry, chain)
+  if (fresh) sessionIndex().upsert(fresh)
+}
+
 async function knownPath(path: unknown): Promise<string> {
   const p = str(path, 'path')
   const known = (await listKnownProjectPaths()).find((k) => pathKey(k) === pathKey(p))
@@ -157,6 +166,7 @@ export function registerSessionIpc(): void {
     const known = (await listKnownProjectPaths()).find((p) => pathKey(p) === pathKey(path))
     if (!known) throw new Error('Unknown project')
     const created = !resume && (await wantsWorktree(known, r.newBranch)) ? await createWorktree(known) : undefined
+    if (resume) await checkSavedCut(resume)
     const tabId = getManager().open(known, resume, created)
     if (resume) hubSessions.add(tabId, resume)
     if (created) gitChanged(known)

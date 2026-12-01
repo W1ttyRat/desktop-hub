@@ -45,6 +45,11 @@ export function Chat({
   );
   const dead = chat.status === "closed" || chat.status === "error";
 
+  // A message sent while the panel is open closes it, so it does not come back after the reply.
+  useEffect(() => {
+    if (chat.status !== "idle") setRewindTo(null);
+  }, [chat.status]);
+
   // A prefilled draft gets focus with the caret at the end, ready to edit and send.
   useEffect(() => {
     const el = composer.current;

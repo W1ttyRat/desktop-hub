@@ -15,6 +15,8 @@ export interface SessionIndexEntry {
   worktree?: WorktreeRef
   /** Chat rewound with nothing sent since: resume the transcript only up to this entry. */
   resumeAt?: string
+  /** The transcript's last entry when it was cut; a different one means it was continued elsewhere. */
+  resumeTail?: string
 }
 
 export interface SessionCommand {

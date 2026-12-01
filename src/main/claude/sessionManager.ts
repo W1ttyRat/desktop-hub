@@ -80,6 +80,8 @@ interface Tab {
   interrupted?: boolean
   /** The chat was rewound and nothing was sent since: a resume has to cut the transcript here. */
   resumeAt?: string
+  /** The transcript's last entry at that rewind. */
+  resumeTail?: string
   rewinding?: boolean
   /** Picked in this tab; a restarted query gets it again. */
   model?: string
@@ -158,14 +160,15 @@ export class SessionManager {
     }
     const dir = wt?.path ?? cwd
     const preset = this.deps.permissions.preset(cwd)
-    const resumeAt = resumeSessionId ? this.deps.index.get(resumeSessionId)?.resumeAt : undefined
+    const saved = resumeSessionId ? this.deps.index.get(resumeSessionId) : undefined
+    const resumeAt = saved?.resumeAt
     // The tab is built first so canUseTool can reach it; `startQuery` assigns the rest.
     const tab = {
       id: randomUUID(),
       cwd,
       dir,
       ...(wt ? { worktree: wt } : {}),
-      ...(resumeAt ? { resumeAt } : {}),
+      ...(resumeAt ? { resumeAt, resumeTail: saved?.resumeTail } : {}),
       status: 'starting',
       sessionId: resumeSessionId ?? null,
       title: resumeSessionId ? (this.deps.index.get(resumeSessionId)?.title ?? null) : null,
@@ -246,9 +249,12 @@ export class SessionManager {
       const sessionId = tab.sessionId
       // Found before the files change, so a chat that can't be cut leaves everything as it was.
       let cut: string | null = null
+      let tail: string | undefined
       if (scope !== 'files') {
         if (!sessionId) throw new Error('There is no conversation to rewind yet.')
-        cut = cutPoint(await this.deps.history(sessionId, tab.dir), messageId)
+        const chain = await this.deps.history(sessionId, tab.dir)
+        cut = cutPoint(chain, messageId)
+        tail = chain.at(-1)?.uuid
       }
       let restored = ''
       if (scope !== 'chat') {
@@ -260,7 +266,7 @@ export class SessionManager {
       }
       if (tab.closed) return
       if (scope !== 'files') {
-        this.restartAt(tab, cut)
+        this.restartAt(tab, cut, tail)
         this.emit(tab, { kind: 'rewound', messageId })
       }
       if (restored) this.emit(tab, { kind: 'notice', text: restored })
@@ -270,14 +276,16 @@ export class SessionManager {
     }
   }
 
-  private restartAt(tab: Tab, cut: string | null): void {
+  private restartAt(tab: Tab, cut: string | null, tail?: string): void {
     const resume = cut ? tab.sessionId! : undefined
     this.stopQuery(tab)
     if (cut) {
       tab.resumeAt = cut
+      tab.resumeTail = tail
     } else {
       // Nothing stays: a new session. The old one remains in the session list.
       delete tab.resumeAt
+      delete tab.resumeTail
       Object.assign(tab, { sessionId: null, title: null, firstPrompt: null })
     }
     this.startQuery(tab, resume, cut ?? undefined)
@@ -301,6 +309,7 @@ export class SessionManager {
     if (!trimmed) return
     if (tab.rewinding) throw new Error('Wait for the rewind to finish.')
     delete tab.resumeAt
+    delete tab.resumeTail
     tab.title ??= trimmed.replace(/\s+/g, ' ').slice(0, TITLE_MAX)
     tab.firstPrompt ??= trimmed.replace(/\s+/g, ' ').slice(0, FIRST_PROMPT_MAX)
     // Our own uuid on the message is its file checkpoint id, and its id in the transcript.
@@ -499,7 +508,7 @@ export class SessionManager {
       ...(tab.firstPrompt ? { firstPrompt: tab.firstPrompt } : {}),
       lastUsed: (this.deps.now ?? Date.now)(),
       ...(tab.worktree ? { worktree: tab.worktree } : {}),
-      ...(tab.resumeAt ? { resumeAt: tab.resumeAt } : {})
+      ...(tab.resumeAt ? { resumeAt: tab.resumeAt, resumeTail: tab.resumeTail } : {})
     })
   }
 
