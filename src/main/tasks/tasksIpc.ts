@@ -20,6 +20,9 @@ function broadcast(channel: string, payload: unknown): void {
 
 export function registerTasksIpc(): void {
   ipcMain.handle(IPC.tasksList, (): Task[] => tracker.list())
+  ipcMain.handle(IPC.tasksDismiss, (_e, id: unknown, since: unknown) => {
+    if (typeof id === 'string' && typeof since === 'number') tracker.dismiss(id, since)
+  })
   ipcMain.handle(IPC.tasksGetSettings, (): NotifySettings => getNotify())
   ipcMain.handle(IPC.tasksSetSettings, (_e, next: unknown): NotifySettings => {
     const clean = sanitizeNotify(next)

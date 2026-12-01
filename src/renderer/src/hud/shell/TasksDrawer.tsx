@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { isListed, type Task, type TaskState } from '@shared/notifications/tasks'
 import { useTasks, useTaskSummary } from './tasksStore'
 import { useShell } from './shellStore'
@@ -32,16 +32,13 @@ interface Props {
   onOpenTask: (t: Task) => void
 }
 
-const keyOf = (t: Task): string => `${t.id}|${t.since}`
-
 /** One row per running/waiting task, plus finished ones until dismissed. */
 export function TasksDrawer({ onClose, onOpenTask }: Props): React.JSX.Element {
   const all = useTasks()
   const side = useShell().sides.drawer
-  const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set())
   const rows = useMemo(
-    () => all.filter((t) => isListed(t) && !dismissed.has(keyOf(t))).sort((a, b) => ORDER[a.state] - ORDER[b.state] || b.since - a.since),
-    [all, dismissed]
+    () => all.filter(isListed).sort((a, b) => ORDER[a.state] - ORDER[b.state] || b.since - a.since),
+    [all]
   )
 
   const stop = (t: Task): void => {
@@ -85,7 +82,7 @@ export function TasksDrawer({ onClose, onOpenTask }: Props): React.JSX.Element {
                 <button className="btn small" onClick={() => stop(t)}>Stop</button>
               )}
               {(t.state === 'done' || t.state === 'failed') && (
-                <button className="icon-btn" aria-label="Dismiss" title="Dismiss" onClick={() => setDismissed(new Set(dismissed).add(keyOf(t)))}>✕</button>
+                <button className="icon-btn" aria-label="Dismiss" title="Dismiss" onClick={() => void window.hub.tasks.dismiss(t.id, t.since)}>✕</button>
               )}
             </span>
           </li>

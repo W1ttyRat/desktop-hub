@@ -12,6 +12,8 @@ export interface NotificationsApi {
     /** Every session/script task main knows about (idle sessions included; filter with `isListed`). */
     list(): Promise<Task[]>
     onChange(cb: (tasks: Task[]) => void): () => void
+    /** Clear a done or failed task, if it is still in the state that started at `since`. */
+    dismiss(id: string, since: number): Promise<void>
     /** A toast was clicked: open this task's tab or project page. */
     onFocus(cb: (f: { id: string; kind: Task['kind']; path: string }) => void): () => void
     getSettings(): Promise<NotifySettings>
@@ -79,6 +81,7 @@ export const notificationsChannels = {
   tasksList: 'tasks:list',
   tasksChanged: 'tasks:changed',
   tasksFocus: 'tasks:focus',
+  tasksDismiss: 'tasks:dismiss',
   tasksGetSettings: 'tasks:get-settings',
   tasksSetSettings: 'tasks:set-settings',
   outsideGet: 'outside:get',

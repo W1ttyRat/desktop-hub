@@ -266,6 +266,7 @@ const api: HubApi = {
       ipcRenderer.on(IPC.tasksFocus, listener)
       return () => ipcRenderer.removeListener(IPC.tasksFocus, listener)
     },
+    dismiss: (id, since) => ipcRenderer.invoke(IPC.tasksDismiss, id, since),
     getSettings: () => ipcRenderer.invoke(IPC.tasksGetSettings),
     setSettings: (s) => ipcRenderer.invoke(IPC.tasksSetSettings, s)
   },

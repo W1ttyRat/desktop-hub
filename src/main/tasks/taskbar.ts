@@ -21,6 +21,8 @@ export interface TaskbarSignals {
   flash(task: Task): void
 }
 
+const SHOW_REAPPLY_MS = 500
+
 export function createTaskbarSignals(
   win: TaskbarWindow,
   overlayIcon: (color: Rgb) => NativeImage,
@@ -39,7 +41,11 @@ export function createTaskbarSignals(
   }
 
   // Windows drops the overlay and progress bar with the button when the window is hidden to the tray.
-  win.on('show', apply)
+  // The new button appears a moment after 'show', so apply once more after a short delay.
+  win.on('show', () => {
+    apply()
+    setTimeout(apply, SHOW_REAPPLY_MS)
+  })
   win.on('focus', () => win.flashFrame(false))
 
   return {

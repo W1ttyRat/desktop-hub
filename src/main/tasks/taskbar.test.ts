@@ -1,3 +1,4 @@
+// Tests for the HUD taskbar signals: overlay dot, progress bar, re-apply on show and flashing.
 import { describe, expect, it, vi } from 'vitest'
 import type { NativeImage } from 'electron'
 import type { Task } from '@shared/notifications/tasks'
@@ -44,8 +45,13 @@ describe('taskbar signals', () => {
     const { win, handlers, signals } = setup()
     signals.update([task({ state: 'failed' })])
     win.setOverlayIcon.mockClear()
+    vi.useFakeTimers()
     handlers.show?.()
     expect(win.setOverlayIcon).toHaveBeenCalledWith('255,64,64', '1 failed')
+    win.setOverlayIcon.mockClear()
+    vi.runAllTimers()
+    expect(win.setOverlayIcon).toHaveBeenCalledWith('255,64,64', '1 failed')
+    vi.useRealTimers()
   })
 
   it('flashes an unfocused window and stops on focus', () => {
