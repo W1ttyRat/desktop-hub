@@ -290,7 +290,17 @@ export function windowDrag(from: { x: number; y: number }, to: { x: number; y: n
 /** `base + add`, where `add` alone never takes the value past `lo`..`hi` (what is there already is kept). */
 const addWithin = (base: number, add: number, lo: number, hi: number): number => clamp(base + add, Math.min(lo, base), Math.max(hi, base))
 
-/** Damped spring kept in -1..1. */
+/** Fixed substep for the hair springs, so 30 and 60 fps give the same motion. */
+const SPRING_STEP = 1 / 120
+
+/** Values up to `SOFT_FROM` pass; beyond it they bend smoothly towards 1 (no hard stop at the limit). */
+const SOFT_FROM = 0.7
+export function softLimit(x: number): number {
+  const a = Math.abs(x)
+  return a <= SOFT_FROM ? x : Math.sign(x) * (SOFT_FROM + (1 - SOFT_FROM) * Math.tanh((a - SOFT_FROM) / (1 - SOFT_FROM)))
+}
+
+/** Damped spring; the output is soft-limited to -1..1, the state is not clamped, so nothing is held at a limit. */
 class Spring {
   private x = 0
   private v = 0
@@ -299,14 +309,43 @@ class Spring {
     private readonly c: number
   ) {}
   step(target: number, dt: number): number {
-    this.v += (this.k * (target - this.x) - this.c * this.v) * dt
-    const next = this.x + this.v * dt
-    this.x = clamp(next, -1, 1)
-    // Stop at the limit; velocity built up against it would hold the spring there after the push ends.
-    if (this.x !== next) this.v = 0
+    for (let left = dt; left > 1e-9; left -= SPRING_STEP) {
+      const h = Math.min(SPRING_STEP, left)
+      this.v += (this.k * (target - this.x) - this.c * this.v) * h
+      this.x += this.v * h
+    }
+    return softLimit(this.x)
+  }
+}
+
+/** Spring that follows a target with the given speed (rad/s) and damping ratio (1 = critical, below 1 = slight overshoot). */
+class Follow {
+  x = 0
+  private v = 0
+  constructor(
+    private readonly omega: number,
+    private readonly zeta = 1
+  ) {}
+  step(target: number, dt: number): number {
+    for (let left = dt; left > 1e-9; left -= SPRING_STEP) {
+      const h = Math.min(SPRING_STEP, left)
+      this.v += (this.omega * this.omega * (target - this.x) - 2 * this.zeta * this.omega * this.v) * h
+      this.x += this.v * h
+    }
     return this.x
   }
 }
+
+/** Moves `v` towards `to` at a rate in 1/s (exponential, so frame rate does not matter). */
+const ease = (v: number, to: number, rate: number, dt: number): number => v + (to - v) * (1 - Math.exp(-dt * rate))
+
+/** Mouth: opens fast and closes a little slower, in 1/s (about 35 ms and 85 ms time constants). */
+const MOUTH_ATTACK = 28
+const MOUTH_RELEASE = 12
+/** State weights (walk, sit, music) fade over about 0.2 s. */
+const FADE_RATE = 14
+/** Smile per viseme: wide vowels pull the lips (more of the mood form), rounded ones lose it. */
+const VISEME_FORM = [0, 0.1, 0.2, 0, -0.3, 0, 0.35, -0.2] as const
 
 export interface Live2dFrame {
   inputs: Pick<MascotInputs, 'state' | 'emotion' | 'isTalking' | 'lookX' | 'lookY' | 'blink' | 'poke' | 'visemeIndex' | 'facing' | 'pose'>
@@ -352,8 +391,18 @@ export class Live2dMotion {
   private gazeY = 0
   private seenBlink: number | null = null
   private seenPoke: number | null = null
-  private easeX = 0
-  private easeY = 0
+  private readonly eyeX = new Follow(18)
+  private readonly eyeY = new Follow(18)
+  private readonly headX = new Follow(11)
+  private readonly headY = new Follow(11)
+  private readonly bodyX = new Follow(7)
+  private talkOpen = 0
+  private talkForm = 0
+  private walkW = 0
+  private walkRate = 1
+  private runW = 0
+  private sitW = 0
+  private musicW = 0
   private smile = 0
   private mouth = 0
   private mood = 0
@@ -391,19 +440,31 @@ export class Live2dMotion {
     const toFloor = s.pose === 'laydown' || s.pose === 'laydown_sleep'
     this.lying = clamp(this.lying + (toFloor ? dt : -dt) / LIE_S, 0, 1)
 
-    this.stride = f.walk > 0 ? (this.stride + dt * f.walk * STRIDE_HZ * 2 * Math.PI) % (2 * Math.PI) : 0
+    // The walk fades in and out; the legs keep stepping while it fades, then the stride restarts from the stance.
+    if (f.walk > 0) this.walkRate = f.walk
+    this.walkW = ease(this.walkW, f.walk > 0 ? 1 : 0, FADE_RATE, dt)
+    if (f.walk <= 0 && this.walkW < 0.01) this.walkW = 0
+    this.stride = this.walkW > 0 ? (this.stride + dt * this.walkRate * STRIDE_HZ * 2 * Math.PI) % (2 * Math.PI) : 0
+    this.runW = ease(this.runW, this.walkRate > 1 ? 1 : 0, FADE_RATE, dt)
+    this.sitW = ease(this.sitW, f.sit ? 1 : 0, FADE_RATE, dt)
+    this.musicW = ease(this.musicW, f.sit === 'perch_music' ? 1 : 0, FADE_RATE, dt)
 
     // Head and eyes follow the look vector (the canvas is mirrored when facing left; lookY is positive downward).
-    const k = 1 - Math.exp(-dt * 9)
-    const dx = (asleep ? 0 : clamp(s.lookX, -1, 1) * s.facing) - this.easeX
-    const dy = (asleep ? -g.droop : -clamp(s.lookY, -1, 1)) - this.easeY
-    this.easeX += dx * k
-    this.easeY += dy * k
+    // Eyes lead, then the head, then the body, each a damped spring.
+    const lookTX = asleep ? 0 : clamp(s.lookX, -1, 1) * s.facing
+    const lookTY = asleep ? -g.droop : -clamp(s.lookY, -1, 1)
+    const dx = lookTX - this.headX.x
+    const dy = lookTY - this.headY.x
+    const ex = this.eyeX.step(lookTX, dt)
+    const ey = this.eyeY.step(lookTY, dt)
+    const hx = this.headX.step(lookTX, dt)
+    const hy = this.headY.step(lookTY, dt)
+    const bx = this.bodyX.step(lookTX, dt)
     this.doze += ((asleep ? 1 : 0) - this.doze) * (1 - Math.exp(-dt * 4))
     this.breath = (this.breath + dt * (asleep ? SLEEP_BREATH_RATE : BREATH_RATE)) % (2 * Math.PI)
     const breath = Math.sin(this.breath)
-    const lx = this.easeX
-    const ly = this.easeY
+    const lx = hx
+    const ly = hy
 
     // Hair and coat lag behind head turns and window drags.
     // Capped where the push saturates, so a long drag does not stay stored after it ends.
@@ -440,7 +501,10 @@ export class Live2dMotion {
     this.seenPoke = s.poke
     this.smile = Math.max(0, this.smile - dt / 4)
     this.mouth = Math.max(0, this.mouth - dt * 2)
-    const speak = s.isTalking ? (VISEME_OPEN[s.visemeIndex] ?? 0) : 0
+    const speakTo = s.isTalking ? (VISEME_OPEN[s.visemeIndex] ?? 0) : 0
+    this.talkOpen = ease(this.talkOpen, speakTo, speakTo > this.talkOpen ? MOUTH_ATTACK : MOUTH_RELEASE, dt)
+    this.talkForm = ease(this.talkForm, s.isTalking ? (VISEME_FORM[s.visemeIndex] ?? 0) : 0, MOUTH_ATTACK, dt)
+    const speak = this.talkOpen
 
     // Mood eases in, so state changes do not snap the face.
     const happy = s.state === 'happy' || s.emotion === 'happy'
@@ -457,32 +521,33 @@ export class Live2dMotion {
 
     // Front hair bobs with nods (Shard) or swings with turns (the others' front locks).
     // Sitting: the legs swing lazily; with music one leg kicks out on every beat and the head dips with it.
-    const music = f.sit === 'perch_music'
+    const mw = this.musicW
     const beat = Math.cos(t * BEAT_HZ * Math.PI)
-    const legSwing = music ? beat : f.sit ? Math.sin(t * IDLE_SWING_HZ * 2 * Math.PI) * IDLE_SWING : 0
-    const nod = music ? beat ** 4 : 0
+    const idleSwing = Math.sin(t * IDLE_SWING_HZ * 2 * Math.PI) * IDLE_SWING
+    const legSwing = idleSwing * this.sitW * (1 - mw) + beat * mw
+    const nod = beat ** 4 * mw
 
     const frontTo = this.rig.frontHair === 'nod' ? dy * 0.8 + lift + Math.sin(t * 1.3) * 0.3 : push * 0.7 + Math.sin(t * 1.3) * 0.2
     return {
       // Swing is -1..1 (which leg is forward); step lifts the leg on its way forward. Models without legs ignore both.
-      ParamWalk: Math.sin(this.stride) * this.rig[f.walk > 1 ? 'run' : 'walk'],
-      ParamStep: f.walk > 0 ? Math.cos(this.stride) : 0,
+      ParamWalk: Math.sin(this.stride) * (this.rig.walk + (this.rig.run - this.rig.walk) * this.runW) * this.walkW,
+      ParamStep: Math.cos(this.stride) * this.walkW,
       ParamLegSwing: legSwing,
       // A mood stays within the angles the rig was made for.
       ParamAngleX: clamp((lx + face.headX) * g.angleX, -g.angleX, g.angleX),
       ParamAngleY: addWithin(ly * g.angleY - nod * BEAT_NOD + this.doze * breath * SLEEP_NOD, face.headY * g.angleY, -g.dip, g.angleY),
-      ParamAngleZ: addWithin(-lx * g.angleZ + (music ? beat * BEAT_TILT : Math.sin(t * 0.9) * g.sway), face.headZ * g.angleZ, -g.angleZ - g.sway, g.angleZ + g.sway),
-      ParamEyeBallX: clamp(lx * 0.7 + face.eyeX * 0.8, -1, 1),
-      ParamEyeBallY: clamp(ly * 0.7 + face.eyeY * 0.8, -1, 1),
+      ParamAngleZ: addWithin(-lx * g.angleZ + (beat * BEAT_TILT * mw + Math.sin(t * 0.9) * g.sway * (1 - mw)), face.headZ * g.angleZ, -g.angleZ - g.sway, g.angleZ + g.sway),
+      ParamEyeBallX: clamp(ex * 0.7 + face.eyeX * 0.8, -1, 1),
+      ParamEyeBallY: clamp(ey * 0.7 + face.eyeY * 0.8, -1, 1),
       ParamBreath: (breath + 1) / 2,
-      ParamBodyAngleZ: addWithin(lx * g.bodyZ + Math.sin(t * 0.7) * g.bodySway, face.bodyZ * g.bodyZ, -g.bodyZ - g.bodySway, g.bodyZ + g.bodySway),
+      ParamBodyAngleZ: addWithin(bx * g.bodyZ + Math.sin(t * 0.7) * g.bodySway, face.bodyZ * g.bodyZ, -g.bodyZ - g.bodySway, g.bodyZ + g.bodySway),
       ParamHairSide: this.side.step(push + Math.sin(t * 1.1 + 0.8) * 0.3, dt),
       ParamHairFront: this.front.step(frontTo, dt),
       ParamHairBack: this.coat.step(push * 0.7 + Math.sin(t * 0.9 + 1.6) * 0.3, dt),
       ParamEyeLOpen: open,
       ParamEyeROpen: open,
       ParamMouthOpenY: Math.max(this.mouth, speak, face.mouth),
-      ParamMouthForm: this.mood,
+      ParamMouthForm: clamp(this.mood + this.talkForm * 0.5, -1, 1),
       ParamBrowLY: brow,
       ParamBrowRY: brow
     }

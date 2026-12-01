@@ -12,6 +12,7 @@ import {
   strideMotion,
   usesStrip,
   windowDrag,
+  softLimit,
   type Live2dFrame
 } from './live2d'
 import { ParamRecorder } from './paramRecorder'
@@ -246,8 +247,36 @@ describe('Live2dMotion', () => {
   })
   it('opens the mouth for visemes only while talking', () => {
     const m = new Live2dMotion('shard')
-    expect(m.step(frame({ isTalking: true, visemeIndex: 5 }), 1 / 60).ParamMouthOpenY).toBe(1)
-    expect(m.step(frame({ visemeIndex: 5 }), 1 / 60).ParamMouthOpenY).toBe(0)
+    expect(run(m, frame({ isTalking: true, visemeIndex: 5 }), 0.3).ParamMouthOpenY).toBeGreaterThan(0.95)
+    expect(run(m, frame({ visemeIndex: 5 }), 0.5).ParamMouthOpenY).toBeLessThan(0.01)
+  })
+  it('opens the mouth faster than it closes, without a jump', () => {
+    const m = new Live2dMotion('shard')
+    const open = m.step(frame({ isTalking: true, visemeIndex: 5 }), 0.035).ParamMouthOpenY
+    expect(open).toBeGreaterThan(0.5)
+    expect(open).toBeLessThan(1)
+    run(m, frame({ isTalking: true, visemeIndex: 5 }), 0.3)
+    const shut = m.step(frame({ isTalking: true, visemeIndex: 0 }), 0.035).ParamMouthOpenY
+    expect(shut).toBeGreaterThan(open)
+  })
+  it('shapes the mouth by viseme', () => {
+    const form = (v: number): number => run(new Live2dMotion('shard'), frame({ isTalking: true, visemeIndex: v }), 0.5).ParamMouthForm
+    expect(form(6)).toBeGreaterThan(form(4))
+  })
+  it('gives the same hair motion at 30 and 60 fps', () => {
+    const at = (fps: number): number => {
+      const m = new Live2dMotion('shard', () => 1)
+      let p = 0
+      for (let i = 0; i < fps * 0.4; i++) p = m.step({ ...frame(), dragX: i === 0 ? 30 : 0 }, 1 / fps).ParamHairSide
+      return p
+    }
+    expect(at(30)).toBeCloseTo(at(60), 1)
+  })
+  it('bends the hair softly towards its limit', () => {
+    expect(softLimit(0.5)).toBe(0.5)
+    expect(softLimit(3)).toBeLessThanOrEqual(1)
+    expect(softLimit(1)).toBeLessThan(1)
+    expect(softLimit(1.2)).toBeGreaterThan(softLimit(1))
   })
   it('smiles when happy and lowers the brows when worried', () => {
     expect(run(new Live2dMotion('shard'), frame({ state: 'happy' }), 1).ParamMouthForm).toBeGreaterThan(0.9)
@@ -346,8 +375,36 @@ describe('walking', () => {
     walk.step(frame({}, 1), 0.05)
     sprint.step(frame({}, 1.7), 0.05)
     expect(sprint.stride).toBeCloseTo(walk.stride * 1.7)
-    walk.step(frame(), 0.05)
+    run(walk, frame(), 1)
     expect(walk.stride).toBe(0)
+  })
+  it('fades the walk out and blends walk to run without a jump', () => {
+    const m = new Live2dMotion('shard')
+    run(m, frame({}, 1), 1)
+    let prev = m.step(frame({}, 1.7), 1 / 60).ParamWalk
+    let jump = 0
+    for (let i = 0; i < 30; i++) {
+      const v = m.step(frame({}, 1.7), 1 / 60).ParamWalk
+      jump = Math.max(jump, Math.abs(v - prev))
+      prev = v
+    }
+    expect(jump).toBeLessThan(0.3)
+    const stop = m.step(frame(), 1 / 60)
+    expect(m.stride).toBeGreaterThan(0)
+    expect(Math.abs(stop.ParamWalk - prev)).toBeLessThan(0.2)
+    expect(run(m, frame(), 1).ParamWalk).toBe(0)
+  })
+  it('blends the leg swing from idle to the beat without a jump', () => {
+    const m = new Live2dMotion('shard')
+    run(m, { ...frame(), sit: 'perch' }, 1)
+    let prev = m.step({ ...frame(), sit: 'perch_music' }, 1 / 60).ParamLegSwing
+    let jump = 0
+    for (let i = 0; i < 30; i++) {
+      const v = m.step({ ...frame(), sit: 'perch_music' }, 1 / 60).ParamLegSwing
+      jump = Math.max(jump, Math.abs(v - prev))
+      prev = v
+    }
+    expect(jump).toBeLessThan(0.35)
   })
   it('only bobs the body of a walking model, highest as the legs pass', () => {
     expect(strideMotion(0)).toMatchObject({ dx: 0, rot: 0, sx: 1, sy: 1 })
@@ -399,11 +456,11 @@ describe('parameter smoothness', () => {
     step(frame({ state: 'worried', emotion: 'worried' }), 1)
     step(frame({ state: 'sleeping' }), 1.5)
     expect(rec.frames).toBeGreaterThan(500)
-    // Baseline limits per parameter (angles are in degrees). The later smoothness issues lower the larger ones.
-    const limit: Record<string, number> = { ParamAngleY: 15, ParamAngleZ: 8, ParamStep: 1.1, ParamLegSwing: 1.1, ParamWalk: 0.5 }
+    // Baseline limits per parameter (angles are in degrees). Lowered by the smoothing in #44.
+    const limit: Record<string, number> = { ParamAngleY: 5, ParamAngleZ: 2.5, ParamStep: 0.4, ParamLegSwing: 0.35, ParamWalk: 0.2 }
     for (const [name, jump] of Object.entries(rec.maxJump)) {
       if (name === 'ParamEyeLOpen' || name === 'ParamEyeROpen') continue
-      expect(jump, name).toBeLessThan(limit[name] ?? 0.6)
+      expect(jump, name).toBeLessThan(limit[name] ?? 0.3)
     }
   })
 })

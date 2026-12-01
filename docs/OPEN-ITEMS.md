@@ -165,3 +165,8 @@ Verified only by code, tests or automation (or not at all); each still needs a b
 - The dev-only recorder is `ParamRecorder` (`src/shared/mascot/paramRecorder.ts`), used by the smoothness test; it is
   not hooked into the running player. The test limits are the current baseline (AngleY, AngleZ, Step and LegSwing jump
   a lot at pose changes); later smoothness issues should lower them.
+
+## Mascot smoothing (#44)
+- Done in `Live2dMotion` (tested with the recorder): eased mouth with viseme form, damped eye/head/body look springs, hair springs with fixed substeps and soft limit, walk/sit/music weights fading over about 0.2 s.
+- Not done, left in #44: continuous loudness in `neuralSpeech.ts` (check overlap with #12), renderer cross-fades and delayed model swap on walk stop, eased blink (waits for the deforming eyelid rig).
+- Not checked by eye in the running app: the look of the new timings for Shard, Volt and Nyx (values are starting points).
