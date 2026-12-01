@@ -1,12 +1,11 @@
 // IPC: Auth mode contracts.
 
-/** 'api-key' = mode (a); 'local-login' = mode (b), only exists when ALLOW_LOCAL_LOGIN is on. */
+/** 'api-key' = mode (a); 'local-login' = mode (b), this machine's Claude Code login. */
 export type AuthMode = 'api-key' | 'local-login'
 
 export interface AuthState {
   mode: AuthMode | null
   hasKey: boolean
-  localLoginAvailable: boolean
   localLoginWarningAcked: boolean
 }
 

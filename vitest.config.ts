@@ -6,6 +6,5 @@ const root = dirname(fileURLToPath(import.meta.url))
 
 export default defineConfig({
   resolve: { alias: { '@shared': resolve(root, 'src/shared') } },
-  define: { __ALLOW_LOCAL_LOGIN__: 'true' },
   test: { include: ['src/**/*.test.ts'], environment: 'node' }
 })

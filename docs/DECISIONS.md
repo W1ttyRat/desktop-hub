@@ -22,11 +22,10 @@ all. Older detail: `git log -p docs/DECISIONS.md`.
 - Pet drag moves a fixed-size window with `setBounds` from cursor deltas (mixed-DPI resizes are buggy).
 
 ## Auth and security
-- Modes: (a) API key in `safeStorage`; (b) this machine's Claude Code login, personal only, behind compile-time
-  `ALLOW_LOCAL_LOGIN` (`dev`, `build:personal`), because SDK terms forbid third-party claude.ai login. When off, the UI
-  is not bundled and main rejects (b). Mode (b) strips `ANTHROPIC_API_KEY` / `AUTH_TOKEN`.
-- An invalid env key silently falls back to a stored login, so the public build sets `CLAUDE_CONFIG_DIR` to
-  `<userData>/claude-config` in mode (a) (user settings not read). `apiKeySource` doesn't prove which credential was used.
+- Modes: (a) API key in `safeStorage`; (b) this machine's Claude Code login, available in every build (one build script, no compile-time
+  flag; was `ALLOW_LOCAL_LOGIN` until #66). Mode (b) strips `ANTHROPIC_API_KEY` / `AUTH_TOKEN`.
+- An invalid env key can silently fall back to a stored login (the isolated `CLAUDE_CONFIG_DIR` of the old public
+  build is gone). `apiKeySource` doesn't prove which credential was used.
 - Phone alerts: ntfy.sh behind `PhoneSink`. The topic is the secret (`safeStorage`, write-only over IPC, scrubbed from
   errors). Messages never carry paths or tool input.
 - Browser tab: main-owned `WebContentsView` (not `<webview>`), own partition, sandbox, no preload, permissions denied,

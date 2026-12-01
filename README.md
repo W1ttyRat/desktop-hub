@@ -38,7 +38,7 @@ also lives on your desktop. Powered by Claude.
 - Windows (x64)
 - [Node.js](https://nodejs.org) 22.12 or newer (CI uses Node 24)
 - [Git](https://git-scm.com)
-- An Anthropic API key, or for personal builds a Claude Code login on the same PC (see
+- An Anthropic API key, or a Claude Code login on the same PC (see
   [Authentication](#authentication))
 
 ## Install
@@ -64,9 +64,7 @@ npm ci
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Runs the app with hot reload. Local login is available. |
-| `npm run build:public` | Builds the Windows installer without local login. |
-| `npm run build:personal` | Builds the installer with local login, for your own use only. |
-| `npm run build` | Compiles the public variant to `out/` without packaging it. |
+| `npm run build` | Builds the Windows installer. |
 | `npm run typecheck` | Type-checks the code. |
 | `npm test` | Runs the tests. |
 
@@ -81,11 +79,8 @@ uses Windows speech.
 Choose how to sign in when the app first starts.
 
 - **API key:** your own Anthropic API key. It is encrypted with Electron `safeStorage` and never sent back to the app's
-  interface. In a public build, sessions use a separate config folder inside the app's data folder, so your user-level
-  Claude settings are not read.
-- **Local login (personal builds only):** uses the Claude Code login already on this PC. It exists only in `npm run dev`
-  and `build:personal`, because the Claude Agent SDK terms do not allow third-party apps to offer claude.ai login.
-  Don't share a personal build.
+  interface.
+- **Local login:** uses the Claude Code login already on this PC, after a personal-use warning.
 
 Usage is billed to, or counted against the limits of, the account you sign in with.
 

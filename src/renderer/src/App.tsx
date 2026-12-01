@@ -265,7 +265,7 @@ export function App(): React.JSX.Element {
         {auth === null || firstRun === null ? null : setupShown ? (
           <FirstRun auth={auth} onAuth={setAuth} onDone={finishFirstRun} />
         ) : auth.mode === null ? (
-          <AuthSetup state={auth} onDone={setAuth} />
+          <AuthSetup onDone={setAuth} />
         ) : (
           <>
             {/* Chats stay mounted so a hidden tab keeps its transcript and scroll. */}

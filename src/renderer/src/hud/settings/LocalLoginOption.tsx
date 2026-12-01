@@ -1,5 +1,4 @@
-// Auth mode (b). Only bundled when the compile-time flag ALLOW_LOCAL_LOGIN is on (dev, build:personal).
-// Remove this file (or ship only build:public) before the repo goes public.
+// Auth mode (b): use this machine's Claude Code login, after a personal-use warning.
 import { useState } from 'react'
 import type { AuthState } from '@shared/ipc'
 
@@ -15,7 +14,7 @@ export function LocalLoginOption({ onDone, onError }: Props): React.JSX.Element 
       <h2>Use this PC's Claude Code login</h2>
       <p className="warning-text">
         PERSONAL USE ONLY. Anthropic's Agent SDK terms don't allow third-party apps to offer claude.ai login.
-        This option reuses the login Claude Code already has on this machine and must never ship in a public build.
+        This option reuses the login Claude Code already has on this machine, under your own account.
       </p>
       <label className="row check">
         <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />I understand this is for my

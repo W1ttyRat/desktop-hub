@@ -3,11 +3,10 @@ import type { AuthState } from '@shared/ipc'
 import { LocalLoginOption } from './LocalLoginOption'
 
 interface Props {
-  state: AuthState
   onDone: (s: AuthState) => void
 }
 
-export function AuthSetup({ state, onDone }: Props): React.JSX.Element {
+export function AuthSetup({ onDone }: Props): React.JSX.Element {
   const [key, setKey] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -48,9 +47,7 @@ export function AuthSetup({ state, onDone }: Props): React.JSX.Element {
         </div>
       </div>
 
-      {__ALLOW_LOCAL_LOGIN__ && state.localLoginAvailable && (
-        <LocalLoginOption onDone={onDone} onError={setError} />
-      )}
+      <LocalLoginOption onDone={onDone} onError={setError} />
 
       {error && <p className="error">{error}</p>}
     </section>
