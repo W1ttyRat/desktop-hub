@@ -1,4 +1,4 @@
-import { BrowserWindow, ipcMain, Notification } from 'electron'
+import { BrowserWindow, ipcMain, nativeImage, Notification } from 'electron'
 import { IPC } from '@shared/ipc'
 import { sanitizeNotify, shouldToast, summarize, toastText, type NotifySettings, type Task, type TaskSummary } from '@shared/notifications/tasks'
 import { taskMessage } from '@shared/notifications/phone'
@@ -6,6 +6,8 @@ import { notifyPhone } from '../phone/phoneIpc'
 import { settings } from '../store/settings'
 import { logStat } from '../stats/statsIpc'
 import { TaskTracker, type TaskChange } from './tracker'
+import { dotBitmap, type Rgb } from './badge'
+import { createTaskbarSignals, type TaskbarSignals } from './taskbar'
 
 /** The one tracker: sessionIpc and terminalIpc feed it, the HUD reads it over IPC. */
 export const tracker = new TaskTracker()
@@ -26,18 +28,26 @@ export function registerTasksIpc(): void {
   })
 }
 
+/** 16 px overlay drawn at 2x so it stays sharp on scaled displays. */
+const overlayIcon = (color: Rgb): Electron.NativeImage =>
+  nativeImage.createFromBitmap(dotBitmap(32, color), { width: 32, height: 32, scaleFactor: 2 })
+
+export const taskbarFor = (win: BrowserWindow): TaskbarSignals =>
+  createTaskbarSignals(win, overlayIcon, () => getNotify().flash)
+
 export interface TaskAlertDeps {
   /** True when the HUD is visible and focused: the user is looking, so no toast. */
   hudFocused: () => boolean
   /** Bring the HUD forward (also hides the pet). */
   showHud: () => void
   onSummary: (s: TaskSummary) => void
+  taskbar: TaskbarSignals
   now?: () => Date
   /** Test/diagnostic hook: called for every toast that is shown. */
   log?: (line: string) => void
 }
 
-/** Toasts + summary push for the tray. Click on a toast focuses the HUD and tells it which task to open. */
+/** Toasts, taskbar signals and summary push for the tray. Click on a toast focuses the HUD and tells it which task to open. */
 export function startTaskAlerts(d: TaskAlertDeps): void {
   const live = new Set<Notification>()
   const toast = (c: NonNullable<TaskChange['toast']>): void => {
@@ -61,6 +71,8 @@ export function startTaskAlerts(d: TaskAlertDeps): void {
   tracker.onChange((c) => {
     broadcast(IPC.tasksChanged, c.tasks)
     d.onSummary(summarize(c.tasks))
+    d.taskbar.update(c.tasks)
+    if (c.toast) d.taskbar.flash(c.toast.task)
     // Outside sessions only move the list and the mascot: their own app does the notifying.
     if (c.toast && !c.toast.task.outside) {
       if (c.toast.kind === 'finished') logStat('task-done', c.toast.task.path)

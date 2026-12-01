@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { badgeColor, paintBadge } from './badge'
+import { badgeColor, dotBitmap, paintBadge } from './badge'
 
 describe('tray badge', () => {
   it('picks waiting > failed > running > none', () => {
@@ -17,5 +17,14 @@ describe('tray badge', () => {
     expect(out[3]).toBe(0) // top-left untouched (transparent)
     const centre = ((w - 5) * w + (w - 5)) * 4
     expect([out[centre], out[centre + 1], out[centre + 2], out[centre + 3]]).toEqual([0, 176, 255, 255])
+  })
+})
+
+describe('dotBitmap', () => {
+  it('fills the middle and leaves the corners transparent', () => {
+    const out = dotBitmap(32, [255, 176, 0])
+    const middle = (16 * 32 + 16) * 4
+    expect([...out.subarray(middle, middle + 4)]).toEqual([0, 176, 255, 255])
+    expect(out[3]).toBe(0)
   })
 })

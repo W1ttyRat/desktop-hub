@@ -4,7 +4,7 @@ import { createHudWindow } from './windows/hud'
 import { registerBrowserIpc } from './browser/browserIpc'
 import { createPet, type PetHandle } from './windows/pet'
 import { createTray, type TrayHandle } from './tray'
-import { startTaskAlerts } from './tasks/tasksIpc'
+import { startTaskAlerts, taskbarFor } from './tasks/tasksIpc'
 import { startOutside, stopOutside } from './outside/outsideIpc'
 import { registerPhoneIpc } from './phone/phoneIpc'
 import { shutdownRoutines, startRoutines } from './routines/routinesIpc'
@@ -66,11 +66,12 @@ async function main(): Promise<void> {
     }
   })
   tray = createTray(icon, () => hud, quit)
-  // Phase 15: tray badge + toasts follow the background tasks (toasts stay quiet while the HUD is focused).
+  // Phase 15: tray badge, taskbar signals and toasts follow the background tasks (toasts stay quiet while the HUD is focused).
   startTaskAlerts({
     hudFocused: () => !!hud && hud.isVisible() && !hud.isMinimized() && hud.isFocused(),
     showHud,
     onSummary: (s) => tray?.setSummary(s),
+    taskbar: taskbarFor(hud),
     log: (l) => console.log(l)
   })
 
