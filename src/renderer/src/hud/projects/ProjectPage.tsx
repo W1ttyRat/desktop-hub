@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { PresetSelect } from '../common/PresetSelect'
+import type { PresetId } from '@shared/projects/permissionPresets'
 import { NotesTodo } from './NotesTodo'
 import { TerminalScripts } from '../terminal/TerminalScripts'
 import { SessionList } from '../sessions/SessionList'
@@ -35,6 +37,7 @@ export function ProjectPage({ project, onBack, onOpenSession, onOpenUsage }: Pro
   const [error, setError] = useState<string | null>(null)
   const [org, setOrg] = useState<SessionOrg>(emptyOrg)
   const [week, setWeek] = useState<UsageNumbers | null>(null)
+  const [preset, setPreset] = useState<PresetId | null>(null)
   const branch = useNewBranch(project.path, true)
 
   useEffect(() => {
@@ -59,6 +62,11 @@ export function ProjectPage({ project, onBack, onOpenSession, onOpenUsage }: Pro
     setGit(null)
     setPast(null)
     setOrg(emptyOrg())
+    setPreset(null)
+    window.hub.sessions
+      .projectPreset(project.path)
+      .then((p) => live && setPreset(p))
+      .catch(() => undefined)
     window.hub.sessionOrg
       .get(project.path)
       .then((o) => live && setOrg(o))
@@ -149,6 +157,20 @@ export function ProjectPage({ project, onBack, onOpenSession, onOpenUsage }: Pro
             Resume last
           </button>
           <NewBranchCheck choice={branch} showDefault />
+          <label className="row">
+            <span className="dim">Permissions</span>
+            <PresetSelect
+              value={preset}
+              disabled={preset === null}
+              onPick={(p) => {
+                setError(null)
+                window.hub.sessions
+                  .setProjectPreset(project.path, p)
+                  .then(() => setPreset(p))
+                  .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+              }}
+            />
+          </label>
         </div>
       </div>
     )

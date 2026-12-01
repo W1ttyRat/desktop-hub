@@ -66,7 +66,11 @@ function setup(over: { exists?: boolean | ((p: string) => boolean); known?: Sess
   const stored: SessionIndexEntry[] = over.known ? [over.known] : []
   const fq = fakeQuery()
   let rules: never = {} as never
-  const permissions = createPermissionStoreOn({ get: () => rules, set: (v) => void (rules = v as never) })
+  let presets: never = {} as never
+  const permissions = createPermissionStoreOn(
+    { get: () => rules, set: (v) => void (rules = v as never) },
+    { get: () => presets, set: (v) => void (presets = v as never) }
+  )
   const mgr = new SessionManager({
     queryFn: fq.queryFn as never,
     getEnv: () => ({ PATH: 'x' }),
@@ -92,7 +96,46 @@ function setup(over: { exists?: boolean | ((p: string) => boolean); known?: Sess
 
 const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 20))
 
+/** Runs the preset's PreToolUse hook the way the SDK would; true = denied. */
+async function denied(options: Record<string, unknown>, tool: string): Promise<boolean> {
+  const hooks = options.hooks as { PreToolUse: { hooks: ((i: unknown) => Promise<unknown>)[] }[] }
+  const out = await hooks.PreToolUse[0]!.hooks[0]!({ hook_event_name: 'PreToolUse', tool_name: tool, tool_input: {} })
+  return JSON.stringify(out).includes('"deny"')
+}
+
 describe('SessionManager', () => {
+  it('starts in the project preset and lockdown denies edits and commands', async () => {
+    const { mgr, fq, events, permissions } = setup()
+    mgr.open('C:/proj')
+    expect(fq.options().permissionMode).toBe('default')
+    expect(await denied(fq.options(), 'Edit')).toBe(false)
+    mgr.closeAll()
+    permissions.setPreset('C:/proj', 'lockdown')
+    mgr.open('C:/proj')
+    expect(fq.options().permissionMode).toBe('plan')
+    expect(await denied(fq.options(), 'Edit')).toBe(true)
+    expect(await denied(fq.options(), 'Bash')).toBe(true)
+    expect(await denied(fq.options(), 'Read')).toBe(false)
+    expect(events).toContainEqual(expect.objectContaining({ kind: 'preset', preset: 'lockdown', custom: false }))
+    mgr.closeAll()
+  })
+
+  it('a session override changes the mode and deny rules; a hand-picked mode shows as custom', async () => {
+    const { mgr, fq, events } = setup()
+    const tab = mgr.open('C:/proj')
+    const last = (): unknown => events.filter((e) => e.kind === 'preset').at(-1)
+    await mgr.setPreset(tab, 'lockdown')
+    expect(fq.calls.setPermissionMode).toHaveBeenLastCalledWith('plan')
+    expect(await denied(fq.options(), 'Write')).toBe(true)
+    await mgr.setPermissionMode(tab, 'default')
+    expect(last()).toMatchObject({ preset: 'lockdown', custom: true })
+    expect(await denied(fq.options(), 'Write')).toBe(false)
+    await mgr.setPreset(tab, 'trusted')
+    expect(fq.calls.setPermissionMode).toHaveBeenLastCalledWith('acceptEdits')
+    expect(last()).toMatchObject({ preset: 'trusted', custom: false })
+    mgr.closeAll()
+  })
+
   it('a worktree session runs in its folder, stays filed under the project and resumes there', async () => {
     const worktree = { path: 'C:/proj-worktrees/wt-1', branch: 'wt-1' }
     const { mgr, fq, stored } = setup()
@@ -256,7 +299,7 @@ describe('SessionManager', () => {
       const tab = mgr.open('C:\proj')
       await mgr.setPermissionMode(tab, 'plan')
       expect(fq.calls.setPermissionMode).toHaveBeenCalledWith('plan')
-      expect(events.at(-1)).toMatchObject({ kind: 'mode', mode: 'plan' })
+      expect(events.filter((e) => e.kind === 'mode').at(-1)).toMatchObject({ mode: 'plan' })
       mgr.closeAll()
     })
   })

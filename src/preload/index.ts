@@ -391,6 +391,9 @@ const api: HubApi = {
     setPermissionMode: (tabId, mode) => ipcRenderer.invoke(IPC.sessionSetPermissionMode, tabId, mode),
     respondPermission: (tabId, requestId, decision) =>
       ipcRenderer.invoke(IPC.sessionRespondPermission, tabId, requestId, decision),
+    setPreset: (tabId, preset) => ipcRenderer.invoke(IPC.sessionSetPreset, tabId, preset),
+    projectPreset: (path) => ipcRenderer.invoke(IPC.sessionProjectPreset, path),
+    setProjectPreset: (path, preset) => ipcRenderer.invoke(IPC.sessionSetProjectPreset, path, preset),
     close: (tabId) => ipcRenderer.invoke(IPC.sessionClose, tabId),
     trusted: (path) => ipcRenderer.invoke(IPC.sessionTrusted, path),
     trust: (path) => ipcRenderer.invoke(IPC.sessionTrust, path),
