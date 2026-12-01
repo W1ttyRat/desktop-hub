@@ -100,6 +100,32 @@ export function saveSignatureFx(on: boolean): void {
   }
 }
 
+// Frame rate of the walking and desktop mascot: 30 by default, 60 on request (smoother, costs more CPU).
+const SMOOTH_KEY = 'mascot.smooth60'
+const readSmooth = (): boolean => {
+  try {
+    return localStorage.getItem(SMOOTH_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+let smooth60 = readSmooth()
+// The pet window and the HUD share the storage; the event tells the other one.
+if (typeof window !== 'undefined') window.addEventListener('storage', (e) => e.key === SMOOTH_KEY && (smooth60 = readSmooth()))
+
+export const loadSmooth60 = (): boolean => smooth60
+/** The cap for the pet and the roaming mascot. */
+export const petFps = (): number => (smooth60 ? 60 : 30)
+
+export function saveSmooth60(on: boolean): void {
+  smooth60 = on
+  try {
+    localStorage.setItem(SMOOTH_KEY, on ? '1' : '0')
+  } catch {
+    /* applies to this run only */
+  }
+}
+
 // Phase 34: perch on windows / nap when away / dance to music. Main owns the behaviour; this is the saved choice.
 const COMPANION_KEY = 'mascot.companion'
 
