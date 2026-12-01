@@ -1,5 +1,5 @@
 /**
- * Phase 64: the happy, worried, sad and think animations. Each mood has two variants, each a short gesture
+ * Phase 64: the happy, worried, sad and think animations. Each mood has three variants, each a short gesture
  * (anticipation, action, settle) followed by a quiet hold, plus small effects around the head. Pure and tested.
  */
 import type { BodyMotion, ClipName } from './sprites'
@@ -7,7 +7,7 @@ import type { BodyMotion, ClipName } from './sprites'
 export const MOODS = ['happy', 'worried', 'sad', 'think'] as const
 export type Mood = (typeof MOODS)[number]
 export const isMood = (clip: ClipName): clip is Mood => (MOODS as readonly string[]).includes(clip)
-export const MOOD_VARIANTS = 2
+export const MOOD_VARIANTS = 3
 
 /** Added to the model's face and head. Angles and eyes are look units (-1..1); zero changes nothing. */
 export interface MoodFace {
@@ -222,11 +222,54 @@ const idea: Gesture = (u) => {
   }
 }
 
-const GESTURES: Record<Mood, readonly [Gesture, Gesture]> = {
-  happy: [cheer, sway],
-  worried: [fret, puzzle],
-  sad: [slump, mope],
-  think: [ponder, idea]
+/** Quick double bounce with a big smile and sparkles. */
+const bounce: Gesture = (u) => {
+  const hop = track(u, [[0.15, 0], [0.3, 1], [0.45, 0], [0.6, 0.7], [0.75, 0]])
+  const burst = span(u, 0.3, 1)
+  return {
+    motion: { ...squash(still(), track(u, [[0, 0], [0.14, -0.025], [0.45, 0.01], [0.75, -0.015], [1, 0]])), dy: -hop * 0.02 },
+    face: { ...rest(), headY: hop * 0.3, headZ: track(u, [[0.5, 0], [1.1, -0.5], [2.2, 0.3], [3, 0]]), brow: 0.25, mouth: track(u, [[0.15, 0], [0.3, 0.6], [1.4, 0.2], [1.8, 0]]) },
+    fx: burst === null ? [] : [0, 1, 2].map((i) => ({ shape: 'sparkle' as const, x: 0.3 + i * 0.16, y: 0.1 + (i % 2) * 0.05 - burst * 0.04, r: 0.02, alpha: fade(burst) }))
+  }
+}
+
+/** Shoulders drop, a long look down and a slow shake of the head. */
+const droop: Gesture = (u) => {
+  const k = track(u, [[0, 0], [0.5, 1], [3.4, 1], [4.2, 0]])
+  const shake = track(u, [[1, 0], [1.5, 0.5], [2.1, -0.5], [2.7, 0.3], [3.2, 0]])
+  return {
+    motion: { ...squash(still(), -0.02 * k), rot: 0 },
+    face: { ...rest(), headY: -0.45 * k, headX: shake * 0.3, eyeY: -0.6 * k, brow: -0.2 * k, mouth: 0 },
+    fx: rising(u, 'drop', 1, 1.2, 1, 1.8)
+  }
+}
+
+/** Wide eyes, a gulp, then a quick look to each side. */
+const jitter: Gesture = (u) => {
+  const look = track(u, [[0.6, 0], [0.8, 1], [1.3, 1], [1.5, -1], [2, -1], [2.3, 0]])
+  return {
+    motion: squash(still(), track(u, [[0, 0], [0.1, 0.02], [0.4, -0.012], [1, 0]])),
+    face: { ...rest(), headY: 0.1, eyeX: look * 0.8, headX: look * 0.15, brow: 0.3, mouth: track(u, [[0, 0], [0.12, 0.35], [0.5, 0]]) },
+    fx: rising(u, 'drop', 1, 0.5, 1, 1.5)
+  }
+}
+
+/** Chin on the spot: looks up, taps a finger on the temple (a small nod), thinks again. */
+const hmm: Gesture = (u) => {
+  const k = track(u, [[0, 0], [0.4, 1], [3.6, 1], [4.4, 0]])
+  const nod = track(u, [[1.2, 0], [1.4, -0.3], [1.7, 0.1], [2, -0.25], [2.4, 0]])
+  return {
+    motion: { ...still(), rot: -k * 0.01 },
+    face: { ...rest(), headZ: -k * 0.5, headX: -k * 0.2, headY: k * 0.15 + nod, eyeX: -k * 0.5, eyeY: k * 0.55, brow: k * 0.2 },
+    fx: dots(u, 0.2, -1)
+  }
+}
+
+const GESTURES: Record<Mood, readonly [Gesture, Gesture, Gesture]> = {
+  happy: [cheer, sway, bounce],
+  worried: [fret, puzzle, jitter],
+  sad: [slump, mope, droop],
+  think: [ponder, idea, hmm]
 }
 
 /** The mood's frame `elapsed` seconds after it started. */
