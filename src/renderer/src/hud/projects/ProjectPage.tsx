@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { PresetSelect } from '../common/PresetSelect'
 import type { PresetId } from '@shared/projects/permissionPresets'
 import { NotesTodo } from './NotesTodo'
@@ -39,6 +39,9 @@ export function ProjectPage({ project, onBack, onOpenSession, onOpenUsage }: Pro
   const [week, setWeek] = useState<UsageNumbers | null>(null)
   const [preset, setPreset] = useState<PresetId | null>(null)
   const branch = useNewBranch(project.path, true)
+  // The page is reused between projects: late replies check which one is shown now.
+  const shownPath = useRef(project.path)
+  shownPath.current = project.path
 
   useEffect(() => {
     let live = true
@@ -164,10 +167,12 @@ export function ProjectPage({ project, onBack, onOpenSession, onOpenUsage }: Pro
               disabled={preset === null}
               onPick={(p) => {
                 setError(null)
+                const path = project.path
+                const shown = (): boolean => shownPath.current === path
                 window.hub.sessions
-                  .setProjectPreset(project.path, p)
-                  .then(() => setPreset(p))
-                  .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+                  .setProjectPreset(path, p)
+                  .then(() => shown() && setPreset(p))
+                  .catch((e: unknown) => shown() && setError(e instanceof Error ? e.message : String(e)))
               }}
             />
           </label>

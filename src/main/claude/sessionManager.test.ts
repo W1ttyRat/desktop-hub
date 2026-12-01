@@ -280,6 +280,28 @@ describe('SessionManager', () => {
       mgr.closeAll()
     })
 
+    it('switching to lockdown denies open prompts for blocked tools, before the mode call returns', async () => {
+      const { mgr, fq, events } = setup()
+      const tab = mgr.open('C:/proj')
+      const edit = ask(fq, 'Edit', { file_path: 'a.txt' })
+      await settle()
+      const switching = mgr.setPreset(tab, 'lockdown')
+      expect(await denied(fq.options(), 'Edit')).toBe(true)
+      expect(await edit).toMatchObject({ behavior: 'deny' })
+      await switching
+      expect(events.filter((e) => e.kind === 'permission_resolved')).toHaveLength(1)
+      mgr.closeAll()
+    })
+
+    it('a failed switch to lockdown keeps the old preset', async () => {
+      const { mgr, fq } = setup()
+      const tab = mgr.open('C:/proj')
+      fq.calls.setPermissionMode.mockRejectedValueOnce(new Error('nope'))
+      await expect(mgr.setPreset(tab, 'lockdown')).rejects.toThrow('nope')
+      expect(await denied(fq.options(), 'Edit')).toBe(false)
+      mgr.closeAll()
+    })
+
     it('abort and tab close deny pending requests', async () => {
       const { mgr, fq, events } = setup()
       const tab = mgr.open('C:\proj')

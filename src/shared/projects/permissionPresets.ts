@@ -16,12 +16,15 @@ interface Preset {
 }
 
 /** No shell, edit, MCP, subagent or ExitPlanMode: anything not listed here is denied. */
-const READ_ONLY_TOOLS = ['Read', 'Glob', 'Grep', 'LS', 'NotebookRead', 'TodoWrite', 'WebSearch', 'WebFetch', 'AskUserQuestion']
+const READ_ONLY_TOOLS = [
+  'Read', 'Glob', 'Grep', 'LSP', 'WebSearch', 'WebFetch', 'AskUserQuestion', 'ToolSearch',
+  'TodoWrite', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate'
+]
 
 export const PRESETS: Record<PresetId, Preset> = {
   lockdown: { label: 'Lockdown', hint: 'Plan mode, read-only tools', mode: 'plan', onlyTools: READ_ONLY_TOOLS },
-  guarded: { label: 'Guarded', hint: 'Asks before edits and commands', mode: 'default' },
-  trusted: { label: 'Trusted', hint: 'Accepts edits, asks before commands', mode: 'acceptEdits' },
+  guarded: { label: 'Guarded', hint: 'Asks before edits and commands, unless always allowed', mode: 'default' },
+  trusted: { label: 'Trusted', hint: 'Accepts edits, asks before commands unless always allowed', mode: 'acceptEdits' },
   full: { label: 'Full', hint: 'Bypass: runs every tool without asking', mode: 'bypassPermissions' }
 }
 
@@ -36,7 +39,11 @@ export function presetDenies(preset: PresetId, overridden: boolean, toolName: st
   return !overridden && only !== undefined && !only.includes(toolName)
 }
 
-/** "Custom": the mode no longer matches the preset, or an always-allow rule was added in this session. */
-export function isCustom(preset: PresetId, mode: PermissionModeId, addedRule: boolean): boolean {
+/**
+ * "Custom": the mode no longer matches the preset, or an always-allow rule was added in this session. Never while
+ * the preset's deny rules are enforced, so the preset's name stays visible.
+ */
+export function isCustom(preset: PresetId, mode: PermissionModeId, addedRule: boolean, overridden: boolean): boolean {
+  if (PRESETS[preset].onlyTools && !overridden) return false
   return addedRule || mode !== PRESETS[preset].mode
 }

@@ -37,6 +37,7 @@ export interface SessionManagerDeps {
 }
 
 interface PendingPermission {
+  toolName: string
   resolve: (r: PermissionResult) => void
   rules: PermissionRule[]
   updates: ReturnType<typeof sessionAllowUpdate>
@@ -221,10 +222,21 @@ export class SessionManager {
     this.applyMode(tab, mode)
   }
 
-  /** Override the preset for this session; resets any custom changes made by hand. */
+  /** Override the preset for this session. Resets "Custom"; "Always allow" rules still apply. */
   async setPreset(tabId: string, preset: PresetId): Promise<void> {
     const tab = this.need(tabId)
-    await tab.query.setPermissionMode(PRESETS[preset].mode)
+    const before = { preset: tab.preset, overridden: tab.overridden }
+    // A preset with deny rules holds from now, not only once the mode call returns.
+    if (PRESETS[preset].onlyTools) {
+      Object.assign(tab, { preset, overridden: false })
+      this.denyBlockedPending(tab)
+    }
+    try {
+      await tab.query.setPermissionMode(PRESETS[preset].mode)
+    } catch (e) {
+      Object.assign(tab, before)
+      throw e
+    }
     tab.preset = preset
     tab.overridden = false
     tab.addedRule = false
@@ -233,12 +245,25 @@ export class SessionManager {
 
   private applyMode(tab: Tab, mode: PermissionModeId): void {
     tab.mode = mode
+    this.denyBlockedPending(tab)
     this.emit(tab, { kind: 'mode', mode })
     this.emitPreset(tab)
   }
 
+  /** Prompts opened before the deny rules took hold already passed the hook, so they are denied here. */
+  private denyBlockedPending(tab: Tab): void {
+    for (const p of [...tab.pending.values()]) {
+      if (presetDenies(tab.preset, tab.overridden, p.toolName)) p.resolve({ behavior: 'deny', message: this.denyReason(tab) })
+    }
+  }
+
+  private denyReason(tab: Tab): string {
+    return `The ${PRESETS[tab.preset].label} preset allows only read-only tools.`
+  }
+
   private emitPreset(tab: Tab): void {
-    this.emit(tab, { kind: 'preset', preset: tab.preset, custom: isCustom(tab.preset, tab.mode, tab.addedRule) })
+    const custom = isCustom(tab.preset, tab.mode, tab.addedRule, tab.overridden)
+    this.emit(tab, { kind: 'preset', preset: tab.preset, custom })
   }
 
   private checkPreset(tab: Tab, input: HookInput): HookJSONOutput {
@@ -247,7 +272,7 @@ export class SessionManager {
       hookSpecificOutput: {
         hookEventName: 'PreToolUse',
         permissionDecision: 'deny',
-        permissionDecisionReason: `The ${PRESETS[tab.preset].label} preset allows only read-only tools.`
+        permissionDecisionReason: this.denyReason(tab)
       }
     }
   }
@@ -289,7 +314,7 @@ export class SessionManager {
         if (tab.pending.delete(requestId)) this.emit(tab, { kind: 'permission_resolved', requestId })
         resolve(r)
       }
-      tab.pending.set(requestId, { resolve: done, rules, updates: sessionAllowUpdate(rules) })
+      tab.pending.set(requestId, { toolName, resolve: done, rules, updates: sessionAllowUpdate(rules) })
       o.signal.addEventListener('abort', () => done({ behavior: 'deny', message: 'Cancelled.' }), { once: true })
       this.emit(tab, {
         kind: 'permission_request',
