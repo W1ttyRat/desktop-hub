@@ -199,6 +199,14 @@ all. Older detail: `git log -p docs/DECISIONS.md`.
   threats, no engine analysis.
 - Rejected: Rive (free export watermark).
 
+## Licence
+- The project is GPL-3.0-or-later (`LICENSE`, `package.json`). Stockfish.js is GPL-3.0 and bundled, so the combined app
+  must be GPL-3.0 anyway; espeak-ng (GPL-3) points the same way. Public source here is the Stockfish source offer, and
+  its licence text already ships in the installer.
+- Mascot art is not licensed by the GPL grant (README says so).
+- Still blocks going public: Cubism Core is proprietary and not GPL-compatible (see "Live2D"). Issue 26 does not
+  resolve that.
+
 ## Live2D
 - A per-character style, rendered offscreen and blitted into the mascot canvas so zap, glitch and pet geometry work.
   Illustrated is the fallback. One WebGL renderer per window (Cubism shader singleton).

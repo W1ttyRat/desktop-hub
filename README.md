@@ -121,12 +121,13 @@ Built with Electron, React, TypeScript, electron-vite, electron-builder, the Cla
 
 ## License
 
-No license has been chosen yet, so no permission to use, copy or distribute this project is granted
-([issue 26](../../issues/26)).
+The project's own code is under the [GPL-3.0-or-later](LICENSE), because it bundles the GPL-3.0 chess engine
+(see [decisions](docs/DECISIONS.md#licence)). The mascot art is not covered by it.
 
 Third-party parts keep their own terms. In particular:
 
-- The chess opponent, [Stockfish.js](https://github.com/nmrugg/stockfish.js), is GPL-3.0.
+- The chess opponent, [Stockfish.js](https://github.com/nmrugg/stockfish.js), is GPL-3.0. Its licence text ships in
+  the installer, and this repository is the corresponding source.
 - Live2D Cubism Core (`resources/live2d/core/`) is proprietary software of Live2D Inc. under the
   [Live2D Proprietary Software License Agreement](https://www.live2d.com/eula/live2d-proprietary-software-license-agreement_en.html).
 - The voice runtime and models have their own licenses. One question about them is still open (see

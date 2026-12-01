@@ -7,8 +7,6 @@ Verified only by code, tests or automation (or not at all); each still needs a b
 - API-key mode (a) end to end with a real key, incl. "fresh lines" (direct Haiku call) and its usage entry.
 - Packaged build: run the NSIS installer UI.
 - Before giving others a build with Cubism Core, meet Live2D's redistribution and publication terms.
-- Stockfish.js (the chess opponent) is GPL-3.0: before giving the app to others, meet its terms (licence text is
-  shipped; the source offer is not) or swap the engine.
 - Settle the espeak-ng (GPL-3) question for the speech runtime (see DECISIONS "Voice").
 
 ## App
