@@ -27,6 +27,10 @@ const api: HubApi = {
     get: () => ipcRenderer.invoke(IPC.themeGet),
     set: (theme) => ipcRenderer.invoke(IPC.themeSet, theme)
   },
+  firstRun: {
+    isDone: () => ipcRenderer.invoke(IPC.firstRunGet),
+    setDone: (done) => ipcRenderer.invoke(IPC.firstRunSet, done)
+  },
   appearance: {
     get: () => ipcRenderer.invoke(IPC.appearanceGet),
     set: (next) => ipcRenderer.invoke(IPC.appearanceSet, next),

@@ -74,6 +74,12 @@ export function registerIpc(): void {
     clipboard.writeText(text)
   })
 
+  ipcMain.handle(IPC.firstRunGet, () => settings().get('firstRunDone') === true)
+  ipcMain.handle(IPC.firstRunSet, (_e, done: unknown) => {
+    if (typeof done !== 'boolean') throw new Error('Invalid value')
+    settings().set('firstRunDone', done)
+  })
+
   ipcMain.handle(IPC.authGetState, () => getAuthState())
   ipcMain.handle(IPC.authChoose, (_e, choice: unknown) => chooseAuth(validateChoice(choice)))
   ipcMain.handle(IPC.authReset, () => resetAuth())

@@ -19,6 +19,11 @@ export interface UiApi {
     get(): Promise<ThemeId>
     set(theme: ThemeId): Promise<void>
   }
+  firstRun: {
+    /** True once the first-run setup was finished or skipped (always true for installs from before it). */
+    isDone(): Promise<boolean>
+    setDone(done: boolean): Promise<void>
+  }
   appearance: {
     get(): Promise<Appearance>
     /** Main clamps the value, zooms the HUD and returns what was stored. */
@@ -58,6 +63,8 @@ export const uiChannels = {
   winClose: 'win:close',
   themeGet: 'theme:get',
   themeSet: 'theme:set',
+  firstRunGet: 'first-run:get',
+  firstRunSet: 'first-run:set',
   appearanceGet: 'appearance:get',
   appearanceSet: 'appearance:set',
   appearanceReset: 'appearance:reset',

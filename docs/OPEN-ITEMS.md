@@ -144,3 +144,7 @@ Verified only by code, tests or automation (or not at all); each still needs a b
   `split_nyx.py` and re-import).
 - Shard: the long hair lock changes sides between the standing and walking model (front vs mirrored 3/4 view). Decide
   whether that is acceptable.
+
+## First-run setup (issue 11)
+- Not checked in the running app: fresh user data folder, full flow and skip-all end on a working HUD, all 3 themes,
+  and "Run setup again" in Home > Link status. Unit tests cover only the step and upgrade logic.
