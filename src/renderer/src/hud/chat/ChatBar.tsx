@@ -1,6 +1,7 @@
 // The bar above a chat: session switcher, model and permission mode pickers, terminal toggle, cost and status.
 import { PERMISSION_MODE_IDS, type PermissionModeId } from "@shared/ipc";
 import type { ChatState } from "./chatState";
+import { PresetSelect } from "../common/PresetSelect";
 import { LimitMeters } from "../home/LimitMeters";
 import { SessionSwitcher } from "../sessions/SessionSwitcher";
 import type { Sessions, TabInfo } from "../sessions/useSessions";
@@ -75,6 +76,15 @@ export function ChatBar({
             </option>
           ))}
         </select>
+      </label>
+      <label className="row">
+        <span className="dim">Preset</span>
+        <PresetSelect
+          value={chat.preset?.id ?? null}
+          custom={chat.preset?.custom}
+          disabled={dead}
+          onPick={(p) => attempt(window.hub.sessions.setPreset(tabId, p))}
+        />
       </label>
       <label className="row">
         <span className="dim">Mode</span>

@@ -1,3 +1,4 @@
+import type { PresetId } from '@shared/projects/permissionPresets'
 import type { PermissionModeId, SessionCommand, SessionEventBody, SessionModel, SessionStatus } from '@shared/ipc'
 
 export type PermissionRequest = Extract<SessionEventBody, { kind: 'permission_request' }>
@@ -19,6 +20,8 @@ export interface ChatState {
   /** Cumulative `total_cost_usd` from the latest result message. */
   costUsd: number
   mode: PermissionModeId
+  /** Null until main reports it (and for history-only tabs). */
+  preset: { id: PresetId; custom: boolean } | null
   /** Tool approvals waiting for the user, oldest first. */
   pending: PermissionRequest[]
 }
@@ -32,6 +35,7 @@ export const emptyChat = (): ChatState => ({
   commands: [],
   costUsd: 0,
   mode: 'default',
+  preset: null,
   pending: []
 })
 
@@ -61,6 +65,8 @@ export function reduceChat(s: ChatState, e: SessionEventBody): ChatState {
       }
     case 'mode':
       return { ...s, mode: e.mode }
+    case 'preset':
+      return { ...s, preset: { id: e.preset, custom: e.custom } }
     case 'permission_request':
       return s.pending.some((p) => p.requestId === e.requestId) ? s : { ...s, pending: [...s.pending, e] }
     case 'permission_resolved':

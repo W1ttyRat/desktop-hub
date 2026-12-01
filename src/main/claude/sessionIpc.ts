@@ -11,6 +11,7 @@ import {
 } from '@shared/ipc'
 import type { GitActionResult } from '@shared/git/git'
 import type { WorktreesInfo } from '@shared/git/worktree'
+import { isPresetId, type PresetId } from '@shared/projects/permissionPresets'
 import { changed as gitChanged } from '../git/gitIpc'
 import { baseBranch, createWorktree, listWorktrees, mergeWorktree, removeWorktree, worktreeOwner } from '../git/worktrees'
 import { settings } from '../store/settings'
@@ -32,6 +33,7 @@ import { recordSession } from '../usage/usageIpc'
 import { limits, limitsOnEvent, limitsOnTurnEnd } from '../limits/limitsIpc'
 
 let manager: SessionManager | null = null
+const permissions = createPermissionStore()
 const trust = createTrustStore()
 
 const sessionIndex = (): ReturnType<typeof createSessionIndex> =>
@@ -71,7 +73,7 @@ function getManager(): SessionManager {
     onRateLimit: limitsOnEvent,
     onTurnEnd: limitsOnTurnEnd,
     index: sessionIndex(),
-    permissions: createPermissionStore(),
+    permissions,
     pathExists: existsSync,
     isTrusted: (cwd) => trust.has(cwd)
   })
@@ -80,6 +82,11 @@ function getManager(): SessionManager {
 
 const str = (v: unknown, what: string): string => {
   if (typeof v !== 'string' || !v) throw new Error(`Invalid ${what}`)
+  return v
+}
+
+const presetArg = (v: unknown): PresetId => {
+  if (!isPresetId(v)) throw new Error('Invalid preset')
   return v
 }
 
@@ -168,6 +175,13 @@ export function registerSessionIpc(): void {
     if (!PERMISSION_MODE_IDS.includes(mode as PermissionModeId)) throw new Error('Invalid permission mode')
     return getManager().setPermissionMode(str(tabId, 'tab'), mode as PermissionModeId)
   })
+  ipcMain.handle(IPC.sessionSetPreset, (_e, tabId: unknown, preset: unknown) =>
+    getManager().setPreset(str(tabId, 'tab'), presetArg(preset))
+  )
+  ipcMain.handle(IPC.sessionProjectPreset, async (_e, path: unknown) => permissions.preset(await knownPath(path)))
+  ipcMain.handle(IPC.sessionSetProjectPreset, async (_e, path: unknown, preset: unknown) =>
+    permissions.setPreset(await knownPath(path), presetArg(preset))
+  )
   ipcMain.handle(IPC.sessionRespondPermission, (_e, tabId: unknown, requestId: unknown, decision: unknown) => {
     if (decision !== 'allow' && decision !== 'deny' && decision !== 'always') throw new Error('Invalid decision')
     getManager().respondPermission(str(tabId, 'tab'), str(requestId, 'request'), decision)

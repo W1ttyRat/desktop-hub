@@ -11,6 +11,8 @@ import {
   stringToRule
 } from './permissions'
 
+const noPresets = { get: () => ({}), set: () => undefined }
+
 describe('rule <-> string', () => {
   it('formats bare and content rules', () => {
     expect(ruleToString({ toolName: 'Edit' })).toBe('Edit')
@@ -96,13 +98,13 @@ describe('permission store', () => {
   }
   it('persists per project path (case-insensitive key), de-duplicated', () => {
     const kv = mem()
-    const s = createPermissionStoreOn(kv)
+    const s = createPermissionStoreOn(kv, noPresets)
     s.add('C:\\Proj', [{ toolName: 'Edit' }])
     s.add('c:\\proj', [{ toolName: 'Edit' }, { toolName: 'Bash', ruleContent: 'ls' }])
     expect(s.list('C:\\PROJ')).toHaveLength(2)
     expect(s.list('C:\\other')).toEqual([])
     // a "restart" is a new store over the same backing data
-    expect(createPermissionStoreOn(kv).list('c:\\proj')).toHaveLength(2)
+    expect(createPermissionStoreOn(kv, noPresets).list('c:\\proj')).toHaveLength(2)
     s.remove('c:\\proj', { toolName: 'Edit' })
     expect(s.list('c:\\proj')).toEqual([{ toolName: 'Bash', ruleContent: 'ls' }])
   })

@@ -1,5 +1,6 @@
 // IPC: Claude session contracts.
 import type { WorktreeRef } from '../git/worktree'
+import type { PresetId } from '../projects/permissionPresets'
 
 /** One resumable session in the hub's own index (the SDK keeps the transcript itself). */
 export interface SessionIndexEntry {
@@ -47,6 +48,8 @@ export type SessionEventBody =
   | { kind: 'result'; costUsd: number; isError: boolean; error?: string }
   | { kind: 'notice'; text: string }
   | { kind: 'mode'; mode: PermissionModeId }
+  /** The session's permission preset; `custom` once the mode or rules were changed by hand. */
+  | { kind: 'preset'; preset: PresetId; custom: boolean }
   /** Claude wants to use a tool and the mode says to ask. Answer with `sessions.respondPermission`. */
   | {
       kind: 'permission_request'
@@ -88,6 +91,11 @@ export interface SessionsApi {
     setModel(tabId: string, model: string): Promise<void>
     setPermissionMode(tabId: string, mode: PermissionModeId): Promise<void>
     respondPermission(tabId: string, requestId: string, decision: PermissionDecision): Promise<void>
+    /** Override the preset for this session only. */
+    setPreset(tabId: string, preset: PresetId): Promise<void>
+    /** The preset new sessions of this project start with. */
+    projectPreset(path: string): Promise<PresetId>
+    setProjectPreset(path: string, preset: PresetId): Promise<void>
     close(tabId: string): Promise<void>
     /** Has the user trusted this folder's own `.claude/` settings? New tabs load them only when true. */
     trusted(path: string): Promise<boolean>
@@ -105,6 +113,9 @@ export const sessionsChannels = {
   sessionSetModel: 'session:set-model',
   sessionSetPermissionMode: 'session:set-permission-mode',
   sessionRespondPermission: 'session:respond-permission',
+  sessionSetPreset: 'session:set-preset',
+  sessionProjectPreset: 'session:project-preset',
+  sessionSetProjectPreset: 'session:set-project-preset',
   sessionClose: 'session:close',
   sessionList: 'session:list',
   sessionTrusted: 'session:trusted',

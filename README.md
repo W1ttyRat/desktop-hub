@@ -20,7 +20,7 @@ also lives on your desktop. Powered by Claude.
 
 - **Projects:** lists the top-level folders in `%USERPROFILE%\Documents` plus folders you add, with git activity,
   sorting, filters, pinning and a page per project.
-- **Sessions:** Claude Agent SDK sessions in tabs, with resume, permission modes (including plan and bypass), per-project
+- **Sessions:** Claude Agent SDK sessions in tabs, with resume, permission presets and modes (including plan and bypass), per-project
   "always allow" rules, folder trust and an optional new git branch and worktree for each session.
 - **Tools:** a Git panel, a terminal with saved commands, a built-in browser tab, a command palette (Ctrl+K) and a
   global quick-prompt hotkey (Ctrl+Alt+H by default).

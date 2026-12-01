@@ -13,6 +13,9 @@ Verified only by code, tests or automation (or not at all); each still needs a b
 - Settle the espeak-ng (GPL-3) question for the speech runtime (see DECISIONS "Voice").
 
 ## App
+- Permission presets in a live session: for each preset try one edit and one command (Lockdown blocks both, also with
+  an "always allow" rule; Guarded asks for both; Trusted asks only for the command; Full asks for neither); preset
+  chip in the tab, "Custom" after a mode change, Full confirm.
 - Tray right-click Quit and Show; native "+ Add folder" picker.
 - Global hotkey (Ctrl+Alt+H) pressed with another app focused; hold-to-talk with a real microphone.
 - Click each toast (task, briefing, report); see the tray badge dot and tooltip.

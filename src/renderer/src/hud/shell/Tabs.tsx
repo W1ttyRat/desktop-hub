@@ -1,3 +1,4 @@
+import { PRESETS } from '@shared/projects/permissionPresets'
 import type { ChatState } from '../chat/chatState'
 import type { Sessions } from '../sessions/useSessions'
 import { useTabTask } from './tasksStore'
@@ -63,6 +64,11 @@ export function Tabs({ s, b, onHome, onNew }: { s: Sessions; b: BrowserTabs; onH
             >
               <TabDot tabId={t.tabId} status={chat?.status ?? 'starting'} />
               {t.name}
+              {chat?.preset && (
+                <span className="chip" data-testid="tab-preset">
+                  {chat.preset.custom ? 'Custom' : PRESETS[chat.preset.id].label}
+                </span>
+              )}
               {t.worktree && <span className="chip mono" data-testid="tab-branch">{t.worktree.branch}</span>}
             </button>
             <button className="tab-x" aria-label={`Close ${t.name}`} onClick={() => s.close(t.tabId)}>

@@ -34,7 +34,13 @@ all. Older detail: `git log -p docs/DECISIONS.md`.
 - Markdown: `marked` with raw HTML escaped, then `DOMPurify`.
 
 ## Permissions and sessions
-- Sessions start in `default` with `allowDangerouslySkipPermissions: true` so the HUD can switch to bypass later
+- Presets (Lockdown, Guarded default, Trusted, Full) are a mode plus, for Lockdown only, a tool allow-list
+  (`shared/projects/permissionPresets.ts`). The deny is a `PreToolUse` hook: it applies in every mode, beats allow
+  rules and follows mid-session switches, unlike `disallowedTools`. A hand-picked other mode lifts it and shows
+  "Custom", as does a new "Always allow" (never while the deny holds). Picking a preset resets only the label:
+  "Always allow" rules still apply. The project default lives in `permissions.json`; a session override is not
+  saved, so a resumed session gets the project default.
+- Sessions start in the preset's mode with `allowDangerouslySkipPermissions: true` so the HUD can switch to bypass later
   (confirm + banner). The CLI may change mode itself: follow `system/status.permissionMode`.
 - "Always allow" rules live in the hub's `permissions.json` per project, never in the repo. From CLI suggestions keep
   only `addRules` + `allow`, returned with `destination: 'session'`.

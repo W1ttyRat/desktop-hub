@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import type { CanUseTool, Options, PermissionResult, Query, SDKMessage, SDKRateLimitInfo, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk'
+import type { CanUseTool, HookCallback, HookInput, HookJSONOutput, Options, PermissionResult, Query, SDKMessage, SDKRateLimitInfo, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk'
 import type { PermissionDecision, PermissionModeId, SessionEvent, SessionEventBody, SessionStatus } from '@shared/ipc'
 import type { PermissionStore } from '../store/permissions'
 import type { SessionIndex } from '../store/sessions'
 import { AsyncQueue } from './asyncQueue'
 import type { WorktreeRef } from '@shared/git/worktree'
+import { isCustom, presetDenies, PRESETS, type PresetId } from '@shared/projects/permissionPresets'
 import type { UsageNumbers } from '@shared/metrics/usage'
 import { modelsFromSdk } from '@shared/metrics/usage'
 import { mapMessageBody } from './mapMessage'
@@ -36,6 +37,7 @@ export interface SessionManagerDeps {
 }
 
 interface PendingPermission {
+  toolName: string
   resolve: (r: PermissionResult) => void
   rules: PermissionRule[]
   updates: ReturnType<typeof sessionAllowUpdate>
@@ -58,6 +60,10 @@ interface Tab {
   firstPrompt: string | null
   closed: boolean
   mode: PermissionModeId
+  preset: PresetId
+  /** The user picked a mode other than the preset's by hand: the preset's deny rules are lifted. */
+  overridden: boolean
+  addedRule: boolean
   pending: Map<string, PendingPermission>
   /** The user stopped the running reply; its result is "Stopped", not a failure. */
   interrupted?: boolean
@@ -87,6 +93,8 @@ export class SessionManager {
     dir: string,
     abort: AbortController,
     canUseTool: CanUseTool,
+    mode: PermissionModeId,
+    denyHook: HookCallback,
     resume?: string
   ): Options {
     return {
@@ -96,10 +104,12 @@ export class SessionManager {
       // Auto-approves only; does not restrict tools. This project's always-allow rules from the hub's store.
       // No bare 'Skill': it would auto-approve every skill call and shadow canUseTool.
       allowedTools: rulesToAllowedTools(this.deps.permissions.list(cwd)),
-      permissionMode: 'default',
-      // Lets the user switch to bypassPermissions mid-session; the session still starts in 'default'.
+      permissionMode: mode,
+      // Needed for the Full preset and for switching to bypassPermissions mid-session.
       allowDangerouslySkipPermissions: true,
       canUseTool,
+      // Preset deny rules. A hook runs in every mode and beats allow rules, and it follows mid-session changes.
+      hooks: { PreToolUse: [{ hooks: [denyHook] }] },
       env: this.deps.getEnv(),
       pathToClaudeCodeExecutable: this.deps.executablePath(),
       abortController: abort,
@@ -129,6 +139,7 @@ export class SessionManager {
     const dir = wt?.path ?? cwd
     const abort = new AbortController()
     const queue = new AsyncQueue<SDKUserMessage>()
+    const preset = this.deps.permissions.preset(cwd)
     // The tab is built first so canUseTool can reach it; `query` is assigned right after.
     const tab = {
       id: randomUUID(),
@@ -142,16 +153,29 @@ export class SessionManager {
       title: resumeSessionId ? (this.deps.index.get(resumeSessionId)?.title ?? null) : null,
       firstPrompt: resumeSessionId ? (this.deps.index.get(resumeSessionId)?.firstPrompt ?? null) : null,
       closed: false,
-      mode: 'default',
+      mode: PRESETS[preset].mode,
+      preset,
+      overridden: false,
+      addedRule: false,
       pending: new Map()
     } as Tab
     tab.query = this.deps.queryFn({
       prompt: queue,
-      options: this.buildOptions(cwd, dir, abort, (name, input, o) => this.askPermission(tab, name, input, o), resumeSessionId)
+      options: this.buildOptions(
+        cwd,
+        dir,
+        abort,
+        (name, input, o) => this.askPermission(tab, name, input, o),
+        tab.mode,
+        async (input) => this.checkPreset(tab, input),
+        resumeSessionId
+      )
     })
     this.tabs.set(tab.id, tab)
     this.deps.onOpen?.(tab.id, cwd, dir)
     this.setStatus(tab, 'starting')
+    this.emit(tab, { kind: 'mode', mode: tab.mode })
+    this.emitPreset(tab)
     void this.pump(tab)
     void this.handshake(tab)
     return tab.id
@@ -194,8 +218,63 @@ export class SessionManager {
   async setPermissionMode(tabId: string, mode: PermissionModeId): Promise<void> {
     const tab = this.need(tabId)
     await tab.query.setPermissionMode(mode)
+    tab.overridden = mode !== PRESETS[tab.preset].mode
+    this.applyMode(tab, mode)
+  }
+
+  /** Override the preset for this session. Resets "Custom"; "Always allow" rules still apply. */
+  async setPreset(tabId: string, preset: PresetId): Promise<void> {
+    const tab = this.need(tabId)
+    const before = { preset: tab.preset, overridden: tab.overridden }
+    // A preset with deny rules holds from now, not only once the mode call returns.
+    if (PRESETS[preset].onlyTools) {
+      Object.assign(tab, { preset, overridden: false })
+      this.denyBlockedPending(tab)
+    }
+    try {
+      await tab.query.setPermissionMode(PRESETS[preset].mode)
+    } catch (e) {
+      Object.assign(tab, before)
+      throw e
+    }
+    tab.preset = preset
+    tab.overridden = false
+    tab.addedRule = false
+    this.applyMode(tab, PRESETS[preset].mode)
+  }
+
+  private applyMode(tab: Tab, mode: PermissionModeId): void {
     tab.mode = mode
+    this.denyBlockedPending(tab)
     this.emit(tab, { kind: 'mode', mode })
+    this.emitPreset(tab)
+  }
+
+  /** Prompts opened before the deny rules took hold already passed the hook, so they are denied here. */
+  private denyBlockedPending(tab: Tab): void {
+    for (const p of [...tab.pending.values()]) {
+      if (presetDenies(tab.preset, tab.overridden, p.toolName)) p.resolve({ behavior: 'deny', message: this.denyReason(tab) })
+    }
+  }
+
+  private denyReason(tab: Tab): string {
+    return `The ${PRESETS[tab.preset].label} preset allows only read-only tools.`
+  }
+
+  private emitPreset(tab: Tab): void {
+    const custom = isCustom(tab.preset, tab.mode, tab.addedRule, tab.overridden)
+    this.emit(tab, { kind: 'preset', preset: tab.preset, custom })
+  }
+
+  private checkPreset(tab: Tab, input: HookInput): HookJSONOutput {
+    if (input.hook_event_name !== 'PreToolUse' || !presetDenies(tab.preset, tab.overridden, input.tool_name)) return {}
+    return {
+      hookSpecificOutput: {
+        hookEventName: 'PreToolUse',
+        permissionDecision: 'deny',
+        permissionDecisionReason: this.denyReason(tab)
+      }
+    }
   }
 
   respondPermission(tabId: string, requestId: string, decision: PermissionDecision): void {
@@ -210,6 +289,8 @@ export class SessionManager {
     }
     if (decision === 'always' && p.rules.length) {
       this.deps.permissions.add(tab.cwd, p.rules)
+      tab.addedRule = true
+      this.emitPreset(tab)
       p.resolve({ behavior: 'allow', updatedPermissions: p.updates })
     } else {
       p.resolve({ behavior: 'allow' })
@@ -233,7 +314,7 @@ export class SessionManager {
         if (tab.pending.delete(requestId)) this.emit(tab, { kind: 'permission_resolved', requestId })
         resolve(r)
       }
-      tab.pending.set(requestId, { resolve: done, rules, updates: sessionAllowUpdate(rules) })
+      tab.pending.set(requestId, { toolName, resolve: done, rules, updates: sessionAllowUpdate(rules) })
       o.signal.addEventListener('abort', () => done({ behavior: 'deny', message: 'Cancelled.' }), { once: true })
       this.emit(tab, {
         kind: 'permission_request',
@@ -350,8 +431,7 @@ export class SessionManager {
     }
     if (m.type === 'system' && m.subtype === 'status' && m.permissionMode && m.permissionMode !== tab.mode) {
       // The CLI changed the mode itself (e.g. plan → default after the plan is approved).
-      tab.mode = m.permissionMode
-      this.emit(tab, { kind: 'mode', mode: m.permissionMode })
+      this.applyMode(tab, m.permissionMode)
       return
     }
     if (m.type === 'rate_limit_event') {
