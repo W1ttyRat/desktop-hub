@@ -70,6 +70,9 @@ IPC types are in `src/shared/ipc/` (one module per domain), the bridge in `src/p
 - Claude Markdown: raw HTML off and sanitized. Links only via `shell.openExternal` after an `http(s)` check.
 - API keys only in `safeStorage`; never logged, in IPC responses or committed. A pre-commit hook blocks staged
   `sk-ant-` strings; don't bypass it.
+- Never commit or push secrets, `.env` files, tokens, credentials or personal data (private keys, other people's
+  data, saved chats or logs). Check staged files before every commit. The user's GitHub email and Windows username
+  are fine to show.
 - Local-login mode exists only when the compile-time flag `ALLOW_LOCAL_LOGIN` is true. Before the repo goes public,
   remove it or ship only `build:public`.
 - Never write into other repos' `.claude/` folders. The only Claude setting the hub writes is its own hook entry in
