@@ -14,11 +14,17 @@ import { getSpeakReplies } from './voiceSettings'
 export function useVoiceReplies(activeTab: string | null): void {
   const active = useRef(activeTab)
   const prevActive = useRef(activeTab)
+  /** Utterances started and not yet ended: only the last end event may close the bubble. */
+  const pending = useRef(0)
 
   useEffect(() => {
     active.current = activeTab
     // Switching tabs or going Home cuts off a reply that belongs to the tab you left.
-    if (prevActive.current !== activeTab) void window.hub.voice.stopSpeaking()
+    if (prevActive.current !== activeTab) {
+      void window.hub.voice.stopSpeaking()
+      pending.current = 0
+      personaSpeaker.endReply()
+    }
     prevActive.current = activeTab
   }, [activeTab])
 
@@ -28,11 +34,15 @@ export function useVoiceReplies(activeTab: string | null): void {
       const action = tracker.feed(e, active.current)
       if (action?.kind === 'stop') {
         void window.hub.voice.stopSpeaking()
+        pending.current = 0
         personaSpeaker.endReply()
-      }
-      else if (action?.kind === 'speak' && getSpeakReplies()) {
+      } else if (action?.kind === 'speak' && getSpeakReplies()) {
         personaSpeaker.sayReply(action.text)
-        void window.hub.voice.speak(action.text, getCharacter()).catch(() => personaSpeaker.endReply())
+        pending.current++
+        void window.hub.voice.speak(action.text, getCharacter()).catch(() => {
+          pending.current = Math.max(0, pending.current - 1)
+          if (pending.current === 0) personaSpeaker.endReply()
+        })
       }
     })
 
@@ -49,7 +59,8 @@ export function useVoiceReplies(activeTab: string | null): void {
         case 'error':
           mascotController.externalVisemes = false
           mascotDirector.setSpeaking(false)
-          personaSpeaker.endReply()
+          pending.current = Math.max(0, pending.current - 1)
+          if (pending.current === 0) personaSpeaker.endReply()
           mascotController.dispatch({ type: 'viseme', index: 0 })
           break
       }

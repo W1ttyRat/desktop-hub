@@ -1,3 +1,4 @@
+import { SPOKEN_MS_PER_WORD, splitWords } from '@shared/mascot/reveal'
 import {
   PersonaRateLimiter,
   pickBankLine,
@@ -73,10 +74,12 @@ export class PersonaSpeaker {
   sayReply(text: string): void {
     if (!this.settings.enabled) return
     this.set({ text, source: 'fresh', spoken: true })
+    // Fallback if no end event ever comes (no voice engine, speech cut off): the estimated speaking time plus the linger.
+    this.hideTimer = setTimeout(() => this.set(null), splitWords(text).length * SPOKEN_MS_PER_WORD + REPLY_LINGER_MS)
   }
 
   endReply(): void {
-    if (!this.line?.spoken) return
+    if (!this.line?.spoken || this.line.done) return
     this.set({ ...this.line, done: true })
     this.hideTimer = setTimeout(() => this.set(null), REPLY_LINGER_MS)
   }
