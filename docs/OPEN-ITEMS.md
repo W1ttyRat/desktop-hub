@@ -13,6 +13,9 @@ Verified only by code, tests or automation (or not at all); each still needs a b
 - Settle the espeak-ng (GPL-3) question for the speech runtime (see DECISIONS "Voice").
 
 ## App
+- Rewind in the app: three edits over three turns, "Rewind to here" on the second message with "Chat and files"; the
+  file and chat match turn 1, the message returns to the composer, and closing then resuming keeps the cut. Check the
+  hover button and the panel by eye.
 - Permission presets in a live session: for each preset try one edit and one command (Lockdown blocks both, also with
   an "always allow" rule; Guarded asks for both; Trusted asks only for the command; Full asks for neither); preset
   chip in the tab, "Custom" after a mode change, Full confirm.

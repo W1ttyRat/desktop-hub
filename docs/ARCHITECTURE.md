@@ -29,9 +29,14 @@ query({ prompt: asyncIterable, options: {
   permissionMode, canUseTool, hooks: { PreToolUse: [...] },
   env: buildChildEnv(authMode, key),              // from process.env, see claude/childEnv.ts
   pathToClaudeCodeExecutable: sdkExecutablePath(),
+  enableFileCheckpointing: true,                  // "Rewind to here"
+  resume, resumeSessionAt,                        // resumed / rewound sessions
 }})
 ```
 - `allowedTools` only auto-approves; restrict with `disallowedTools`.
+- Rewind (`claude/rewind.ts`, `SessionManager.rewind`): each sent message carries the hub's own `uuid`, which is its
+  checkpoint id. Files: `query.rewindFiles(uuid)`. Chat: the tab restarts its query with `resumeSessionAt` = the entry
+  before the message.
 - Streaming input: each tab owns a queue; an async generator yields queued user messages.
 - The `PreToolUse` hook feeds the mascot, because auto-approved calls never reach `canUseTool`.
 

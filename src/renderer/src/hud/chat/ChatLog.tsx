@@ -8,10 +8,13 @@ export function ChatLog({
   chat,
   endRef,
   onScroll,
+  onRewind,
 }: {
   chat: ChatState;
   endRef: React.RefObject<HTMLDivElement | null>;
   onScroll(e: React.UIEvent<HTMLDivElement>): void;
+  /** Absent while rewinding isn't possible (Claude busy or gone). */
+  onRewind?: (messageId: string, text: string) => void;
 }): React.JSX.Element {
   return (
     <div className="chat-log" onScroll={onScroll}>
@@ -21,7 +24,17 @@ export function ChatLog({
       {chat.items.map((i) =>
         i.kind === "user" ? (
           <Frame key={i.id} flip padded={false} className="msg user">
-            <div className="frame-in">{i.text}</div>
+            <div className="frame-in">
+              {i.text}
+              {onRewind && (
+                <button
+                  className="msg-rewind"
+                  onClick={() => onRewind(i.id.split(":")[0]!, i.text)}
+                >
+                  Rewind to here
+                </button>
+              )}
+            </div>
           </Frame>
         ) : i.kind === "text" ? (
           <div key={i.id} className="msg claude">

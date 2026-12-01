@@ -13,6 +13,8 @@ export interface SessionIndexEntry {
   lastUsed: number
   /** Set when the session runs in its own git worktree; `cwd` stays the project folder. */
   worktree?: WorktreeRef
+  /** Chat rewound with nothing sent since: resume the transcript only up to this entry. */
+  resumeAt?: string
 }
 
 export interface SessionCommand {
@@ -34,6 +36,18 @@ export type PermissionModeId = (typeof PERMISSION_MODE_IDS)[number]
 
 export type PermissionDecision = 'allow' | 'deny' | 'always'
 
+export const REWIND_SCOPES = ['both', 'chat', 'files'] as const
+export type RewindScope = (typeof REWIND_SCOPES)[number]
+
+/** What a file rewind would change (a dry run). */
+export interface RewindPreview {
+  canRewind: boolean
+  error?: string
+  files: string[]
+  insertions: number
+  deletions: number
+}
+
 /** Everything the renderer needs to draw a transcript; deliberately not the raw SDK message shape. */
 export type SessionEventBody =
   | { kind: 'status'; status: SessionStatus; error?: string }
@@ -47,6 +61,8 @@ export type SessionEventBody =
   | { kind: 'tool_result'; id: string; text: string; isError: boolean }
   | { kind: 'result'; costUsd: number; isError: boolean; error?: string }
   | { kind: 'notice'; text: string }
+  /** The chat was rewound: this user message and everything after it is gone. */
+  | { kind: 'rewound'; messageId: string }
   | { kind: 'mode'; mode: PermissionModeId }
   /** The session's permission preset; `custom` once the mode or rules were changed by hand. */
   | { kind: 'preset'; preset: PresetId; custom: boolean }
@@ -96,6 +112,9 @@ export interface SessionsApi {
     /** The preset new sessions of this project start with. */
     projectPreset(path: string): Promise<PresetId>
     setProjectPreset(path: string, preset: PresetId): Promise<void>
+    rewindPreview(tabId: string, messageId: string): Promise<RewindPreview>
+    /** Back to the moment before the user message `messageId` was sent: chat, files or both. */
+    rewind(tabId: string, messageId: string, scope: RewindScope): Promise<void>
     close(tabId: string): Promise<void>
     /** Has the user trusted this folder's own `.claude/` settings? New tabs load them only when true. */
     trusted(path: string): Promise<boolean>
@@ -116,6 +135,8 @@ export const sessionsChannels = {
   sessionSetPreset: 'session:set-preset',
   sessionProjectPreset: 'session:project-preset',
   sessionSetProjectPreset: 'session:set-project-preset',
+  sessionRewindPreview: 'session:rewind-preview',
+  sessionRewind: 'session:rewind',
   sessionClose: 'session:close',
   sessionList: 'session:list',
   sessionTrusted: 'session:trusted',

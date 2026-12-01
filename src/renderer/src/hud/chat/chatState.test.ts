@@ -35,3 +35,16 @@ describe('permission events', () => {
     expect(reduceChat(s, { kind: 'mode', mode: 'plan' }).mode).toBe('plan')
   })
 })
+
+describe('rewound', () => {
+  it('drops the message and everything after it, also for suffixed history ids', () => {
+    const s = [
+      { kind: 'user', id: 'a', text: '1' },
+      { kind: 'text', id: 'b', text: '2' },
+      { kind: 'user', id: 'c:0', text: '3' },
+      { kind: 'text', id: 'd', text: '4' }
+    ].reduce((st, e) => reduceChat(st, e as Parameters<typeof reduceChat>[1]), emptyChat())
+    expect(reduceChat(s, { kind: 'rewound', messageId: 'c' }).items.map((i) => i.id)).toEqual(['a', 'b'])
+    expect(reduceChat(s, { kind: 'rewound', messageId: 'x' })).toBe(s)
+  })
+})

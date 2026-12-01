@@ -4,8 +4,10 @@ import { getSessionMessages, query } from '@anthropic-ai/claude-agent-sdk'
 import {
   IPC,
   PERMISSION_MODE_IDS,
+  REWIND_SCOPES,
   type OpenSessionResult,
   type PermissionModeId,
+  type RewindScope,
   type SessionEvent,
   type SessionEventBody
 } from '@shared/ipc'
@@ -26,6 +28,7 @@ import { listKnownProjectPaths } from '../projects/service'
 import { childEnvForCurrentAuth } from './auth'
 import { mapMessageBody } from './mapMessage'
 import { claudeExecutablePath } from './sdkPaths'
+import { upTo } from './rewind'
 import { SessionManager } from './sessionManager'
 import { tracker } from '../tasks/tasksIpc'
 import { hubSessions } from '../outside/hubSessions'
@@ -73,6 +76,7 @@ function getManager(): SessionManager {
     onRateLimit: limitsOnEvent,
     onTurnEnd: limitsOnTurnEnd,
     index: sessionIndex(),
+    history: (sessionId, dir) => getSessionMessages(sessionId, { dir }),
     permissions,
     pathExists: existsSync,
     isTrusted: (cwd) => trust.has(cwd)
@@ -92,7 +96,7 @@ const presetArg = (v: unknown): PresetId => {
 
 async function loadHistory(cwd: string, sessionId: string): Promise<SessionEventBody[]> {
   try {
-    const msgs = await getSessionMessages(sessionId, { dir: cwd })
+    const msgs = upTo(await getSessionMessages(sessionId, { dir: cwd }), sessionIndex().get(sessionId)?.resumeAt)
     return msgs.flatMap((m) =>
       m.type === 'user' || m.type === 'assistant'
         ? m.parent_tool_use_id
@@ -185,6 +189,13 @@ export function registerSessionIpc(): void {
   ipcMain.handle(IPC.sessionRespondPermission, (_e, tabId: unknown, requestId: unknown, decision: unknown) => {
     if (decision !== 'allow' && decision !== 'deny' && decision !== 'always') throw new Error('Invalid decision')
     getManager().respondPermission(str(tabId, 'tab'), str(requestId, 'request'), decision)
+  })
+  ipcMain.handle(IPC.sessionRewindPreview, (_e, tabId: unknown, messageId: unknown) =>
+    getManager().rewindPreview(str(tabId, 'tab'), str(messageId, 'message'))
+  )
+  ipcMain.handle(IPC.sessionRewind, (_e, tabId: unknown, messageId: unknown, scope: unknown) => {
+    if (!REWIND_SCOPES.includes(scope as RewindScope)) throw new Error('Invalid rewind scope')
+    return getManager().rewind(str(tabId, 'tab'), str(messageId, 'message'), scope as RewindScope)
   })
   ipcMain.handle(IPC.sessionClose, (_e, tabId: unknown) => getManager().close(str(tabId, 'tab')))
   ipcMain.handle(IPC.sessionTrusted, async (_e, path: unknown) => trust.has(await knownPath(path)))

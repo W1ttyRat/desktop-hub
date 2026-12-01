@@ -7,14 +7,17 @@ import { createPermissionStoreOn } from '../store/permissions'
 
 /** A fake query(): consumes the prompt stream and answers each user message with text, a tool call and a result. */
 function fakeQuery() {
-  const out = new AsyncQueue<SDKMessage>()
-  const calls = { interrupt: vi.fn(async () => undefined), setModel: vi.fn(async () => undefined), setPermissionMode: vi.fn(async () => undefined), close: vi.fn() }
+  const calls = { interrupt: vi.fn(async () => undefined), setModel: vi.fn(async () => undefined), setPermissionMode: vi.fn(async () => undefined), close: vi.fn(), rewindFiles: vi.fn(async () => ({ canRewind: true }) as { canRewind: boolean; error?: string }) }
   let options: unknown
+  const sent: SDKUserMessage[] = []
   const queryFn = ({ prompt, options: o }: { prompt: AsyncIterable<SDKUserMessage>; options: unknown }): Query => {
+    // One stream per call: a rewind closes the old query and starts another.
+    const out = new AsyncQueue<SDKMessage>()
     options = o
     out.push({ type: 'system', subtype: 'init', session_id: 'sess-1', model: 'sonnet' } as unknown as SDKMessage)
     void (async () => {
-      for await (const _m of prompt) {
+      for await (const m of prompt) {
+        sent.push(m)
         out.push({
           type: 'assistant',
           uuid: 'a1',
@@ -48,6 +51,7 @@ function fakeQuery() {
       interrupt: calls.interrupt,
       setModel: calls.setModel,
       setPermissionMode: calls.setPermissionMode,
+      rewindFiles: calls.rewindFiles,
       close: () => {
         calls.close()
         out.close()
@@ -58,7 +62,7 @@ function fakeQuery() {
       })
     } as unknown as Query
   }
-  return { queryFn, calls, options: () => options as Record<string, unknown> }
+  return { queryFn, calls, sent, options: () => options as Record<string, unknown> }
 }
 
 function setup(over: { exists?: boolean | ((p: string) => boolean); known?: SessionIndexEntry; trusted?: boolean } = {}) {
@@ -87,6 +91,7 @@ function setup(over: { exists?: boolean | ((p: string) => boolean); known?: Sess
       }
     },
     permissions,
+    history: async () => [{ uuid: 'first' }, { uuid: 'reply' }, { uuid: 'second' }],
     pathExists: (p) => (typeof over.exists === 'function' ? over.exists(p) : (over.exists ?? true)),
     isTrusted: () => over.trusted ?? true,
     now: () => 1000
@@ -104,6 +109,72 @@ async function denied(options: Record<string, unknown>, tool: string): Promise<b
 }
 
 describe('SessionManager', () => {
+  it('sends each message with the id the renderer shows, and turns checkpoints on', async () => {
+    const { mgr, fq, events } = setup()
+    const tab = mgr.open('C:/proj')
+    expect(fq.options().enableFileCheckpointing).toBe(true)
+    await settle()
+    mgr.send(tab, 'go')
+    await settle()
+    const shown = events.find((e) => e.kind === 'user')
+    expect(fq.sent.at(-1)?.uuid).toBe(shown?.kind === 'user' ? shown.id : '')
+    mgr.closeAll()
+  })
+
+  it('rewinding files only restores them and keeps the query', async () => {
+    const { mgr, fq } = setup()
+    const tab = mgr.open('C:/proj')
+    await settle()
+    await mgr.rewind(tab, 'second', 'files')
+    expect(fq.calls.rewindFiles).toHaveBeenCalledWith('second')
+    expect(fq.calls.close).not.toHaveBeenCalled()
+    mgr.closeAll()
+  })
+
+  it('rewinding chat resumes the same session before the message and remembers the cut until a send', async () => {
+    const { mgr, fq, events, stored } = setup()
+    const tab = mgr.open('C:/proj')
+    await settle()
+    await mgr.rewind(tab, 'second', 'both')
+    expect(fq.options()).toMatchObject({ resume: 'sess-1', resumeSessionAt: 'reply' })
+    expect(events).toContainEqual({ kind: 'rewound', messageId: 'second', tabId: tab })
+    expect(stored[0]?.resumeAt).toBe('reply')
+    await settle()
+    expect(events.filter((e) => e.kind === 'status').at(-1)).toMatchObject({ status: 'idle' })
+    mgr.send(tab, 'again')
+    await settle()
+    expect(stored[0]?.resumeAt).toBeUndefined()
+    mgr.closeAll()
+  })
+
+  it('rewinding past the first message starts a new session', async () => {
+    const { mgr, fq } = setup()
+    const tab = mgr.open('C:/proj')
+    await settle()
+    await mgr.rewind(tab, 'first', 'chat')
+    expect(fq.calls.rewindFiles).not.toHaveBeenCalled()
+    expect(fq.options().resume).toBeUndefined()
+    expect(fq.options().resumeSessionAt).toBeUndefined()
+    mgr.closeAll()
+  })
+
+  it('a resumed session applies a stored cut', () => {
+    const { mgr, fq } = setup({ known: { sessionId: 's', cwd: 'C:/proj', title: 't', lastUsed: 1, resumeAt: 'reply' } })
+    mgr.open('C:/proj', 's')
+    expect(fq.options()).toMatchObject({ resume: 's', resumeSessionAt: 'reply' })
+    mgr.closeAll()
+  })
+
+  it('keeps the chat when the files cannot be restored', async () => {
+    const { mgr, fq } = setup()
+    const tab = mgr.open('C:/proj')
+    await settle()
+    fq.calls.rewindFiles.mockResolvedValueOnce({ canRewind: false, error: 'No checkpoint' })
+    await expect(mgr.rewind(tab, 'second', 'both')).rejects.toThrow('No checkpoint')
+    expect(fq.calls.close).not.toHaveBeenCalled()
+    mgr.closeAll()
+  })
+
   it('starts in the project preset and lockdown denies edits and commands', async () => {
     const { mgr, fq, events, permissions } = setup()
     mgr.open('C:/proj')

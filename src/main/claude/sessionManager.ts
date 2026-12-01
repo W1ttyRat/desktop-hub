@@ -1,6 +1,14 @@
 import { randomUUID } from 'node:crypto'
 import type { CanUseTool, HookCallback, HookInput, HookJSONOutput, Options, PermissionResult, Query, SDKMessage, SDKRateLimitInfo, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk'
-import type { PermissionDecision, PermissionModeId, SessionEvent, SessionEventBody, SessionStatus } from '@shared/ipc'
+import type {
+  PermissionDecision,
+  PermissionModeId,
+  RewindPreview,
+  RewindScope,
+  SessionEvent,
+  SessionEventBody,
+  SessionStatus
+} from '@shared/ipc'
 import type { PermissionStore } from '../store/permissions'
 import type { SessionIndex } from '../store/sessions'
 import { AsyncQueue } from './asyncQueue'
@@ -10,6 +18,7 @@ import type { UsageNumbers } from '@shared/metrics/usage'
 import { modelsFromSdk } from '@shared/metrics/usage'
 import { mapMessageBody } from './mapMessage'
 import { classifyResult } from './resultKind'
+import { cutPoint } from './rewind'
 import { rulesForAlwaysAllow, rulesToAllowedTools, ruleMatches, sessionAllowUpdate, type PermissionRule } from './permissions'
 
 type QueryFn = (params: { prompt: AsyncIterable<SDKUserMessage>; options: Options }) => Query
@@ -29,6 +38,8 @@ export interface SessionManagerDeps {
   onRateLimit?: (info: SDKRateLimitInfo) => void
   onTurnEnd?: () => void
   index: SessionIndex
+  /** The session's transcript chain, oldest first (to find where a rewound chat resumes). */
+  history: (sessionId: string, dir: string) => Promise<{ uuid: string }[]>
   permissions: PermissionStore
   pathExists: (p: string) => boolean
   /** Folder trust: until true, a project's own `.claude/` settings (hooks, MCP servers) are not loaded. */
@@ -67,6 +78,11 @@ interface Tab {
   pending: Map<string, PendingPermission>
   /** The user stopped the running reply; its result is "Stopped", not a failure. */
   interrupted?: boolean
+  /** The chat was rewound and nothing was sent since: a resume has to cut the transcript here. */
+  resumeAt?: string
+  rewinding?: boolean
+  /** Picked in this tab; a restarted query gets it again. */
+  model?: string
 }
 
 const TITLE_MAX = 60
@@ -95,7 +111,8 @@ export class SessionManager {
     canUseTool: CanUseTool,
     mode: PermissionModeId,
     denyHook: HookCallback,
-    resume?: string
+    resume?: string,
+    resumeAt?: string
   ): Options {
     return {
       cwd: dir,
@@ -113,7 +130,10 @@ export class SessionManager {
       env: this.deps.getEnv(),
       pathToClaudeCodeExecutable: this.deps.executablePath(),
       abortController: abort,
-      ...(resume ? { resume } : {})
+      // Backs up files before Claude's file tools change them, for "Rewind to here".
+      enableFileCheckpointing: true,
+      ...(resume ? { resume } : {}),
+      ...(resume && resumeAt ? { resumeSessionAt: resumeAt } : {})
     }
   }
 
@@ -137,17 +157,15 @@ export class SessionManager {
       return this.openHistoryOnly(`${gone}. Its history is read-only.`)
     }
     const dir = wt?.path ?? cwd
-    const abort = new AbortController()
-    const queue = new AsyncQueue<SDKUserMessage>()
     const preset = this.deps.permissions.preset(cwd)
-    // The tab is built first so canUseTool can reach it; `query` is assigned right after.
+    const resumeAt = resumeSessionId ? this.deps.index.get(resumeSessionId)?.resumeAt : undefined
+    // The tab is built first so canUseTool can reach it; `startQuery` assigns the rest.
     const tab = {
       id: randomUUID(),
       cwd,
       dir,
       ...(wt ? { worktree: wt } : {}),
-      queue,
-      abort,
+      ...(resumeAt ? { resumeAt } : {}),
       status: 'starting',
       sessionId: resumeSessionId ?? null,
       title: resumeSessionId ? (this.deps.index.get(resumeSessionId)?.title ?? null) : null,
@@ -158,27 +176,116 @@ export class SessionManager {
       overridden: false,
       addedRule: false,
       pending: new Map()
-    } as Tab
-    tab.query = this.deps.queryFn({
-      prompt: queue,
-      options: this.buildOptions(
-        cwd,
-        dir,
-        abort,
-        (name, input, o) => this.askPermission(tab, name, input, o),
-        tab.mode,
-        async (input) => this.checkPreset(tab, input),
-        resumeSessionId
-      )
-    })
+    } as unknown as Tab
+    this.startQuery(tab, resumeSessionId, resumeAt)
     this.tabs.set(tab.id, tab)
     this.deps.onOpen?.(tab.id, cwd, dir)
     this.setStatus(tab, 'starting')
     this.emit(tab, { kind: 'mode', mode: tab.mode })
     this.emitPreset(tab)
-    void this.pump(tab)
-    void this.handshake(tab)
+    void this.pump(tab, tab.query)
+    void this.handshake(tab, tab.query)
     return tab.id
+  }
+
+  /** A fresh `query()` for the tab: when it opens, and again when its chat is rewound. */
+  private startQuery(tab: Tab, resume?: string, resumeAt?: string): void {
+    const abort = new AbortController()
+    const queue = new AsyncQueue<SDKUserMessage>()
+    const query = this.deps.queryFn({
+      prompt: queue,
+      options: this.buildOptions(
+        tab.cwd,
+        tab.dir,
+        abort,
+        (name, input, o) => this.askPermission(tab, name, input, o),
+        tab.mode,
+        async (input) => this.checkPreset(tab, input),
+        resume,
+        resumeAt
+      )
+    })
+    Object.assign(tab, { abort, queue, query })
+  }
+
+  private stopQuery(tab: Tab): void {
+    tab.queue.close()
+    tab.abort.abort()
+    try {
+      tab.query.close()
+    } catch {
+      /* already closed */
+    }
+  }
+
+  /** What restoring the files to the moment before `messageId` would change. */
+  async rewindPreview(tabId: string, messageId: string): Promise<RewindPreview> {
+    try {
+      const r = await this.need(tabId).query.rewindFiles(messageId, { dryRun: true })
+      return {
+        canRewind: r.canRewind,
+        files: r.filesChanged ?? [],
+        insertions: r.insertions ?? 0,
+        deletions: r.deletions ?? 0,
+        ...(r.error ? { error: r.error } : {})
+      }
+    } catch (e) {
+      return { canRewind: false, files: [], insertions: 0, deletions: 0, error: e instanceof Error ? e.message : String(e) }
+    }
+  }
+
+  /**
+   * Back to the moment before `messageId` was sent. The chat is cut by restarting the query at the entry before
+   * it in the same session: a forked session would have no file checkpoints.
+   */
+  async rewind(tabId: string, messageId: string, scope: RewindScope): Promise<void> {
+    const tab = this.need(tabId)
+    if (tab.status !== 'idle' || tab.rewinding) throw new Error('Wait until Claude is idle before rewinding.')
+    tab.rewinding = true
+    try {
+      const sessionId = tab.sessionId
+      // Found before the files change, so a chat that can't be cut leaves everything as it was.
+      let cut: string | null = null
+      if (scope !== 'files') {
+        if (!sessionId) throw new Error('There is no conversation to rewind yet.')
+        cut = cutPoint(await this.deps.history(sessionId, tab.dir), messageId)
+      }
+      let restored = ''
+      if (scope !== 'chat') {
+        const r = await tab.query.rewindFiles(messageId)
+        if (!r.canRewind) throw new Error(r.error ?? 'The files could not be restored.')
+        restored = r.skippedLinks
+          ? `Files restored, except ${r.skippedLinks} that are links or unreadable.`
+          : 'Files restored.'
+      }
+      if (tab.closed) return
+      if (scope !== 'files') {
+        this.restartAt(tab, cut)
+        this.emit(tab, { kind: 'rewound', messageId })
+      }
+      if (restored) this.emit(tab, { kind: 'notice', text: restored })
+      if (scope !== 'files') this.emit(tab, { kind: 'notice', text: 'Chat rewound.' })
+    } finally {
+      tab.rewinding = false
+    }
+  }
+
+  private restartAt(tab: Tab, cut: string | null): void {
+    const resume = cut ? tab.sessionId! : undefined
+    this.stopQuery(tab)
+    if (cut) {
+      tab.resumeAt = cut
+    } else {
+      // Nothing stays: a new session. The old one remains in the session list.
+      delete tab.resumeAt
+      Object.assign(tab, { sessionId: null, title: null, firstPrompt: null })
+    }
+    this.startQuery(tab, resume, cut ?? undefined)
+    if (tab.model) void tab.query.setModel(tab.model).catch(() => undefined)
+    this.touchIndex(tab)
+    this.setStatus(tab, 'starting')
+    void this.pump(tab, tab.query)
+    void this.handshake(tab, tab.query)
   }
 
   /** A dead tab that only shows a transcript: no `query()` runs, so there is nothing to track or tear down. */
@@ -192,13 +299,18 @@ export class SessionManager {
     const tab = this.need(tabId)
     const trimmed = text.trim()
     if (!trimmed) return
+    if (tab.rewinding) throw new Error('Wait for the rewind to finish.')
+    delete tab.resumeAt
     tab.title ??= trimmed.replace(/\s+/g, ' ').slice(0, TITLE_MAX)
     tab.firstPrompt ??= trimmed.replace(/\s+/g, ' ').slice(0, FIRST_PROMPT_MAX)
-    this.emit(tab, { kind: 'user', id: randomUUID(), text: trimmed })
+    // Our own uuid on the message is its file checkpoint id, and its id in the transcript.
+    const uuid = randomUUID()
+    this.emit(tab, { kind: 'user', id: uuid, text: trimmed })
     tab.interrupted = false
     this.setStatus(tab, 'running')
     tab.queue.push({
       type: 'user',
+      uuid,
       message: { role: 'user', content: trimmed },
       parent_tool_use_id: null
     })
@@ -212,6 +324,7 @@ export class SessionManager {
 
   async setModel(tabId: string, model: string): Promise<void> {
     await this.need(tabId).query.setModel(model)
+    this.need(tabId).model = model
     this.emit(this.need(tabId), { kind: 'notice', text: `Model set to ${model}` })
   }
 
@@ -336,13 +449,7 @@ export class SessionManager {
     this.deps.onClose?.(tabId)
     for (const p of [...tab.pending.values()]) p.resolve({ behavior: 'deny', message: 'The tab was closed.' })
     tab.pending.clear()
-    tab.queue.close()
-    tab.abort.abort()
-    try {
-      tab.query.close()
-    } catch {
-      /* already closed */
-    }
+    this.stopQuery(tab)
   }
 
   closeAll(): void {
@@ -391,14 +498,16 @@ export class SessionManager {
       title: tab.title ?? '(untitled)',
       ...(tab.firstPrompt ? { firstPrompt: tab.firstPrompt } : {}),
       lastUsed: (this.deps.now ?? Date.now)(),
-      ...(tab.worktree ? { worktree: tab.worktree } : {})
+      ...(tab.worktree ? { worktree: tab.worktree } : {}),
+      ...(tab.resumeAt ? { resumeAt: tab.resumeAt } : {})
     })
   }
 
   /** The control handshake answers before any user message: gives commands + models and marks the tab ready. */
-  private async handshake(tab: Tab): Promise<void> {
+  private async handshake(tab: Tab, query: Query): Promise<void> {
     try {
-      const r = await tab.query.initializationResult()
+      const r = await query.initializationResult()
+      if (tab.query !== query) return
       this.emit(tab, {
         kind: 'ready',
         commands: r.commands.map((c) => ({ name: c.name, description: c.description, argumentHint: c.argumentHint })),
@@ -406,19 +515,20 @@ export class SessionManager {
       })
       if (tab.status === 'starting') this.setStatus(tab, 'idle')
     } catch (e) {
-      if (!tab.closed) this.setStatus(tab, 'error', e instanceof Error ? e.message : String(e))
+      if (!tab.closed && tab.query === query) this.setStatus(tab, 'error', e instanceof Error ? e.message : String(e))
     }
   }
 
-  private async pump(tab: Tab): Promise<void> {
+  /** Reads one query to its end; a query replaced by a rewind goes quiet. */
+  private async pump(tab: Tab, query: Query): Promise<void> {
     try {
-      for await (const m of tab.query) {
-        if (tab.closed) break
+      for await (const m of query) {
+        if (tab.closed || tab.query !== query) break
         await this.handle(tab, m)
       }
-      if (!tab.closed) this.setStatus(tab, 'closed')
+      if (!tab.closed && tab.query === query) this.setStatus(tab, 'closed')
     } catch (e) {
-      if (!tab.closed) this.setStatus(tab, 'error', e instanceof Error ? e.message : String(e))
+      if (!tab.closed && tab.query === query) this.setStatus(tab, 'error', e instanceof Error ? e.message : String(e))
     }
   }
 
