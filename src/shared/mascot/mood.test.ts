@@ -37,7 +37,7 @@ describe('moods', () => {
         }
       }
   })
-  it('gives each mood two different variants, with effects', () => {
+  it('gives each mood different variants, with effects', () => {
     for (const mood of MOODS) {
       expect(frames(mood, 0)).not.toEqual(frames(mood, 1))
       for (let v = 0; v < MOOD_VARIANTS; v++) expect(frames(mood, v).some((f) => f.fx.length > 0)).toBe(true)
@@ -59,7 +59,7 @@ describe('moods', () => {
       p.set('idle', 1, now + 1)
       return v
     }
-    expect([play(0), play(2), play(4)]).toEqual([0, 1, 0])
+    expect([play(0), play(2), play(4)]).toEqual([0, 1, 2])
     p.set('happy', 1, 10)
     expect(p.elapsed(11.5)).toBeCloseTo(1.5)
   })

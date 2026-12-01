@@ -170,3 +170,9 @@ Verified only by code, tests or automation (or not at all); each still needs a b
 - Done in `Live2dMotion` (tested with the recorder): eased mouth with viseme form, damped eye/head/body look springs, hair springs with fixed substeps and soft limit, walk/sit/music weights fading over about 0.2 s.
 - Not done, left in #44: continuous loudness in `neuralSpeech.ts` (check overlap with #12), renderer cross-fades and delayed model swap on walk stop, eased blink (waits for the deforming eyelid rig).
 - Not checked by eye in the running app: the look of the new timings for Shard, Volt and Nyx (values are starting points).
+
+## Livelier idle (#45)
+- Done: `src/shared/mascot/micro.ts` (smooth noise, uneven breathing, weighted micro-gesture scheduler with cooldowns and no immediate repeat, reactions for poke x3, wake, landing, drag release), wired in `Live2dMotion`; third variant per mood for done and failed. Calm mode skips gestures and reactions.
+- Checked in the running dev app (scratch profile, over CDP): Shard, Volt and Nyx render, idle and react to a poke, no console errors.
+- Not checked: individual gestures by eye over a few minutes, wake, landing and drag release (inferred from window movement, not the pet's own events), calm mode, and the user's approval of each character idling.
+- Not done: variants for the strip (non-Live2D) styles.

@@ -177,6 +177,7 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
                   rate: pick.rate,
                   motion,
                   face: playing?.face,
+                  calm: calmMood,
                   width,
                   bleed,
                   size,

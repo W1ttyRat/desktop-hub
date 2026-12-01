@@ -1,5 +1,6 @@
 /** Phase 40: Live2D style. Pure and tested: which clips it draws itself, where the figure stands, and the model parameters per frame. */
 import type { MascotInputs } from './mascot'
+import { NO_MICRO, MicroScheduler, POKE_REACTIONS, noise, skewedBreath, type MicroFrame } from './micro'
 import type { MoodFace } from './mood'
 import { GROUND } from './rig'
 import { PERCH_SEAT_FRAC, SHARD_AXIS_FRAC, type ArtStyle, type BodyMotion, type ClipName } from './sprites'
@@ -358,6 +359,8 @@ export interface Live2dFrame {
   face?: MoodFace
   /** Which seated clip is playing, if any. */
   sit?: 'perch' | 'perch_music'
+  /** Calm mode: no micro-gestures or reactions, only the slow noise. */
+  calm?: boolean
 }
 
 /** Breathing speed, radians per second. */
@@ -405,6 +408,12 @@ export class Live2dMotion {
   private musicW = 0
   private smile = 0
   private mouth = 0
+  private microSmile = 0
+  private micro: MicroFrame = NO_MICRO
+  private readonly gestures: MicroScheduler
+  private wasAsleep = false
+  private dragged = false
+  private dragLand = false
   private mood = 0
   private brow = 0
   private readonly face: Record<(typeof FACE_KEYS)[number], number> = { headX: 0, headY: 0, headZ: 0, bodyZ: 0, eyeX: 0, eyeY: 0, brow: 0, mouth: 0 }
@@ -428,6 +437,13 @@ export class Live2dMotion {
     private readonly rand: () => number = Math.random
   ) {
     this.rig = rigs.get(char) ?? BUILTIN_RIGS.shard
+    this.gestures = new MicroScheduler(rand)
+  }
+
+  /** Body motion of the current micro-gesture, for a standing model. */
+  get microBody(): BodyMotion {
+    const m = this.micro.motion
+    return { dy: m.dy ?? 0, dx: m.dx ?? 0, rot: m.rot ?? 0, sx: m.sx ?? 1, sy: m.sy ?? 1 }
   }
 
   step(f: Live2dFrame, dtRaw: number): Record<string, number> {
@@ -461,8 +477,10 @@ export class Live2dMotion {
     const hy = this.headY.step(lookTY, dt)
     const bx = this.bodyX.step(lookTX, dt)
     this.doze += ((asleep ? 1 : 0) - this.doze) * (1 - Math.exp(-dt * 4))
-    this.breath = (this.breath + dt * (asleep ? SLEEP_BREATH_RATE : BREATH_RATE)) % (2 * Math.PI)
-    const breath = Math.sin(this.breath)
+    // Uneven breathing: the speed and the depth drift, and the inhale is quicker than the exhale.
+    const breathRate = (asleep ? SLEEP_BREATH_RATE : BREATH_RATE) * (1 + 0.3 * noise(t * 0.4, 1))
+    this.breath = (this.breath + dt * breathRate) % (2 * Math.PI)
+    const breath = skewedBreath(this.breath) * (0.85 + 0.15 * noise(t * 0.3, 2))
     const lx = hx
     const ly = hy
 
@@ -490,13 +508,39 @@ export class Live2dMotion {
       else this.nextBlink = this.rand() < DOUBLE_BLINK ? 0.3 : 2 + this.rand() * 4
     }
     this.seenBlink = s.blink
+    // Micro-gestures only while standing idle and not in calm mode; reactions cut in.
+    const standing = f.walk <= 0 && !f.sit && this.lying === 0
+    const idle = !asleep && standing && !s.isTalking && !f.face && s.state === 'idle'
+    if (f.calm || asleep || !standing || f.face) this.gestures.cancel()
+    if (f.calm || asleep || !standing) this.dragged = false
+    if (!f.calm && !asleep) {
+      if (this.wasAsleep && standing) this.gestures.react('wake')
+      if (standing) {
+        const mag = Math.hypot(this.dragX, this.dragY)
+        if (mag > 15) {
+          this.dragged = true
+          this.dragLand = this.dragY > Math.abs(this.dragX)
+        } else if (this.dragged && mag < 3) {
+          this.dragged = false
+          this.gestures.react(this.dragLand ? 'land' : 'release')
+        }
+      }
+    }
+    this.wasAsleep = asleep
+    this.micro = f.calm || asleep ? NO_MICRO : this.gestures.step(dt, idle)
+    if (this.micro.blink) {
+      this.blinkFor = Math.max(this.blinkFor, BLINK_S)
+      this.nextBlink = Math.max(this.nextBlink, 1.5)
+    }
+    this.microSmile += (this.micro.smile - this.microSmile) * (1 - Math.exp(-dt * 6))
     const open = asleep || this.blinkFor > 0 || f.face?.shut ? 0 : 1
     this.blinkFor = Math.max(0, this.blinkFor - dt)
 
-    // A poke opens the mouth for a moment and brings a smile for a few seconds.
+    // A poke opens the mouth for a moment and brings a smile for a few seconds, and one of three reactions.
     if (this.seenPoke !== null && s.poke !== this.seenPoke) {
       this.smile = 1
       this.mouth = 1
+      if (!f.calm && !asleep && standing) this.gestures.react(POKE_REACTIONS[Math.floor(this.rand() * POKE_REACTIONS.length) % POKE_REACTIONS.length])
     }
     this.seenPoke = s.poke
     this.smile = Math.max(0, this.smile - dt / 4)
@@ -509,15 +553,15 @@ export class Live2dMotion {
     // Mood eases in, so state changes do not snap the face.
     const happy = s.state === 'happy' || s.emotion === 'happy'
     const down = s.state === 'sad' || s.state === 'worried' || s.emotion === 'sad' || s.emotion === 'worried'
-    const moodTo = happy ? 1 : Math.min(1, this.smile * 3)
+    const moodTo = happy ? 1 : Math.min(1, Math.max(this.smile * 3, this.microSmile))
     const browTo = moodTo > 0 ? moodTo * 0.8 : down ? -0.8 : s.state === 'thinking' ? 0.4 : 0
     const km = 1 - Math.exp(-dt * 8)
     this.mood += (moodTo - this.mood) * km
     this.brow += (browTo - this.brow) * km
     const kf = 1 - Math.exp(-dt * FACE_RATE)
     const face = this.face
-    for (const key of FACE_KEYS) face[key] += ((f.face?.[key] ?? 0) - face[key]) * kf
-    const brow = clamp(this.brow + face.brow + Math.sin(t * 0.5) * 0.15 + ly * 0.3, -1, 1)
+    for (const key of FACE_KEYS) face[key] += ((f.face?.[key] ?? 0) + (this.micro.face[key] ?? 0) - face[key]) * kf
+    const brow = clamp(this.brow + face.brow + noise(t * 0.6, 3) * 0.15 + ly * 0.3, -1, 1)
 
     // Front hair bobs with nods (Shard) or swings with turns (the others' front locks).
     // Sitting: the legs swing lazily; with music one leg kicks out on every beat and the head dips with it.
@@ -527,7 +571,7 @@ export class Live2dMotion {
     const legSwing = idleSwing * this.sitW * (1 - mw) + beat * mw
     const nod = beat ** 4 * mw
 
-    const frontTo = this.rig.frontHair === 'nod' ? dy * 0.8 + lift + Math.sin(t * 1.3) * 0.3 : push * 0.7 + Math.sin(t * 1.3) * 0.2
+    const frontTo = this.rig.frontHair === 'nod' ? dy * 0.8 + lift + noise(t, 4) * 0.3 : push * 0.7 + noise(t, 4) * 0.2
     return {
       // Swing is -1..1 (which leg is forward); step lifts the leg on its way forward. Models without legs ignore both.
       ParamWalk: Math.sin(this.stride) * (this.rig.walk + (this.rig.run - this.rig.walk) * this.runW) * this.walkW,
@@ -536,14 +580,14 @@ export class Live2dMotion {
       // A mood stays within the angles the rig was made for.
       ParamAngleX: clamp((lx + face.headX) * g.angleX, -g.angleX, g.angleX),
       ParamAngleY: addWithin(ly * g.angleY - nod * BEAT_NOD + this.doze * breath * SLEEP_NOD, face.headY * g.angleY, -g.dip, g.angleY),
-      ParamAngleZ: addWithin(-lx * g.angleZ + (beat * BEAT_TILT * mw + Math.sin(t * 0.9) * g.sway * (1 - mw)), face.headZ * g.angleZ, -g.angleZ - g.sway, g.angleZ + g.sway),
+      ParamAngleZ: addWithin(-lx * g.angleZ + (beat * BEAT_TILT * mw + noise(t * 0.7, 5) * g.sway * (1 - mw)), face.headZ * g.angleZ, -g.angleZ - g.sway, g.angleZ + g.sway),
       ParamEyeBallX: clamp(ex * 0.7 + face.eyeX * 0.8, -1, 1),
       ParamEyeBallY: clamp(ey * 0.7 + face.eyeY * 0.8, -1, 1),
       ParamBreath: (breath + 1) / 2,
-      ParamBodyAngleZ: addWithin(bx * g.bodyZ + Math.sin(t * 0.7) * g.bodySway, face.bodyZ * g.bodyZ, -g.bodyZ - g.bodySway, g.bodyZ + g.bodySway),
-      ParamHairSide: this.side.step(push + Math.sin(t * 1.1 + 0.8) * 0.3, dt),
+      ParamBodyAngleZ: addWithin(bx * g.bodyZ + noise(t * 0.6, 6) * g.bodySway, face.bodyZ * g.bodyZ, -g.bodyZ - g.bodySway, g.bodyZ + g.bodySway),
+      ParamHairSide: this.side.step(push + noise(t, 7) * 0.3, dt),
       ParamHairFront: this.front.step(frontTo, dt),
-      ParamHairBack: this.coat.step(push * 0.7 + Math.sin(t * 0.9 + 1.6) * 0.3, dt),
+      ParamHairBack: this.coat.step(push * 0.7 + noise(t * 0.8, 8) * 0.3, dt),
       ParamEyeLOpen: open,
       ParamEyeROpen: open,
       ParamMouthOpenY: Math.max(this.mouth, speak, face.mouth),

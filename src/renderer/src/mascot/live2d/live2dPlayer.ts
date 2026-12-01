@@ -176,6 +176,8 @@ export interface Live2dDraw {
   motion: BodyMotion
   /** Phase 64: what the playing mood adds to the face and head. */
   face?: MoodFace
+  /** Calm mode: no micro-gestures. */
+  calm?: boolean
   /** Canvas size in CSS px. */
   width: number
   /** Extra canvas on each side of `width`, so hair that swings past the figure box is not cut. */
@@ -228,7 +230,7 @@ export function drawLive2d(ctx: CanvasRenderingContext2D, d: Live2dDraw): Live2d
       const walk = d.clip === 'walk' ? d.rate : 0
       // Only a seated model gets the seated motion; a standing one in a perch clip would go past its rig's angles.
       const sit = isSeatedModel(id) && (d.clip === 'perch' || d.clip === 'perch_music') ? d.clip : undefined
-      a.params = a.motion.step({ inputs: d.inputs, face: d.face, walk, sit, ...windowDrag(a.win, { x, y }, dt, d.jumping) }, dt)
+      a.params = a.motion.step({ inputs: d.inputs, face: d.face, calm: d.calm, walk, sit, ...windowDrag(a.win, { x, y }, dt, d.jumping) }, dt)
       a.win = { x, y }
       a.last = d.now
     }
@@ -238,7 +240,7 @@ export function drawLive2d(ctx: CanvasRenderingContext2D, d: Live2dDraw): Live2d
     const params = map ? Object.fromEntries(Object.entries(a.params).map(([k, value]) => [map[k] ?? k, value])) : a.params
     v.render(params, { ...at, x: at.x + pad }, Math.min(50, dt * 1000))
     // A model with moving legs only bobs; the standing model keeps the clip's whole-body walk motion.
-    const upright = isSeatedModel(id) ? STILL : own && d.clip === 'walk' ? strideMotion(a.motion.stride) : d.motion
+    const upright = isSeatedModel(id) ? STILL : own && d.clip === 'walk' ? strideMotion(a.motion.stride) : addMotion(d.motion, a.motion.microBody)
     const fx = d.width * SHARD_AXIS_FRAC
     const fy = d.size * GROUND
     const css = (at.scale * d.size) / h
