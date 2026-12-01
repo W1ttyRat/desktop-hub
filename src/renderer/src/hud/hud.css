@@ -663,6 +663,36 @@ input.search:focus {
   color: var(--text-dim);
   font-size: calc(var(--chat-size, 14px) - 1.5px);
 }
+.msg-rewind {
+  display: block;
+  margin: 4px 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: calc(var(--chat-size, 14px) - 3px);
+  cursor: pointer;
+  opacity: 0;
+}
+.msg.user:hover .msg-rewind,
+.msg-rewind:focus-visible {
+  opacity: 1;
+}
+.msg-rewind:hover {
+  color: var(--primary);
+}
+.rewind-choices {
+  display: flex;
+  gap: 16px;
+  margin: 6px 0;
+}
+.rewind-files {
+  max-height: 110px;
+  overflow-y: auto;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
 .thinking {
   margin: 0;
 }

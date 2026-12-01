@@ -54,6 +54,11 @@ export function reduceChat(s: ChatState, e: SessionEventBody): ChatState {
       return { ...s, items: [...s.items, { kind: 'text', id: e.id, text: e.text }] }
     case 'notice':
       return { ...s, items: [...s.items, { kind: 'notice', id: `n${s.items.length}`, text: e.text }] }
+    case 'rewound': {
+      // History ids of block-form user messages carry a `:index` suffix.
+      const at = s.items.findIndex((i) => i.kind === 'user' && i.id.split(':')[0] === e.messageId)
+      return at < 0 ? s : { ...s, items: s.items.slice(0, at), pending: [] }
+    }
     case 'tool_use':
       return { ...s, items: [...s.items, { kind: 'tool', id: e.id, name: e.name, input: e.input }] }
     case 'tool_result':

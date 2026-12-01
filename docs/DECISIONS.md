@@ -50,6 +50,10 @@ all. Older detail: `git log -p docs/DECISIONS.md`.
 - With streaming input, `system/init` arrives only after the first user message; commands and models come from
   `query.initializationResult()`.
 - Resume needs the same `cwd`; the session index rejects another folder. Tabs don't survive a restart.
+- Rewind goes back to before the chosen message and puts its text in the composer. The chat is cut in the same
+  session (`resumeSessionAt`), not with `forkSession`: a fork has no file checkpoints. Until the next send the
+  transcript is uncut, so the index stores `resumeAt` and the last entry (`resumeTail`); if that entry has changed
+  on resume (continued in a terminal), the cut is dropped. Cutting before the first message starts a new session.
 - Interrupt is not a failure (`classifyResult` returns "Stopped").
 - Custom session names live in `session-org.json`; never overwrite the index `title` (resume reads it).
 - Worktrees are opt-in per session ("New branch", setting for default). The session stays filed under the project

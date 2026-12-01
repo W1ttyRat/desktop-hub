@@ -7,6 +7,7 @@ import { ChatLog } from "./ChatLog";
 import { ChatTerminal } from "../terminal/ChatTerminal";
 import { LimitNote } from "../home/LimitMeters";
 import { PermissionPanel } from "./PermissionPanel";
+import { RewindPanel } from "./RewindPanel";
 import { useComposerRows } from "./useComposerRows";
 import type { Sessions, TabInfo } from "../sessions/useSessions";
 import { useTerminalDrawer } from "../terminal/useTerminalDrawer";
@@ -34,11 +35,20 @@ export function Chat({
   const composer = useRef<HTMLTextAreaElement>(null);
   const [error, setError] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const [rewindTo, setRewindTo] = useState<{
+    id: string;
+    text: string;
+  } | null>(null);
   const pinned = useRef(true);
   const { termOpen, focusTerm, toggleTerm } = useTerminalDrawer(visible, () =>
     composer.current?.focus(),
   );
   const dead = chat.status === "closed" || chat.status === "error";
+
+  // A message sent while the panel is open closes it, so it does not come back after the reply.
+  useEffect(() => {
+    if (chat.status !== "idle") setRewindTo(null);
+  }, [chat.status]);
 
   // A prefilled draft gets focus with the caret at the end, ready to edit and send.
   useEffect(() => {
@@ -97,6 +107,11 @@ export function Chat({
       <ChatLog
         chat={chat}
         endRef={endRef}
+        onRewind={
+          chat.status === "idle"
+            ? (id, message) => setRewindTo({ id, text: message })
+            : undefined
+        }
         onScroll={(e) => {
           const el = e.currentTarget;
           pinned.current =
@@ -115,6 +130,24 @@ export function Chat({
               window.hub.sessions.respondPermission(tabId, requestId, decision),
             )
           }
+        />
+      )}
+      {rewindTo && chat.status === "idle" && (
+        <RewindPanel
+          key={rewindTo.id}
+          tabId={tabId}
+          messageId={rewindTo.id}
+          onCancel={() => setRewindTo(null)}
+          onConfirm={(scope) => {
+            const { id, text: message } = rewindTo;
+            setRewindTo(null);
+            attempt(
+              window.hub.sessions.rewind(tabId, id, scope).then(() => {
+                // The removed message goes back to the composer, unless something is being typed.
+                if (scope !== "files") setText((t) => t || message);
+              }),
+            );
+          }}
         />
       )}
       {error && <p className="error chat-error">{error}</p>}
