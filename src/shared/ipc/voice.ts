@@ -3,7 +3,15 @@ import type { VoiceEvent, DownloadId } from '../voice/voice'
 import type { Live2dCharacter } from '../mascot/live2d'
 import type { MicLight, SpeechEngine } from '../voice/speech'
 import type { VoiceModelStatus } from '../voice/neuralSpeech'
+import type { CloudSettings } from '../voice/cloud'
+import type { VoiceCharacter } from '../voice/voice'
 import type { HotkeySettings, HotkeyState, QuickPromptRequest } from '../ui/hotkey'
+
+/** Cloud voice settings as the HUD sees them; the API key itself stays in main. */
+export interface CloudVoiceState {
+  settings: CloudSettings
+  hasKey: boolean
+}
 
 /** Part of `window.hub`; see HubApi in ./index. */
 export interface VoiceApi {
@@ -33,6 +41,20 @@ export interface VoiceApi {
     installModel(model?: DownloadId): Promise<void>
     stopSpeaking(): Promise<void>
     onEvent(cb: (e: VoiceEvent) => void): () => void
+    /** Cloud voices (Fish Audio). Every call resolves with the new state; rejects with a readable message. */
+    cloud: {
+      get(): Promise<CloudVoiceState>
+      setEnabled(on: boolean): Promise<CloudVoiceState>
+      /** `id` is a preset or custom voice id from `settings`. */
+      choose(character: VoiceCharacter, id: string): Promise<CloudVoiceState>
+      /** Saves the API key (null or '' removes it). */
+      setKey(key: string | null): Promise<CloudVoiceState>
+      /** Adds a voice from a Fish voice id or model link. */
+      addById(label: string, input: string): Promise<CloudVoiceState>
+      /** Opens a file picker in main, uploads the recording as a private voice. Resolves null when cancelled. */
+      addFromFile(label: string, transcript: string): Promise<CloudVoiceState | null>
+      remove(id: string): Promise<CloudVoiceState>
+    }
   }
   quick: {
     getHotkey(): Promise<HotkeyState>
@@ -67,6 +89,13 @@ export const voiceChannels = {
   voiceModelStatus: 'voice:model-status',
   voiceModelInstall: 'voice:model-install',
   voiceEvent: 'voice:event',
+  voiceCloudGet: 'voice:cloud-get',
+  voiceCloudSetEnabled: 'voice:cloud-set-enabled',
+  voiceCloudChoose: 'voice:cloud-choose',
+  voiceCloudSetKey: 'voice:cloud-set-key',
+  voiceCloudAddById: 'voice:cloud-add-by-id',
+  voiceCloudAddFromFile: 'voice:cloud-add-from-file',
+  voiceCloudRemove: 'voice:cloud-remove',
   quickGetHotkey: 'quick:get-hotkey',
   quickSetHotkey: 'quick:set-hotkey',
   quickSubmit: 'quick:submit',

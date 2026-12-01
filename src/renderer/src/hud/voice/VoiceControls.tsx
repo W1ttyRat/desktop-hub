@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { joinChunks } from '@shared/voice/speech'
 import { getCharacter, subscribeCharacter } from '../../mascot/characters'
+import { CloudVoice } from './CloudVoice'
 import { ModelDownload } from './ModelDownload'
 import { openMic, type Mic } from './micCapture'
 import { reportMic } from './micLights'
@@ -144,6 +145,7 @@ export function VoiceControls({ disabled, onTranscript }: Props): React.JSX.Elem
         Speak replies
       </label>
       {speak && <ModelDownload model="voices" />}
+      {speak && <CloudVoice />}
       {note && <span className="error">{note}</span>}
     </div>
   )

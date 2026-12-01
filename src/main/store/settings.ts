@@ -10,6 +10,7 @@ import { DEFAULT_OUTSIDE, type OutsideSettings } from '@shared/notifications/out
 import { THEMES, type AuthMode, type ThemeId } from '@shared/ipc'
 import { LEGACY_THEME_IDS, migrateThemeId } from '@shared/ui/theme'
 import { isExistingInstall } from '@shared/ui/firstRun'
+import { DEFAULT_CLOUD, type CloudSettings } from '@shared/voice/cloud'
 
 export interface Settings {
   theme: ThemeId | (typeof LEGACY_THEME_IDS)[number]
@@ -50,6 +51,10 @@ export interface Settings {
   /** ntfy topic encrypted with safeStorage, base64. Never sent to the renderer or logged. */
   phoneTopic: string | null
   phoneLast: PhoneResult | null
+  /** Cloud voices; always read through `sanitizeCloud`. */
+  cloudVoice: CloudSettings
+  /** Fish Audio API key encrypted with safeStorage, base64. Never sent to the renderer or logged. */
+  encryptedFishKey: string | null
 }
 
 let store: Store<Settings> | null = null
@@ -78,7 +83,9 @@ export function settings(): Store<Settings> {
         reportLast: null,
         phone: DEFAULT_PHONE,
         phoneTopic: null,
-        phoneLast: null
+        phoneLast: null,
+        cloudVoice: DEFAULT_CLOUD,
+        encryptedFishKey: null
       },
       schema: {
         // Old ids stay valid in the schema so a stored one loads; `migrateStoredTheme` rewrites it.
@@ -110,7 +117,9 @@ export function settings(): Store<Settings> {
         reportLast: { type: ['object', 'null'] },
         phone: { type: 'object' },
         phoneTopic: { type: ['string', 'null'] },
-        phoneLast: { type: ['object', 'null'] }
+        phoneLast: { type: ['object', 'null'] },
+        cloudVoice: { type: 'object' },
+        encryptedFishKey: { type: ['string', 'null'] }
       }
     })
     // An install from before the setup existed counts as done; a fresh one gets the setup.
