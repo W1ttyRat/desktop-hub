@@ -31,6 +31,7 @@ interface Props {
   theme: ThemeId | null
   onTheme: (t: ThemeId) => void
   onResetAuth: () => void
+  onRunSetup: () => void
   onOpenPage: (project: Project) => void
   onOpenSession: (project: { name: string; path: string }, resumeSessionId?: string, draft?: string) => Promise<void>
   /** Jump to a background task (its tab, or its project page). */
@@ -40,7 +41,7 @@ interface Props {
 }
 
 /** Home: an icon rail on the left and one focused subpage on the right (projects first, since that is where prompting starts). */
-export function HudHome({ auth, theme, onTheme, onResetAuth, onOpenSession, onOpenPage, onOpenTask, request }: Props): React.JSX.Element {
+export function HudHome({ auth, theme, onTheme, onResetAuth, onRunSetup, onOpenSession, onOpenPage, onOpenTask, request }: Props): React.JSX.Element {
   const [section, setSection] = useState<HomeSection>(loadHomeSection)
   const shell = useShell()
   const [ping, setPing] = useState<PingResult | null>(null)
@@ -190,6 +191,9 @@ export function HudHome({ auth, theme, onTheme, onResetAuth, onOpenSession, onOp
               {ping && (
                 <p className={ping.ok ? 'ok' : 'error'}>{ping.ok ? `Claude says: ${ping.text}` : `Failed: ${ping.error}`}</p>
               )}
+            </SectionCard>
+            <SectionCard title="First-run setup">
+              <button className="btn" onClick={onRunSetup}>Run setup again</button>
             </SectionCard>
             <SectionCard title="Links">
               <Toggle

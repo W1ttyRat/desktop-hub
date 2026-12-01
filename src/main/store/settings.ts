@@ -9,6 +9,7 @@ import { DEFAULT_NOTIFY, type NotifySettings } from '@shared/notifications/tasks
 import { DEFAULT_OUTSIDE, type OutsideSettings } from '@shared/notifications/outside'
 import { THEMES, type AuthMode, type ThemeId } from '@shared/ipc'
 import { LEGACY_THEME_IDS, migrateThemeId } from '@shared/ui/theme'
+import { isExistingInstall } from '@shared/ui/firstRun'
 
 export interface Settings {
   theme: ThemeId | (typeof LEGACY_THEME_IDS)[number]
@@ -17,6 +18,8 @@ export interface Settings {
   /** Last HUD window bounds; always read through `sanitizeHudState`. */
   hudWindow: { x: number; y: number; width: number; height: number; maximized: boolean } | null
   authMode: AuthMode | null
+  /** First-run setup finished or skipped. Not in the defaults: the first read decides (see `settings`). */
+  firstRunDone?: boolean
   /** Phase 69: new sessions get their own branch and worktree unless unchecked. */
   worktreeDefault: boolean
   /** API key encrypted with Electron safeStorage, base64. Never sent to the renderer. */
@@ -83,6 +86,7 @@ export function settings(): Store<Settings> {
         appearance: { type: 'object' },
         hudWindow: { type: ['object', 'null'] },
         authMode: { type: ['string', 'null'], enum: ['api-key', 'local-login', null] },
+        firstRunDone: { type: 'boolean' },
         worktreeDefault: { type: 'boolean' },
         encryptedApiKey: { type: ['string', 'null'] },
         localLoginWarningAcked: { type: 'boolean' },
@@ -109,6 +113,8 @@ export function settings(): Store<Settings> {
         phoneLast: { type: ['object', 'null'] }
       }
     })
+    // An install from before the setup existed counts as done; a fresh one gets the setup.
+    if (!store.has('firstRunDone')) store.set('firstRunDone', isExistingInstall(store.store))
   }
   return store
 }

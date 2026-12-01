@@ -231,3 +231,8 @@ all. Older detail: `git log -p docs/DECISIONS.md`.
 ## Workflow
 - No GitHub wiki, no code-graph tool (Graphify) and no automatic Copilot review: a wiki saves no reading and can't
   change with code; search and `vitest related` cover a ~400-file repo (2026-11-30).
+
+## First-run setup
+- `firstRunDone` is stored without a default; the first settings read decides it: an install with a saved sign-in or
+  window state counts as done (no setup after an upgrade), a fresh one does not. Reopened from Home > Link status
+  (sets it false). Skip is allowed on every step; a skipped sign-in lands on the normal sign-in screen afterwards.

@@ -1915,3 +1915,10 @@ pre {
   gap: 8px;
   margin: 4px 0 8px;
 }
+
+/* First-run setup: mascot on the left, steps and cards on the right; colours come from the theme variables. */
+.first-run { display: flex; gap: 24px; align-items: flex-start; justify-content: center; padding: 24px; overflow: auto; flex: 1; min-height: 0; }
+.first-run-mascot { display: flex; flex-direction: column; align-items: center; gap: 8px; flex: 0 0 220px; }
+.first-run-main { display: flex; flex-direction: column; gap: 12px; flex: 1; max-width: 560px; min-width: 0; }
+.first-run-steps { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 0; list-style: none; color: var(--dim, inherit); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; }
+.first-run-steps li[aria-current='step'] { color: var(--primary); }

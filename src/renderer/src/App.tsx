@@ -4,6 +4,7 @@ import { applyTheme } from './theme/themes'
 import { watchAppearance } from './theme/appearance'
 import { TitleBar } from './hud/shell/TitleBar'
 import { AuthSetup } from './hud/settings/AuthSetup'
+import { FirstRun } from './hud/FirstRun'
 import { HudHome } from './hud/home/HudHome'
 import type { HomeSection } from './hud/home/HomeNav'
 import { Tabs } from './hud/shell/Tabs'
@@ -41,6 +42,8 @@ let bootPlayed = false
 export function App(): React.JSX.Element {
   const [theme, setTheme] = useState<ThemeId | null>(null)
   const [auth, setAuth] = useState<AuthState | null>(null)
+  // null until read; true = show the first-run setup.
+  const [firstRun, setFirstRun] = useState<boolean | null>(null)
   const [page, setPage] = useState<Project | null>(null)
   const [palette, setPalette] = useState(false)
   const [tasksOpen, setTasksOpen] = useState(false)
@@ -60,7 +63,13 @@ export function App(): React.JSX.Element {
       setTheme(t)
     })
     void window.hub.auth.getState().then(setAuth)
+    void window.hub.firstRun.isDone().then((done) => setFirstRun(!done), () => setFirstRun(false))
   }, [])
+
+  const finishFirstRun = (): void => {
+    setFirstRun(false)
+    void window.hub.firstRun.setDone(true)
+  }
 
   useEffect(watchAppearance, [])
   useEffect(watchShell, [])
@@ -220,7 +229,8 @@ export function App(): React.JSX.Element {
     return () => window.removeEventListener('hub:open-browser', onOpen)
   }, [sessions.setActive, browser.open]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const signedIn = auth !== null && auth.mode !== null
+  const setupShown = firstRun === true
+  const signedIn = auth !== null && auth.mode !== null && !setupShown
   const browserShown = browser.active !== null && sessions.active === null
 
   // The roaming mascot notices which page is open (the kind of page only, nothing about its content).
@@ -252,7 +262,9 @@ export function App(): React.JSX.Element {
       <TitleBar tasksOpen={tasksOpen} onToggleTasks={signedIn ? () => setTasksOpen((o) => !o) : undefined} />
       {signedIn && <Tabs s={sessions} b={browser} onHome={() => setPage(null)} onNew={newSession} />}
       <main className={`hud-body${sessions.active || browserShown ? ' chat-body' : ''}`}>
-        {auth === null ? null : auth.mode === null ? (
+        {auth === null || firstRun === null ? null : setupShown ? (
+          <FirstRun auth={auth} onAuth={setAuth} onDone={finishFirstRun} />
+        ) : auth.mode === null ? (
           <AuthSetup state={auth} onDone={setAuth} />
         ) : (
           <>
@@ -288,6 +300,10 @@ export function App(): React.JSX.Element {
                 theme={theme}
                 onTheme={changeTheme}
                 onResetAuth={() => void window.hub.auth.reset().then(setAuth)}
+                onRunSetup={() => {
+                  void window.hub.firstRun.setDone(false)
+                  setFirstRun(true)
+                }}
                 onOpenSession={sessions.open}
                 onOpenPage={setPage}
                 onOpenTask={(t) => void openTask(t)}
