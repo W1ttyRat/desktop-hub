@@ -56,7 +56,8 @@ function broadcast(e: SessionEvent): void {
   logSessionStat(e)
   tracker.onSessionEvent(e)
   // Only the HUD shows the transcript, so the other windows are spared the image data.
-  const bare: SessionEvent = e.kind === 'user' && e.images ? { ...e, images: undefined } : e
+  const bare: SessionEvent =
+    e.kind === 'user' && e.images ? { ...e, images: undefined } : e.kind === 'changes' ? { ...e, files: [] } : e
   for (const w of BrowserWindow.getAllWindows()) w.webContents.send(IPC.sessionEvent, isHudWindow(w) ? e : bare)
 }
 
@@ -211,6 +212,9 @@ export function registerSessionIpc(): void {
     if (!REWIND_SCOPES.includes(scope as RewindScope)) throw new Error('Invalid rewind scope')
     return getManager().rewind(str(tabId, 'tab'), str(messageId, 'message'), scope as RewindScope)
   })
+  ipcMain.handle(IPC.sessionRevertFile, (_e, tabId: unknown, changeId: unknown, path: unknown) =>
+    getManager().revertFile(str(tabId, 'tab'), str(changeId, 'change'), str(path, 'path'))
+  )
   ipcMain.handle(IPC.sessionClose, (_e, tabId: unknown) => getManager().close(str(tabId, 'tab')))
   ipcMain.handle(IPC.sessionTrusted, async (_e, path: unknown) => trust.has(await knownPath(path)))
   ipcMain.handle(IPC.sessionTrust, async (_e, path: unknown) => trust.add(await knownPath(path)))

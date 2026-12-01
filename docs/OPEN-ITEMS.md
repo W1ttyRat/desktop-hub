@@ -17,6 +17,9 @@ Verified only by code, tests or automation (or not at all); each still needs a b
   packaged. (Checked in dev with synthetic paste and drop events on generated PNGs.)
 - Chat images over several turns: in one session send several large messages (over 32 MB together) and see that later
   turns still work (how the SDK handles accumulated images is untested). Also dictate with an image attached.
+- "Files changed" card in a live session (only unit-tested so far): a turn that edits two files and creates one shows the
+  card collapsed with right counts and diffs, "Revert this file" confirms and restores one file, is refused after a hand
+  edit, and is disabled while Claude runs; CRLF files come back byte for byte; looks right in all 3 themes.
 - Rewind: check by eye that "Rewind to here" appears on hovering a user message and looks right.
 - Permission presets in a live session: for each preset try one edit and one command (Lockdown blocks both, also with
   an "always allow" rule; Guarded asks for both; Trusted asks only for the command; Full asks for neither); preset

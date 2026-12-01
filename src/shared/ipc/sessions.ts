@@ -51,6 +51,19 @@ export interface RewindPreview {
   deletions: number
 }
 
+/** One file a turn changed, with its diff (unified hunks, no file header). */
+export interface TurnFile {
+  /** Relative to the working folder when inside it. */
+  path: string
+  status: 'added' | 'modified' | 'deleted'
+  added: number
+  removed: number
+  diff: string
+  /** Why there is no diff (binary, too large). */
+  note?: string
+  revertable: boolean
+}
+
 /** Everything the renderer needs to draw a transcript; deliberately not the raw SDK message shape. */
 export type SessionEventBody =
   | { kind: 'status'; status: SessionStatus; error?: string }
@@ -64,6 +77,10 @@ export type SessionEventBody =
   | { kind: 'tool_result'; id: string; text: string; isError: boolean }
   | { kind: 'result'; costUsd: number; isError: boolean; error?: string }
   | { kind: 'notice'; text: string }
+  /** The files the turn that just ended changed (sent before its `result`). */
+  | { kind: 'changes'; id: string; files: TurnFile[] }
+  /** One file of a `changes` card was put back. */
+  | { kind: 'reverted'; id: string; path: string }
   /** The chat was rewound: this user message and everything after it is gone. */
   | { kind: 'rewound'; messageId: string }
   | { kind: 'mode'; mode: PermissionModeId }
@@ -118,6 +135,8 @@ export interface SessionsApi {
     rewindPreview(tabId: string, messageId: string): Promise<RewindPreview>
     /** Back to the moment before the user message `messageId` was sent: chat, files or both. */
     rewind(tabId: string, messageId: string, scope: RewindScope): Promise<void>
+    /** Put one file of a "Files changed" card back as it was before that turn. */
+    revertFile(tabId: string, changeId: string, path: string): Promise<void>
     close(tabId: string): Promise<void>
     /** Has the user trusted this folder's own `.claude/` settings? New tabs load them only when true. */
     trusted(path: string): Promise<boolean>
@@ -140,6 +159,7 @@ export const sessionsChannels = {
   sessionSetProjectPreset: 'session:set-project-preset',
   sessionRewindPreview: 'session:rewind-preview',
   sessionRewind: 'session:rewind',
+  sessionRevertFile: 'session:revert-file',
   sessionClose: 'session:close',
   sessionList: 'session:list',
   sessionTrusted: 'session:trusted',

@@ -54,6 +54,13 @@ all. Older detail: `git log -p docs/DECISIONS.md`.
   session (`resumeSessionAt`), not with `forkSession`: a fork has no file checkpoints. Until the next send the
   transcript is uncut, so the index stores `resumeAt` and the last entry (`resumeTail`); if that entry has changed
   on resume (continued in a terminal), the cut is dropped. Cutting before the first message starts a new session.
+- "Files changed" card after each turn (`main/claude/turnChanges.ts`): the PreToolUse hook snapshots the bytes of a file
+  before Edit / Write / MultiEdit / NotebookEdit touches it (first snapshot of the turn wins, 1 MB cap); at the result
+  the snapshots are diffed against the files on disk (net change, not git, so earlier uncommitted work is not shown and
+  non-repos work). "Revert this file" writes the snapshot back (or deletes a created file) only if the file is still as
+  the turn left it; it is not git restore or the rewind checkpoint, which would also undo earlier work. Shell commands
+  are not tracked. Cards are live only: a resumed chat has none, and the last 20 turns stay revertable. Only the HUD
+  gets the diffs.
 - Chat images (`shared/chat/images.ts`) cross IPC as bytes; main takes the type from the magic numbers. The renderer
   downscales to a 2000 px longest side and 3.75 MB (5 MB as base64), PNG first so screenshot text stays sharp; a
   re-encoded GIF keeps one frame. At most 8 per message and 15 MB in total (the API caps a request at 32 MB).

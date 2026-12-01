@@ -397,6 +397,7 @@ const api: HubApi = {
     setProjectPreset: (path, preset) => ipcRenderer.invoke(IPC.sessionSetProjectPreset, path, preset),
     rewindPreview: (tabId, messageId) => ipcRenderer.invoke(IPC.sessionRewindPreview, tabId, messageId),
     rewind: (tabId, messageId, scope) => ipcRenderer.invoke(IPC.sessionRewind, tabId, messageId, scope),
+    revertFile: (tabId, changeId, path) => ipcRenderer.invoke(IPC.sessionRevertFile, tabId, changeId, path),
     close: (tabId) => ipcRenderer.invoke(IPC.sessionClose, tabId),
     trusted: (path) => ipcRenderer.invoke(IPC.sessionTrusted, path),
     trust: (path) => ipcRenderer.invoke(IPC.sessionTrust, path),

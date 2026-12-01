@@ -4,6 +4,7 @@ import type { ChatState } from "./chatState";
 import { ImageStrip } from "./ImageStrip";
 import { Frame } from "../common/Frame";
 import { Markdown } from "../common/Markdown";
+import { ChangesCard } from "./ChangesCard";
 import { ToolCall } from "./ToolCall";
 
 export function ChatLog({
@@ -11,7 +12,9 @@ export function ChatLog({
   endRef,
   onScroll,
   onRewind,
+  tabId,
 }: {
+  tabId: string;
   chat: ChatState;
   endRef: React.RefObject<HTMLDivElement | null>;
   onScroll(e: React.UIEvent<HTMLDivElement>): void;
@@ -49,6 +52,13 @@ export function ChatLog({
           <p key={i.id} className="notice">
             {i.text}
           </p>
+        ) : i.kind === "changes" ? (
+          <ChangesCard
+            key={`changes:${i.id}`}
+            tabId={tabId}
+            item={i}
+            canRevert={chat.status === "idle"}
+          />
         ) : (
           <ToolCall key={i.id} item={i} />
         ),
