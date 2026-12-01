@@ -1,13 +1,16 @@
 import type { ChatImage } from '@shared/chat/images'
 import type { PresetId } from '@shared/projects/permissionPresets'
-import type { PermissionModeId, SessionCommand, SessionEventBody, SessionModel, SessionStatus } from '@shared/ipc'
+import type { PermissionModeId, SessionCommand, SessionEventBody, SessionModel, SessionStatus, TurnFile } from '@shared/ipc'
 
 export type PermissionRequest = Extract<SessionEventBody, { kind: 'permission_request' }>
+
+export type ChangedFile = TurnFile & { reverted?: boolean }
 
 export type ChatItem =
   | { kind: 'user'; id: string; text: string; images?: ChatImage[] }
   | { kind: 'text'; id: string; text: string }
   | { kind: 'notice'; id: string; text: string }
+  | { kind: 'changes'; id: string; files: ChangedFile[] }
   | { kind: 'tool'; id: string; name: string; input: string; result?: { text: string; isError: boolean } }
 
 export interface ChatState {
@@ -58,6 +61,17 @@ export function reduceChat(s: ChatState, e: SessionEventBody): ChatState {
       return { ...s, items: [...s.items, { kind: 'text', id: e.id, text: e.text }] }
     case 'notice':
       return { ...s, items: [...s.items, { kind: 'notice', id: `n${s.items.length}`, text: e.text }] }
+    case 'changes':
+      return { ...s, items: [...s.items, { kind: 'changes', id: e.id, files: e.files }] }
+    case 'reverted':
+      return {
+        ...s,
+        items: s.items.map((i) =>
+          i.kind === 'changes' && i.id === e.id
+            ? { ...i, files: i.files.map((f) => (f.path === e.path ? { ...f, reverted: true } : f)) }
+            : i
+        )
+      }
     case 'rewound': {
       // History ids of block-form user messages carry a `:index` suffix.
       const at = s.items.findIndex((i) => i.kind === 'user' && i.id.split(':')[0] === e.messageId)

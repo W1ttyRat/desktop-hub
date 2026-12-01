@@ -140,6 +140,7 @@ export function Chat({
       />
 
       <ChatLog
+        tabId={tabId}
         chat={chat}
         endRef={endRef}
         onRewind={

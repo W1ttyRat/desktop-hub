@@ -48,3 +48,13 @@ describe('rewound', () => {
     expect(reduceChat(s, { kind: 'rewound', messageId: 'x' })).toBe(s)
   })
 })
+
+describe('changes card', () => {
+  it('adds a card and marks a file reverted', () => {
+    const file = { path: 'a.ts', status: 'modified' as const, added: 1, removed: 0, diff: '+x', revertable: true }
+    let s = reduceChat(emptyChat(), { kind: 'changes', id: 'c1', files: [file, { ...file, path: 'b.ts' }] })
+    s = reduceChat(s, { kind: 'reverted', id: 'c1', path: 'a.ts' })
+    const card = s.items[0]
+    expect(card?.kind === 'changes' && card.files.map((f) => f.reverted ?? false)).toEqual([true, false])
+  })
+})

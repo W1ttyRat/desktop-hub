@@ -20,6 +20,7 @@ import { mapMessageBody } from './mapMessage'
 import { classifyResult } from './resultKind'
 import { cutPoint } from './rewind'
 import { toChatImage, userContent } from './userContent'
+import { TurnChanges } from './turnChanges'
 import type { ImageUpload } from '@shared/chat/images'
 import { rulesForAlwaysAllow, rulesToAllowedTools, ruleMatches, sessionAllowUpdate, type PermissionRule } from './permissions'
 
@@ -85,6 +86,8 @@ interface Tab {
   /** The transcript's last entry at that rewind. */
   resumeTail?: string
   rewinding?: boolean
+  /** Files the running turn changes, for the "Files changed" card. */
+  changes: TurnChanges
   /** Picked in this tab; a restarted query gets it again. */
   model?: string
 }
@@ -169,6 +172,7 @@ export class SessionManager {
       id: randomUUID(),
       cwd,
       dir,
+      changes: new TurnChanges(dir),
       ...(wt ? { worktree: wt } : {}),
       ...(resumeAt ? { resumeAt, resumeTail: saved?.resumeTail } : {}),
       status: 'starting',
@@ -278,7 +282,16 @@ export class SessionManager {
     }
   }
 
+  /** Put one file of a "Files changed" card back as it was before that turn. */
+  revertFile(tabId: string, changeId: string, path: string): void {
+    const tab = this.need(tabId)
+    if (tab.status !== 'idle') throw new Error('Wait until Claude is idle before reverting a file.')
+    tab.changes.revert(changeId, path)
+    this.emit(tab, { kind: 'reverted', id: changeId, path })
+  }
+
   private restartAt(tab: Tab, cut: string | null, tail?: string): void {
+    tab.changes.reset()
     const resume = cut ? tab.sessionId! : undefined
     this.stopQuery(tab)
     if (cut) {
@@ -393,7 +406,11 @@ export class SessionManager {
   }
 
   private checkPreset(tab: Tab, input: HookInput): HookJSONOutput {
-    if (input.hook_event_name !== 'PreToolUse' || !presetDenies(tab.preset, tab.overridden, input.tool_name)) return {}
+    if (input.hook_event_name !== 'PreToolUse') return {}
+    if (!presetDenies(tab.preset, tab.overridden, input.tool_name)) {
+      tab.changes.capture(input.tool_name, input.tool_input)
+      return {}
+    }
     return {
       hookSpecificOutput: {
         hookEventName: 'PreToolUse',
@@ -572,6 +589,8 @@ export class SessionManager {
       const out = classifyResult({ subtype: m.subtype, isError: Boolean(m.is_error), result: 'result' in m ? m.result : undefined }, tab.interrupted === true)
       tab.interrupted = false
       if (out.kind === 'stopped') this.emit(tab, { kind: 'notice', text: 'Stopped' })
+      const changed = tab.changes.finish()
+      if (changed) this.emit(tab, { kind: 'changes', ...changed })
       this.emit(tab, {
         kind: 'result',
         costUsd: m.total_cost_usd,
