@@ -378,6 +378,34 @@ describe('walking', () => {
     run(walk, frame(), 1)
     expect(walk.stride).toBe(0)
   })
+  it('fades the walk out and blends walk to run without a jump', () => {
+    const m = new Live2dMotion('shard')
+    run(m, frame({}, 1), 1)
+    let prev = m.step(frame({}, 1.7), 1 / 60).ParamWalk
+    let jump = 0
+    for (let i = 0; i < 30; i++) {
+      const v = m.step(frame({}, 1.7), 1 / 60).ParamWalk
+      jump = Math.max(jump, Math.abs(v - prev))
+      prev = v
+    }
+    expect(jump).toBeLessThan(0.3)
+    const stop = m.step(frame(), 1 / 60)
+    expect(m.stride).toBeGreaterThan(0)
+    expect(Math.abs(stop.ParamWalk - prev)).toBeLessThan(0.2)
+    expect(run(m, frame(), 1).ParamWalk).toBe(0)
+  })
+  it('blends the leg swing from idle to the beat without a jump', () => {
+    const m = new Live2dMotion('shard')
+    run(m, { ...frame(), sit: 'perch' }, 1)
+    let prev = m.step({ ...frame(), sit: 'perch_music' }, 1 / 60).ParamLegSwing
+    let jump = 0
+    for (let i = 0; i < 30; i++) {
+      const v = m.step({ ...frame(), sit: 'perch_music' }, 1 / 60).ParamLegSwing
+      jump = Math.max(jump, Math.abs(v - prev))
+      prev = v
+    }
+    expect(jump).toBeLessThan(0.35)
+  })
   it('only bobs the body of a walking model, highest as the legs pass', () => {
     expect(strideMotion(0)).toMatchObject({ dx: 0, rot: 0, sx: 1, sy: 1 })
     expect(strideMotion(0).dy).toBeLessThan(strideMotion(Math.PI / 2).dy)

@@ -400,6 +400,7 @@ export class Live2dMotion {
   private talkForm = 0
   private walkW = 0
   private walkRate = 1
+  private runW = 0
   private sitW = 0
   private musicW = 0
   private smile = 0
@@ -444,6 +445,7 @@ export class Live2dMotion {
     this.walkW = ease(this.walkW, f.walk > 0 ? 1 : 0, FADE_RATE, dt)
     if (f.walk <= 0 && this.walkW < 0.01) this.walkW = 0
     this.stride = this.walkW > 0 ? (this.stride + dt * this.walkRate * STRIDE_HZ * 2 * Math.PI) % (2 * Math.PI) : 0
+    this.runW = ease(this.runW, this.walkRate > 1 ? 1 : 0, FADE_RATE, dt)
     this.sitW = ease(this.sitW, f.sit ? 1 : 0, FADE_RATE, dt)
     this.musicW = ease(this.musicW, f.sit === 'perch_music' ? 1 : 0, FADE_RATE, dt)
 
@@ -528,7 +530,7 @@ export class Live2dMotion {
     const frontTo = this.rig.frontHair === 'nod' ? dy * 0.8 + lift + Math.sin(t * 1.3) * 0.3 : push * 0.7 + Math.sin(t * 1.3) * 0.2
     return {
       // Swing is -1..1 (which leg is forward); step lifts the leg on its way forward. Models without legs ignore both.
-      ParamWalk: Math.sin(this.stride) * this.rig[this.walkRate > 1 ? 'run' : 'walk'] * this.walkW,
+      ParamWalk: Math.sin(this.stride) * (this.rig.walk + (this.rig.run - this.rig.walk) * this.runW) * this.walkW,
       ParamStep: Math.cos(this.stride) * this.walkW,
       ParamLegSwing: legSwing,
       // A mood stays within the angles the rig was made for.
