@@ -157,3 +157,11 @@ Verified only by code, tests or automation (or not at all); each still needs a b
   full text when speech ends, as the synth gives no word timings) and the mouth following the voice on every
   character (the mouth already comes from the audio envelope / visemes).
 - The pet window has no speech bubble, so the reveal only shows on the HUD (Home, Mascot page).
+
+## Mascot frame pacing and blinking (#43)
+- Not checked in the running app: the felt evenness of the pet at 75 and 144 Hz, and blink frequency by eye (covered by
+  unit tests only).
+- CPU measured at 60 Hz (HUD mascot, whole app): about 34% of a core at 60 fps vs 23% at 30. GPU and the pet window itself not measured. 30 fps is the default; the Look card toggle "Smoother movement (60 fps)" switches the pet and roaming mascot to 60. Not checked by hand: the toggle itself and the roaming and desktop pet at 60 (the scratch profile stops at the login screen).
+- The dev-only recorder is `ParamRecorder` (`src/shared/mascot/paramRecorder.ts`), used by the smoothness test; it is
+  not hooked into the running player. The test limits are the current baseline (AngleY, AngleZ, Step and LegSwing jump
+  a lot at pose changes); later smoothness issues should lower them.

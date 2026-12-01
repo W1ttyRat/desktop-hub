@@ -1,3 +1,4 @@
+import { FrameLimiter } from '@shared/mascot/frameLimiter'
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { mascotController, MascotController, useFakeVisemes } from './MascotController'
 import { usePointerInteractions } from './usePointerInteractions'
@@ -10,7 +11,7 @@ import { GlitchPainter } from './glitchPaint'
 import { patFx } from '@shared/mascot/bond'
 import { presentMedia } from '@shared/pet/media'
 import { drawMediaFx, drawMoodFx } from './effects'
-import { loadCalm, loadSignatureFx } from './roamSettings'
+import { loadCalm, loadSignatureFx, petFps } from './roamSettings'
 import { paintSignature, type FigureAnchor } from './signaturePaint'
 import { signatureOf } from './packs'
 import { DEFAULT_CHARACTER, isBuiltinCharacter } from './pictureLayout'
@@ -84,9 +85,15 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
     let frame = 0
     let raf = 0
 
-    const minGap = fps > 0 ? 1000 / fps - 2 : 0
+    const limiter = new FrameLimiter(fps)
     const loop = (now: number): void => {
-      if (document.hidden || now - last < minGap) {
+      if (fps > 0) limiter.setFps(petFps())
+      if (document.hidden) {
+        limiter.reset()
+        raf = requestAnimationFrame(loop)
+        return
+      }
+      if (!limiter.shouldRun(now)) {
         raf = requestAnimationFrame(loop)
         return
       }

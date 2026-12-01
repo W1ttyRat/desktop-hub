@@ -333,6 +333,12 @@ export const BEAT_HZ = 1.7
 const IDLE_SWING_HZ = 0.3
 const IDLE_SWING = 0.45
 
+const BLINK_S = 0.13
+/** Chance that a random blink is followed by a second one. */
+const DOUBLE_BLINK = 0.15
+/** A jump of the look target this large (in -1..1 units) comes with a blink. */
+const GAZE_BLINK = 0.9
+
 /** Keeps the moving state of one character (shared by its models) and gives the parameter values per frame. */
 export class Live2dMotion {
   private t = 0
@@ -342,6 +348,8 @@ export class Live2dMotion {
   private doze = 0
   private nextBlink = 2
   private blinkFor = 0
+  private gazeX = 0
+  private gazeY = 0
   private seenBlink: number | null = null
   private seenPoke: number | null = null
   private easeX = 0
@@ -407,11 +415,18 @@ export class Live2dMotion {
     this.dragX *= Math.exp(-dt * 8)
     this.dragY *= Math.exp(-dt * 8)
 
-    // Blink: on the trigger counter and at random. It snaps (a half-closed blend looks ghosted).
+    // Blink (the only place that schedules one): on the trigger counter, at random (sometimes twice in a row)
+    // and on a large gaze shift. It snaps (a half-closed blend looks ghosted).
     this.nextBlink -= dt
-    if ((this.seenBlink !== null && s.blink !== this.seenBlink) || this.nextBlink <= 0) {
-      this.blinkFor = 0.13
-      this.nextBlink = 2 + this.rand() * 4
+    const gaze = Math.hypot(clamp(s.lookX, -1, 1) * s.facing - this.gazeX, clamp(s.lookY, -1, 1) - this.gazeY)
+    this.gazeX = clamp(s.lookX, -1, 1) * s.facing
+    this.gazeY = clamp(s.lookY, -1, 1)
+    const triggered = this.seenBlink !== null && s.blink !== this.seenBlink
+    const bigShift = this.blinkFor <= 0 && !asleep && gaze > GAZE_BLINK
+    if (triggered || bigShift || this.nextBlink <= 0) {
+      this.blinkFor = BLINK_S
+      if (triggered || bigShift) this.nextBlink = Math.max(this.nextBlink, 1.5)
+      else this.nextBlink = this.rand() < DOUBLE_BLINK ? 0.3 : 2 + this.rand() * 4
     }
     this.seenBlink = s.blink
     const open = asleep || this.blinkFor > 0 || f.face?.shut ? 0 : 1

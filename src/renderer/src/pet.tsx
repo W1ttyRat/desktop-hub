@@ -13,6 +13,7 @@ import { forcedPoseWins } from '@shared/pet/desktop'
 import { ZapFx } from '@shared/mascot/zap'
 import { applyTest, type TestAnim } from '@shared/mascot/testAnim'
 import { NO_BREAK, type BreakState } from '@shared/pet/breaks'
+import { petFps } from './mascot/roamSettings'
 import { BreakCard } from './mascot/BreakCard'
 import { MicLightDot } from './hud/voice/MicLightDot'
 import type { ZapSource } from './mascot/zapPaint'
@@ -188,7 +189,7 @@ function Pet(): React.JSX.Element {
 
   return (
     <>
-      <Mascot controller={petController} place="pet" pet fps={30} zap={zapSource} />
+      <Mascot controller={petController} place="pet" pet fps={petFps()} zap={zapSource} />
       <MicLightDot />
       <BreakCard state={breakState} onAction={(a) => window.hub.pet.breakAction(a)} />
     </>

@@ -10,7 +10,7 @@ import { getCharacter, subscribeCharacter } from '../characters'
 import { isBuiltinCharacter } from '../pictureLayout'
 import { live2dStatus, subscribeLive2d } from '../live2d/live2dPlayer'
 import { useMascotInputs } from '../MascotController'
-import { loadSignatureFx, moveSettings, roamArea, saveMoveStyle, saveRoamArea, saveSignatureFx } from '../roamSettings'
+import { loadSignatureFx, loadSmooth60, moveSettings, roamArea, saveMoveStyle, saveRoamArea, saveSignatureFx, saveSmooth60 } from '../roamSettings'
 import { applySizes } from '../scaleSetting'
 import { useToggles } from './reactionCards'
 
@@ -19,6 +19,7 @@ export function LookCard(): React.JSX.Element {
   const artStyle = useSyncExternalStore(subscribeArtStyle, () => getArtStyle(character))
   const live2dFailed = useSyncExternalStore(subscribeLive2d, () => artStyle === 'live2d' && isLive2dCharacter(character) && live2dStatus(character) === 'failed')
   const [signatureFx, setSignatureFx] = useState(loadSignatureFx)
+  const [smooth60, setSmooth60] = useState(loadSmooth60)
   return (
     <>
       <SelectField
@@ -42,6 +43,16 @@ export function LookCard(): React.JSX.Element {
         onChange={(v) => {
           saveSignatureFx(v)
           setSignatureFx(v)
+        }}
+      />
+      <Toggle
+        label="Smoother movement (60 fps)"
+        help="The walking and desktop mascot draws 60 frames a second instead of 30. Smoother, but uses more CPU"
+        testId="smooth-60"
+        checked={smooth60}
+        onChange={(v) => {
+          saveSmooth60(v)
+          setSmooth60(v)
         }}
       />
     </>

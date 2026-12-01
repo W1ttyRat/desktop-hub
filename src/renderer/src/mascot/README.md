@@ -41,6 +41,7 @@ Original holographic mascots Shard, Volt and Nyx (soft-anime netrunners).
 - `src/shared/mascot/mascot.ts`: input types and the pure `reduceMascot` reducer. `MascotController.ts` holds inputs;
   `director.ts` feeds it from session and app events, using `activityLayer.ts`, `breakReminders.ts`, `idleLife.ts`,
   `pettingDetector.ts` and `directorConfig.ts` (timings). `SpriteMascot.tsx` is the rAF canvas renderer.
+- Blinking is owned by `Live2dMotion` (random, double, gaze shift, trigger); `idleLife.ts` does not blink.
 - Triggers (`blink`, `poke`) are counters: the animation plays whenever the number changes. While `isTalking` without
   audio, `useFakeVisemes` randomises the mouth; spoken replies set `controller.externalVisemes`.
 - `glitch.ts` (pure) + `glitchPaint.ts`: glitch on poke, mood change and rare idle bursts.

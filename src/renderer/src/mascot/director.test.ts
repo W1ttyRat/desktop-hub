@@ -5,9 +5,7 @@ import { advance, c, clock, d, ev, setup } from './directorHarness'
 beforeEach(setup)
 
 describe('6c idle life', () => {
-  it('blinks on its own, wanders when bored, sleeps, and wakes on activity', () => {
-    advance(3000 + 6000)
-    expect(c.getInputs().blink).toBeGreaterThan(0)
+  it('wanders when bored, sleeps, and wakes on activity', () => {
     advance(T.bored)
     expect(Math.abs(c.getInputs().lookX)).toBeGreaterThan(0)
     advance(T.sleepAfter)
@@ -20,9 +18,7 @@ describe('6c idle life', () => {
 
   it('stays awake and still when the toggle is off', () => {
     d.setToggle('idle', false)
-    const before = c.getInputs().blink
     advance(T.sleepAfter * 2)
-    expect(c.getInputs().blink).toBe(before)
     expect(c.getInputs().state).not.toBe('sleeping')
   })
 

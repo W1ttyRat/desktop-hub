@@ -14,6 +14,7 @@ import {
   windowDrag,
   type Live2dFrame
 } from './live2d'
+import { ParamRecorder } from './paramRecorder'
 import { initialMascot } from './mascot'
 import { MOODS, MOOD_PERIOD, moodFrame } from './mood'
 import { GROUND } from './rig'
@@ -351,5 +352,58 @@ describe('walking', () => {
   it('only bobs the body of a walking model, highest as the legs pass', () => {
     expect(strideMotion(0)).toMatchObject({ dx: 0, rot: 0, sx: 1, sy: 1 })
     expect(strideMotion(0).dy).toBeLessThan(strideMotion(Math.PI / 2).dy)
+  })
+})
+
+describe('blink ownership', () => {
+  const blinks = (m: Live2dMotion, f: Live2dFrame, seconds: number): number => {
+    let n = 0
+    let shut = false
+    for (let i = 0; i < seconds * 60; i++) {
+      const closed = m.step(f, 1 / 60).ParamEyeLOpen === 0
+      if (closed && !shut) n++
+      shut = closed
+    }
+    return n
+  }
+  it('blinks a large gaze shift once, not repeatedly', () => {
+    const m = new Live2dMotion('shard', () => 0.99)
+    run(m, frame(), 0.5)
+    expect(blinks(m, frame({ lookX: 1 }), 1)).toBe(1)
+  })
+  it('does not blink on a small gaze change', () => {
+    const m = new Live2dMotion('shard', () => 0.99)
+    run(m, frame(), 0.5)
+    expect(blinks(m, frame({ lookX: 0.3 }), 1)).toBe(0)
+  })
+  it('a random double blink has a clear gap between the two', () => {
+    const m = new Live2dMotion('shard', () => 0)
+    // rand 0 always picks the double blink: closes, opens, closes again within a second.
+    expect(blinks(m, frame(), 3)).toBeGreaterThanOrEqual(2)
+  })
+})
+
+describe('parameter smoothness', () => {
+  it('has no big value jumps across walk, sit, music and mood changes', () => {
+    const rec = new ParamRecorder()
+    const m = new Live2dMotion('shard', () => 0.99)
+    const step = (f: Live2dFrame, seconds: number): void => {
+      for (let i = 0; i < seconds * 60; i++) rec.record(m.step(f, 1 / 60))
+    }
+    step(frame(), 1)
+    step(frame({}, 1), 1.5)
+    step(frame(), 1)
+    step({ ...frame(), sit: 'perch' }, 1.5)
+    step({ ...frame(), sit: 'perch_music' }, 1.5)
+    step(frame({ state: 'happy', emotion: 'happy' }), 1)
+    step(frame({ state: 'worried', emotion: 'worried' }), 1)
+    step(frame({ state: 'sleeping' }), 1.5)
+    expect(rec.frames).toBeGreaterThan(500)
+    // Baseline limits per parameter (angles are in degrees). The later smoothness issues lower the larger ones.
+    const limit: Record<string, number> = { ParamAngleY: 15, ParamAngleZ: 8, ParamStep: 1.1, ParamLegSwing: 1.1, ParamWalk: 0.5 }
+    for (const [name, jump] of Object.entries(rec.maxJump)) {
+      if (name === 'ParamEyeLOpen' || name === 'ParamEyeROpen') continue
+      expect(jump, name).toBeLessThan(limit[name] ?? 0.6)
+    }
   })
 })

@@ -1,3 +1,4 @@
+import { FrameLimiter } from '@shared/mascot/frameLimiter'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { ASK_TIMEOUT, REMARK_CHANCE, reactTo, type AskAction, type AskQuestion } from '@shared/mascot/ask'
 import type { Pose } from '@shared/mascot/pose'
@@ -9,12 +10,11 @@ import { PatStroke } from '@shared/mascot/bond'
 import { isAtHead } from './petHit'
 import { SpriteMascot } from './SpriteMascot'
 import { personaSpeaker } from './useMascotHost'
-import { askGate, moveSettings, roamArea, syncMoveToPet } from './roamSettings'
+import { askGate, moveSettings, petFps, roamArea, syncMoveToPet } from './roamSettings'
 import { ZapFx, timingFor, type ZapView } from '@shared/mascot/zap'
 import type { ZapSource } from './zapPaint'
 import { onRoamGoTo, onWatch } from './watchBus'
 
-const FPS = 30
 const MEASURE_MS = 400
 /** Gaze is only used while the pointer moved recently. */
 const CURSOR_FRESH_MS = 8000
@@ -90,6 +90,7 @@ export function RoamLayer({ onAction }: { onAction: (a: AskAction) => void }): R
     let lastSettled = true
     let lastSide: 'l' | 'r' = 'r'
     let last = performance.now()
+    const limiter = new FrameLimiter(petFps())
     let raf = 0
     const { fx } = zapState.st
     syncMoveToPet()
@@ -160,7 +161,12 @@ export function RoamLayer({ onAction }: { onAction: (a: AskAction) => void }): R
 
     const loop = (now: number): void => {
       raf = requestAnimationFrame(loop)
-      if (document.hidden || now - last < 1000 / FPS - 2) return
+      if (document.hidden) {
+        limiter.reset()
+        return
+      }
+      limiter.setFps(petFps())
+      if (!limiter.shouldRun(now)) return
       const dt = (now - last) / 1000
       last = now
       const el = box.current
@@ -240,7 +246,7 @@ export function RoamLayer({ onAction }: { onAction: (a: AskAction) => void }): R
     <div className="roam-layer" data-testid="roam-layer">
       <div className="roam-ghost" ref={ghost} aria-hidden />
       <div className="roam-char" ref={box} style={{ width: charW, height: charH }}>
-        <SpriteMascot size={charH} fps={FPS} pet zap={zapState.source} />
+        <SpriteMascot size={charH} fps={petFps()} pet zap={zapState.source} />
         {settled && (
           <button
             type="button"

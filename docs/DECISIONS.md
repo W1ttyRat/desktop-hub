@@ -266,3 +266,10 @@ all. Older detail: `git log -p docs/DECISIONS.md`.
   cancels older runs of the same PR, the token is read-only and there are no secrets in CI, so fork PRs cannot reach any.
 - `SECURITY.md` and a PR template are added. No `CONTRIBUTING.md` or issue templates: a personal project that does not
   take outside contributions yet.
+- Mascot frame cap uses an accumulator (`FrameLimiter`, `src/shared/mascot/frameLimiter.ts`) that keeps leftover time and
+  drops gaps over two steps, so 30 fps stays 30 at 60, 75 and 144 Hz (the old "gap minus 2 ms" rule gave about 28.8 and
+  25 fps at 144 and 75 Hz). Blinking is owned by `Live2dMotion`: random blinks (15% doubled), a blink on a large gaze
+  shift, and the `blink` trigger counter. `idleLife.ts` no longer schedules blinks; sprite strips never used them.
+- The walking and desktop mascot stays at 30 fps by default; Mascot page, Look card has "Smoother movement (60 fps)"
+  (`mascot.smooth60` in localStorage, shared by the HUD and pet windows, read live through `petFps()`). Measured in the
+  dev app at 60 Hz: uncapped 60 fps cost about 34% of a core for the whole app against about 23% at 30 fps.
