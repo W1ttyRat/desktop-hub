@@ -243,8 +243,9 @@ all. Older detail: `git log -p docs/DECISIONS.md`.
   for Markdown-only PRs, so the required check reports and those PRs can merge (2026-12-01).
 - Squash merge only; head branches deleted on merge. Wiki and Projects off.
 - Actions: default `GITHUB_TOKEN` is read-only and cannot approve PRs.
-- Dependabot alerts on. Secret scanning, push protection, private vulnerability reporting (settings) and the fork PR
-  approval option are unavailable while the repo is private: enable them when it goes public (issue #22). The local
-  pre-commit hook blocks `sk-ant-` strings meanwhile.
+- Dependabot alerts on. The repo is public (2026-12-01): secret scanning, push protection and private vulnerability
+  reporting are on. Workflows from all outside contributors need approval before they run.
+- Actions abuse limits: only GitHub-owned actions are allowed, the CI job has a 10 minute timeout, a concurrency group
+  cancels older runs of the same PR, the token is read-only and there are no secrets in CI, so fork PRs cannot reach any.
 - `SECURITY.md` and a PR template are added. No `CONTRIBUTING.md` or issue templates: a personal project that does not
   take outside contributions yet.
