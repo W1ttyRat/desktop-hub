@@ -15,7 +15,7 @@ jobs:
   check:
     if: ${{ !github.event.pull_request.draft }}
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     env:
       ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
     steps:
