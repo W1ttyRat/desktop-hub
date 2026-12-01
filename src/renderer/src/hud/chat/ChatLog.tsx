@@ -1,5 +1,7 @@
 // The transcript: messages, notices, tool calls and the session state lines.
+import type { ChatImage } from "@shared/chat/images";
 import type { ChatState } from "./chatState";
+import { ImageStrip } from "./ImageStrip";
 import { Frame } from "../common/Frame";
 import { Markdown } from "../common/Markdown";
 import { ToolCall } from "./ToolCall";
@@ -14,7 +16,7 @@ export function ChatLog({
   endRef: React.RefObject<HTMLDivElement | null>;
   onScroll(e: React.UIEvent<HTMLDivElement>): void;
   /** Absent while rewinding isn't possible (Claude busy or gone). */
-  onRewind?: (messageId: string, text: string) => void;
+  onRewind?: (messageId: string, text: string, images: ChatImage[]) => void;
 }): React.JSX.Element {
   return (
     <div className="chat-log" onScroll={onScroll}>
@@ -25,11 +27,14 @@ export function ChatLog({
         i.kind === "user" ? (
           <Frame key={i.id} flip padded={false} className="msg user">
             <div className="frame-in">
+              {i.images && <ImageStrip images={i.images} />}
               {i.text}
               {onRewind && (
                 <button
                   className="msg-rewind"
-                  onClick={() => onRewind(i.id.split(":")[0]!, i.text)}
+                  onClick={() =>
+                    onRewind(i.id.split(":")[0]!, i.text, i.images ?? [])
+                  }
                 >
                   Rewind to here
                 </button>

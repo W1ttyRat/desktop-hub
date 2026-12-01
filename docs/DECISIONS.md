@@ -54,6 +54,10 @@ all. Older detail: `git log -p docs/DECISIONS.md`.
   session (`resumeSessionAt`), not with `forkSession`: a fork has no file checkpoints. Until the next send the
   transcript is uncut, so the index stores `resumeAt` and the last entry (`resumeTail`); if that entry has changed
   on resume (continued in a terminal), the cut is dropped. Cutting before the first message starts a new session.
+- Chat images (`shared/chat/images.ts`) cross IPC as bytes; main takes the type from the magic numbers. The renderer
+  downscales to a 2000 px longest side and 3.75 MB (5 MB as base64), PNG first so screenshot text stays sharp; a
+  re-encoded GIF keeps one frame. At most 8 per message and 15 MB in total (the API caps a request at 32 MB).
+  A voice prompt takes the waiting images along. Only the HUD gets image data in session events. The hub stores no image data: history reads the transcript.
 - Interrupt is not a failure (`classifyResult` returns "Stopped").
 - Custom session names live in `session-org.json`; never overwrite the index `title` (resume reads it).
 - Worktrees are opt-in per session ("New branch", setting for default). The session stays filed under the project

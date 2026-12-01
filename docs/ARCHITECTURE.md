@@ -37,6 +37,7 @@ query({ prompt: asyncIterable, options: {
 - Rewind (`claude/rewind.ts`, `SessionManager.rewind`): each sent message carries the hub's own `uuid`, which is its
   checkpoint id. Files: `query.rewindFiles(uuid)`. Chat: the tab restarts its query with `resumeSessionAt` = the entry
   before the message.
+- Images: `sessions.send` takes bytes; main sends them as base64 image blocks before the text.
 - Streaming input: each tab owns a queue; an async generator yields queued user messages.
 - The `PreToolUse` hook feeds the mascot, because auto-approved calls never reach `canUseTool`.
 
