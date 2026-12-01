@@ -6,6 +6,7 @@ import {
 } from '@shared/mascot/persona'
 
 export const BUBBLE_SHOW_MS = 6000
+export const REPLY_LINGER_MS = 3000
 
 export interface PersonaSettings {
   /** Show bubbles at all. */
@@ -66,6 +67,18 @@ export class PersonaSpeaker {
       this.show(id, { text: pickBankLine(event, this.rand, this.lastBank, this.bondLevel()), source: 'bank' })
     }
     if (this.settings.fresh) this.refill(event)
+  }
+
+  /** A spoken reply goes in the bubble while the voice talks (no timer; `endReply` hides it a moment after speech ends). */
+  sayReply(text: string): void {
+    if (!this.settings.enabled) return
+    this.set({ text, source: 'fresh', spoken: true })
+  }
+
+  endReply(): void {
+    if (!this.line?.spoken) return
+    this.set({ ...this.line, done: true })
+    this.hideTimer = setTimeout(() => this.set(null), REPLY_LINGER_MS)
   }
 
   /** Ask for the next fresh line for that event in the background (rate limited); it is shown on a later occurrence. */

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { mouthForSapiViseme } from '@shared/voice/voice'
 import { getCharacter } from '../../mascot/characters'
 import { mascotDirector } from '../../mascot/director'
+import { personaSpeaker } from '../../mascot/useMascotHost'
 import { mascotController } from '../../mascot/MascotController'
 import { ReplySpeechTracker } from './replySpeech'
 import { getSpeakReplies } from './voiceSettings'
@@ -25,8 +26,14 @@ export function useVoiceReplies(activeTab: string | null): void {
     const tracker = new ReplySpeechTracker()
     const offSession = window.hub.sessions.onEvent((e) => {
       const action = tracker.feed(e, active.current)
-      if (action?.kind === 'stop') void window.hub.voice.stopSpeaking()
-      else if (action?.kind === 'speak' && getSpeakReplies()) void window.hub.voice.speak(action.text, getCharacter()).catch(() => {})
+      if (action?.kind === 'stop') {
+        void window.hub.voice.stopSpeaking()
+        personaSpeaker.endReply()
+      }
+      else if (action?.kind === 'speak' && getSpeakReplies()) {
+        personaSpeaker.sayReply(action.text)
+        void window.hub.voice.speak(action.text, getCharacter()).catch(() => personaSpeaker.endReply())
+      }
     })
 
     const offVoice = window.hub.voice.onEvent((e) => {
@@ -42,6 +49,7 @@ export function useVoiceReplies(activeTab: string | null): void {
         case 'error':
           mascotController.externalVisemes = false
           mascotDirector.setSpeaking(false)
+          personaSpeaker.endReply()
           mascotController.dispatch({ type: 'viseme', index: 0 })
           break
       }
