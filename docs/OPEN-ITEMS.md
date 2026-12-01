@@ -147,3 +147,11 @@ Verified only by code, tests or automation (or not at all); each still needs a b
 ## First-run setup (issue 11)
 - Not checked in the running app: fresh user data folder, full flow and skip-all end on a working HUD, all 3 themes,
   and "Run setup again" in Home > Link status. Unit tests cover only the step and upgrade logic.
+
+## Animated mascot replies (issue 12)
+- Checked in the running dev app (scratch profile, over CDP): the Home bubble reveals word by word with motion allowed,
+  and shows the text at once with reduced motion.
+- Not checked: a spoken reply in the bubble (needs a voice engine; pace is a fixed ~150 wpm estimate, snapped to the
+  full text when speech ends, as the synth gives no word timings) and the mouth following the voice on every
+  character (the mouth already comes from the audio envelope / visemes).
+- The pet window has no speech bubble, so the reveal only shows on the HUD (Home, Mascot page).

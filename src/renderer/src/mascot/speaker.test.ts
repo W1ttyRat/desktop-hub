@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LINE_BANK, PersonaRateLimiter, type PersonaEvent } from '@shared/mascot/persona'
-import { BUBBLE_SHOW_MS, PersonaSpeaker } from './speaker'
+import { SPOKEN_MS_PER_WORD } from '@shared/mascot/reveal'
+import { BUBBLE_SHOW_MS, PersonaSpeaker, REPLY_LINGER_MS } from './speaker'
 
 beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
@@ -79,5 +80,25 @@ describe('PersonaSpeaker', () => {
     const off = make(fetchFresh, false)
     off.say('done')
     expect(fetchFresh).not.toHaveBeenCalled()
+  })
+})
+
+describe('spoken reply bubble', () => {
+  it('stays until the voice ends, then lingers and hides', () => {
+    const s = make()
+    s.sayReply('hello there')
+    vi.advanceTimersByTime(500)
+    expect(s.getLine()).toMatchObject({ text: 'hello there', spoken: true })
+    s.endReply()
+    expect(s.getLine()?.done).toBe(true)
+    vi.advanceTimersByTime(REPLY_LINGER_MS + 1)
+    expect(s.getLine()).toBeNull()
+  })
+
+  it('hides by itself when no end event arrives', () => {
+    const s = make()
+    s.sayReply('hello there')
+    vi.advanceTimersByTime(2 * SPOKEN_MS_PER_WORD + REPLY_LINGER_MS + 1)
+    expect(s.getLine()).toBeNull()
   })
 })
