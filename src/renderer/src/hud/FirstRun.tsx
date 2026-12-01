@@ -43,7 +43,7 @@ export function FirstRun({ auth, onAuth, onDone }: Props): React.JSX.Element {
             </SectionCard>
           ) : (
             <>
-              <AuthSetup state={auth} onDone={onAuth} />
+              <AuthSetup onDone={onAuth} />
               <div className="row"><button className="btn" onClick={next}>Skip for now</button></div>
             </>
           ))}

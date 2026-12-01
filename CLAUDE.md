@@ -36,9 +36,9 @@ IPC types are in `src/shared/ipc/` (one module per domain), the bridge in `src/p
 | Tasks, notifications, usage, stats | `main/{tasks,pcnotify,phone,usage,limits,stats,report,routines}/`, `shared/{notifications,metrics}/` |
 
 ## Commands
-- `npm run dev`: hot reload (`ALLOW_LOCAL_LOGIN` on)
+- `npm run dev`: hot reload
 - `npm run typecheck`; `npx vitest related --run <changed source files>`; `npx vitest run <test files>`
-- `npm run build:personal` (local login on, for the user only) / `npm run build:public` (local login not bundled)
+- `npm run build`: packaged Windows installer (one build, local login always on)
 - `npm run spike`: packaged hello-world `query()` check
 
 ## Testing
@@ -74,7 +74,7 @@ IPC types are in `src/shared/ipc/` (one module per domain), the bridge in `src/p
   data, saved chats or logs). Check staged files before every commit. The user's GitHub email and Windows username
   are fine to show.
 - Local login is a supported login for anyone, using their own local Claude login, alongside the API key. Nothing to
-  remove before the repo goes public. It is gated by the compile-time flag `ALLOW_LOCAL_LOGIN`.
+  remove before the repo goes public. There is no compile-time flag; every build has it.
 - Never write into other repos' `.claude/` folders. The only Claude setting the hub writes is its own hook entry in
   user-level `~/.claude/settings.json`, only while the user has it on (default off): back up first, never touch other
   entries or an unreadable file, remove cleanly. Test on a scratch copy (`HUB_CLAUDE_SETTINGS`, dev only).

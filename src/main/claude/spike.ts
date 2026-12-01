@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { app } from 'electron'
 import type { AuthMode } from '@shared/ipc'
 import { buildChildEnv } from './childEnv'
-import { childEnvForCurrentAuth, LOCAL_LOGIN_AVAILABLE } from './auth'
+import { childEnvForCurrentAuth } from './auth'
 import { oneShot } from './ping'
 import { claudeExecutablePath } from './sdkPaths'
 
@@ -21,17 +21,13 @@ export async function runSpike(arg: string): Promise<number> {
   let env: Record<string, string | undefined>
   let mode: AuthMode
   if (requested === 'local-login') {
-    if (!LOCAL_LOGIN_AVAILABLE) {
-      out('FAIL local-login is compiled out of this build')
-      return 1
-    }
     mode = 'local-login'
     env = buildChildEnv('local-login', null)
   } else {
     ;({ mode, env } = childEnvForCurrentAuth())
   }
 
-  out(`packaged=${app.isPackaged} mode=${mode} allowLocalLogin=${LOCAL_LOGIN_AVAILABLE}`)
+  out(`packaged=${app.isPackaged} mode=${mode}`)
   out(`parent has ANTHROPIC_API_KEY=${process.env.ANTHROPIC_API_KEY ? 'yes' : 'no'}; child has it=${env.ANTHROPIC_API_KEY ? 'yes' : 'no'}`)
   out(`exe=${claudeExecutablePath()}`)
 

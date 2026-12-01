@@ -4,8 +4,7 @@
 - **main** (`src/main/`): one folder per feature. Notable files: `projects/scanner.ts` (Documents top level + manual
   list, chokidar `depth: 0`), `projects/activity.ts` (cached git activity; order from `shared/projects/projectList.ts`),
   `claude/sessionManager.ts` (per tab: message queue -> AsyncIterable prompt -> `query()`, events -> IPC, `canUseTool`
-  -> HUD permission request, interrupt on tab close and quit), `claude/auth.ts` (mode, safeStorage key,
-  `ALLOW_LOCAL_LOGIN`), `claude/sdkPaths.ts` (SDK executable, dev vs packaged), `outside/` (log watcher, parser,
+  -> HUD permission request, interrupt on tab close and quit), `claude/auth.ts` (mode, safeStorage key), `claude/sdkPaths.ts` (SDK executable, dev vs packaged), `outside/` (log watcher, parser,
   optional hook, mapped onto tasks marked `outside`), `windows/` (frameless HUD, transparent click-through pet,
   companion), `desktop/` (PowerShell host: window rects, media kind), `stats/`, `store/`, `tray.ts`.
 - **preload**: typed `contextBridge` API (`window.hub`).
