@@ -236,3 +236,15 @@ all. Older detail: `git log -p docs/DECISIONS.md`.
 - `firstRunDone` is stored without a default; the first settings read decides it: an install with a saved sign-in or
   window state counts as done (no setup after an upgrade), a fresh one does not. Reopened from Home > Link status
   (sets it false). Skip is allowed on every step; a skipped sign-in lands on the normal sign-in screen afterwards.
+
+## Repository rules
+- Ruleset `main` (active, no bypass): pull request required (0 approvals, solo project), required check `check`,
+  force pushes and deletion blocked. CI no longer uses `paths-ignore`: the `check` job always runs and skips its steps
+  for Markdown-only PRs, so the required check reports and those PRs can merge (2026-12-01).
+- Squash merge only; head branches deleted on merge. Wiki and Projects off.
+- Actions: default `GITHUB_TOKEN` is read-only and cannot approve PRs.
+- Dependabot alerts on. Secret scanning, push protection, private vulnerability reporting (settings) and the fork PR
+  approval option are unavailable while the repo is private: enable them when it goes public (issue #22). The local
+  pre-commit hook blocks `sk-ant-` strings meanwhile.
+- `SECURITY.md` and a PR template are added. No `CONTRIBUTING.md` or issue templates: a personal project that does not
+  take outside contributions yet.

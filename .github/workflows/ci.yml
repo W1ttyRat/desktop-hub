@@ -3,7 +3,6 @@ name: CI
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths-ignore: ['**/*.md']
 
 permissions:
   contents: read
@@ -21,14 +20,25 @@ jobs:
       ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      # The check is required, so it must always report. Markdown-only PRs skip the steps below.
+      - id: scope
+        run: |
+          git fetch --depth=1 origin ${{ github.event.pull_request.base.sha }}
+          $other = git diff --name-only ${{ github.event.pull_request.base.sha }} HEAD | Where-Object { $_ -notmatch '\.md$' }
+          "run=$([bool]$other)".ToLower() >> $env:GITHUB_OUTPUT
+      - if: steps.scope.outputs.run == 'true'
+        uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
       # worktrees tests commit in scratch repos
-      - run: |
+      - if: steps.scope.outputs.run == 'true'
+        run: |
           git config --global user.name ci
           git config --global user.email ci@example.invalid
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm run test
+      - if: steps.scope.outputs.run == 'true'
+        run: npm ci
+      - if: steps.scope.outputs.run == 'true'
+        run: npm run typecheck
+      - if: steps.scope.outputs.run == 'true'
+        run: npm run test
