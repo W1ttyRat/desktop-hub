@@ -3,7 +3,7 @@ import { PanelIntro } from '../common/Feat'
 import type { NotifySettings } from '@shared/notifications/tasks'
 import { TimeRangeField, Toggle } from '../../ui/controls'
 
-/** Which task events show a Windows toast, plus quiet hours. Saved in main as soon as it changes. */
+/** Which task events show a Windows toast, quiet hours and taskbar flashing. Saved in main as soon as it changes. */
 export function NotifySettingsPanel(): React.JSX.Element {
   const [s, setS] = useState<NotifySettings | null>(null)
   useEffect(() => {
@@ -15,7 +15,7 @@ export function NotifySettingsPanel(): React.JSX.Element {
     setS(next)
     void window.hub.tasks.setSettings(next).then(setS)
   }
-  const box = (label: string, key: 'enabled' | 'permission' | 'finished' | 'failed', off = false): React.JSX.Element => (
+  const box = (label: string, key: 'enabled' | 'permission' | 'finished' | 'failed' | 'flash', off = false): React.JSX.Element => (
     <Toggle label={label} disabled={off} checked={s[key]} onChange={(v) => save({ ...s, [key]: v })} />
   )
 
@@ -40,6 +40,8 @@ export function NotifySettingsPanel(): React.JSX.Element {
         to={s.quiet.to}
         onSave={(r) => save({ ...s, quiet: { ...s.quiet, ...r } })}
       />
+      {box('Flash the taskbar button when a session needs permission or ends', 'flash')}
+      <p className="dim">Flashing stops when you focus the HUD and ignores quiet hours.</p>
       <p className="dim">The tray icon and the Tasks list keep updating during quiet hours. Toasts are skipped while the HUD is focused.</p>
     </div>
   )

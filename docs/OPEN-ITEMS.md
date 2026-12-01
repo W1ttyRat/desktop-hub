@@ -42,6 +42,9 @@ Verified only by code, tests or automation (or not at all); each still needs a b
 - Sessions outside the hub, real interactive terminal session and the desktop app with the hook on: pet and Tasks show
   "waiting" while the permission dialog is up, the dialog behaves as before, approving or denying clears it. By eye the
   "Claude outside the hub" card on the Notifications page; packaged.
+- Taskbar signals (waiting overlay and flashing seen in dev with the HUD minimized): green overlay with the moving
+  progress bar, red failed overlay, both cleared when quiet, flashing on finish and stopping on focus, the settings
+  switch, and the overlay coming back after hide to tray and show. Packaged build too.
 
 ## Layout, appearance and projects
 - Real mouse: drag every resize bar, incl. tool output and permission-details bars in a real Claude session; native

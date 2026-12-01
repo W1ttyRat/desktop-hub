@@ -88,6 +88,9 @@ all. Older detail: `git log -p docs/DECISIONS.md`.
   only background updates are held back.
 - Windows features without native modules use one PowerShell child each (voice, notifications, desktop windows).
 - Quick-prompt hotkey defaults to Ctrl+Alt+H (Ctrl+Alt+Space is taken on this PC). Toasts only when HUD is unfocused.
+- Taskbar signals: the overlay uses the tray badge colour; the indeterminate bar is for running sessions only (a dev
+  server script would keep it moving). Flashing is for hub sessions only (waiting, finished, failed), has its own switch
+  and ignores quiet hours. State is re-applied when the HUD is shown again.
 - Morning briefing and attention report make no Claude call. `lastRun` is owned by main and always stamped.
 
 ## Privacy

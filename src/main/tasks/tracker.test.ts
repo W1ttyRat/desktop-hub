@@ -96,6 +96,29 @@ describe('session tasks', () => {
   })
 })
 
+describe('dismiss', () => {
+  const id = 'cmd|c1|C:\\p'
+  it('removes a finished script, ignoring a running one or a stale `since`', () => {
+    tr.scriptState({ id, path: 'C:\\p', running: true, exitCode: null }, 'build')
+    tr.dismiss(id, get(id)!.since)
+    expect(get(id)).toMatchObject({ state: 'running' })
+    tr.scriptState({ id, path: 'C:\\p', running: false, exitCode: 1 }, 'build')
+    tr.dismiss(id, get(id)!.since - 1)
+    expect(get(id)).toMatchObject({ state: 'failed' })
+    tr.dismiss(id, get(id)!.since)
+    expect(get(id)).toBeUndefined()
+  })
+
+  it('puts a failed session back to idle and keeps following it', () => {
+    tr.onSessionEvent(ev({ kind: 'result', costUsd: 0, isError: true, error: 'boom' }))
+    const failed = tr.list()[0]!
+    tr.dismiss(failed.id, failed.since)
+    expect(tr.list()[0]).toMatchObject({ state: 'idle', summary: '' })
+    tr.onSessionEvent(ev({ kind: 'user', id: '2', text: 'again' }))
+    expect(tr.list()[0]).toMatchObject({ state: 'running' })
+  })
+})
+
 describe('script tasks', () => {
   const id = 'cmd|c1|C:\\p'
   const run = (running: boolean, exitCode: number | null) => ({ id, path: 'C:\\p', running, exitCode })

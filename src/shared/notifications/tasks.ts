@@ -124,6 +124,8 @@ export interface NotifySettings {
   permission: boolean
   finished: boolean
   failed: boolean
+  /** Flash the taskbar button; independent of the toast switches and quiet hours. */
+  flash: boolean
   quiet: QuietHours
 }
 
@@ -132,6 +134,7 @@ export const DEFAULT_NOTIFY: NotifySettings = {
   permission: true,
   finished: true,
   failed: true,
+  flash: true,
   quiet: { enabled: false, from: '22:00', to: '08:00' }
 }
 
@@ -151,6 +154,7 @@ export function sanitizeNotify(v: unknown): NotifySettings {
     permission: bool(r.permission, DEFAULT_NOTIFY.permission),
     finished: bool(r.finished, DEFAULT_NOTIFY.finished),
     failed: bool(r.failed, DEFAULT_NOTIFY.failed),
+    flash: bool(r.flash, DEFAULT_NOTIFY.flash),
     quiet: {
       enabled: bool(q.enabled, DEFAULT_NOTIFY.quiet.enabled),
       from: time(q.from, DEFAULT_NOTIFY.quiet.from),

@@ -26,7 +26,7 @@ also lives on your desktop. Powered by Claude.
   global quick-prompt hotkey (Ctrl+Alt+H by default).
 - **Overview:** a dashboard with movable panels, usage and plan limits, statistics, routines, an attention report and
   three themes.
-- **Alerts:** a tray icon, Windows notifications and optional phone alerts through [ntfy](https://ntfy.sh).
+- **Alerts:** a tray icon, taskbar status (overlay dot, progress bar, flashing), Windows notifications and optional phone alerts through [ntfy](https://ntfy.sh).
 - **Sessions outside the app:** the mascot and task list can follow Claude sessions running elsewhere on the PC.
 - **Mascot:** three original characters (Shard, Volt, Nyx) in several art styles, including Live2D, as an in-app
   mascot and an always-on-top desktop pet.

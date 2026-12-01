@@ -66,6 +66,15 @@ export class TaskTracker {
     if (this.tasks.delete(id)) this.emit(null)
   }
 
+  /** Dismiss a finished row: a session goes back to idle (its tab is still open), a script run is removed. */
+  dismiss(id: string, since: number): void {
+    const t = this.tasks.get(id)
+    // `since` guards against a newer state that arrived while the click was on its way.
+    if (!t || t.since !== since || (t.state !== 'done' && t.state !== 'failed')) return
+    if (t.kind === 'script') this.drop(id)
+    else this.put({ ...t, state: 'idle', summary: '' })
+  }
+
   // ---- sessions ----
   openSession(tabId: string, cwd: string, outside = false): void {
     this.meta.set(tabId, { pending: new Map(), lastText: '' })
