@@ -9,8 +9,8 @@ export interface Clip {
   mouth: number[]
 }
 
-export interface SpeakerDeps {
-  synth(text: string, voice: { sid: number; speed: number }, wavPath: string): Promise<{ ms: number; mouth: number[] }>
+export interface SpeakerDeps<V = { sid: number; speed: number }> {
+  synth(text: string, voice: V, wavPath: string): Promise<{ ms: number; mouth: number[] }>
   /** Resolves once the clip has started playing. */
   play(wavPath: string): Promise<void>
   stopPlayback(): void
@@ -19,20 +19,21 @@ export interface SpeakerDeps {
   tmpDir: string
 }
 
-export class NeuralSpeaker {
+/** `V` is whatever picks the voice for the synthesizer: a Kokoro speaker, or a cloud voice id. */
+export class NeuralSpeaker<V = { sid: number; speed: number }> {
   /** Bumped by every speak and stop; work belonging to an older number is dropped. */
   private run = 0
   private speaking = false
   private wake: (() => void) | null = null
   private clips = 0
 
-  constructor(private deps: SpeakerDeps) {}
+  constructor(private deps: SpeakerDeps<V>) {}
 
   /**
    * Resolves once the first clip is playing (or the run was cancelled); the rest continues on its own.
    * Rejects only when nothing was heard, so the caller can fall back to another voice.
    */
-  async speak(text: string, voice: { sid: number; speed: number }): Promise<void> {
+  async speak(text: string, voice: V): Promise<void> {
     this.stop()
     const run = this.run
     const chunks = speechChunks(text)
@@ -51,7 +52,7 @@ export class NeuralSpeaker {
     void this.continue(run, first, chunks.slice(1), voice)
   }
 
-  private async continue(run: number, clip: Clip, rest: string[], voice: { sid: number; speed: number }): Promise<void> {
+  private async continue(run: number, clip: Clip, rest: string[], voice: V): Promise<void> {
     try {
       for (let i = 0; ; i++) {
         // Prepare the next clip while this one plays.
@@ -93,7 +94,7 @@ export class NeuralSpeaker {
     }
   }
 
-  private async render(text: string, voice: { sid: number; speed: number }): Promise<Clip> {
+  private async render(text: string, voice: V): Promise<Clip> {
     const path = join(this.deps.tmpDir, `hub-speech-${process.pid}-${++this.clips}.wav`)
     return { path, ...(await this.deps.synth(text, voice, path)) }
   }

@@ -71,6 +71,10 @@ Verified only by code, tests or automation (or not at all); each still needs a b
   Volt / Nyx" (misses and false triggers, with music or video playing and while a reply is spoken), a prompt said right
   after the phrase reaching the open session, pet light by eye. Also packaged, the Windows fallback before the
   download, and memory use with the wake word on.
+- Cloud voice (issue 18), not yet run in the app: save a Fish Audio key, switch it on, hear each character's voices
+  and the picker, a bad key and no internet falling back to Kokoro / Windows speech, adding a voice by id or link,
+  uploading a recording (private Fish voice), removing a voice that was chosen, mouth following the audio, stop while
+  speaking. The free model's speed and limits are unchecked.
 
 ## Mascot and pet
 - Every character x style in the Mascot panel: idle / walk / perch / sleep / dance without a jump.

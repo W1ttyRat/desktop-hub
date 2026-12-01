@@ -239,6 +239,15 @@ const api: HubApi = {
       const listener = (_e: Electron.IpcRendererEvent, ev: VoiceEvent): void => cb(ev)
       ipcRenderer.on(IPC.voiceEvent, listener)
       return () => ipcRenderer.removeListener(IPC.voiceEvent, listener)
+    },
+    cloud: {
+      get: () => ipcRenderer.invoke(IPC.voiceCloudGet),
+      setEnabled: (on) => ipcRenderer.invoke(IPC.voiceCloudSetEnabled, on),
+      choose: (character, id) => ipcRenderer.invoke(IPC.voiceCloudChoose, character, id),
+      setKey: (key) => ipcRenderer.invoke(IPC.voiceCloudSetKey, key),
+      addById: (label, input) => ipcRenderer.invoke(IPC.voiceCloudAddById, label, input),
+      addFromFile: (label, transcript) => ipcRenderer.invoke(IPC.voiceCloudAddFromFile, label, transcript),
+      remove: (id) => ipcRenderer.invoke(IPC.voiceCloudRemove, id)
     }
   },
   quick: {

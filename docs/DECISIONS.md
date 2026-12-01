@@ -151,8 +151,18 @@ all. Older detail: `git log -p docs/DECISIONS.md`.
   `speechSynthesis`, Whisper / cloud STT. OneCore voices are invisible to `System.Speech`.
 - **Open before public release:** weights and npm package say Apache-2.0, but 1.13.8 very likely links espeak-ng
   (GPL-3, unverified) and ships `espeak-ng-data`. The Kokoro card doesn't say whether voices model real people.
-- Voices are placeholders (Shard `af_kore`, Volt `af_bella`, Nyx `af_heart`); the user wants more fitting personality
-  (Nyx: kuudere).
+- Offline voices stay Kokoro placeholders (Shard `af_kore`, Volt `af_bella`, Nyx `af_heart`). Local CPU models were
+  compared for issue 18 (Kokoro, Piper libritts_r, Pocket-TTS, ZipVoice, NeuTTS Air) and all sounded too flat; the ones
+  that carry emotion need a GPU.
+- Cloud voice (optional, off by default): Fish Audio free model `s2.1-pro-free`, the user's own key in `safeStorage`
+  (`encryptedFishKey`, never sent to the renderer). Each reply chunk is sent to Fish Audio, so it is online and third
+  party; it falls back to Kokoro, then Windows speech. Built-in choices per character are `CLOUD_PRESETS` in
+  `src/shared/voice/cloud.ts` (community library voices picked by the user; labels are neutral on purpose). The user can
+  switch voice per character, add a voice by Fish id or link, or upload a recording (created as a private Fish voice).
+  The mouth follows loudness, like Kokoro. Each line gets a per-character `[style]` tag; Fish reads `[tags]` in the text.
+- **Open before public release:** the preset voices are community uploads on Fish Audio and some are named after
+  existing characters. The user chose them knowingly, dropping the issue's "no existing characters" rule; their rights
+  and Fish's terms are unchecked. Swap them for original voices (Fish Voice Design needs paid credit) if that matters.
 - Voice model (350 MB) is downloaded on request to `userData/voice-models`, size and SHA-256 checked, unpacked with
   Windows `tar.exe`; not bundled or in git. Runtime adds about 300 MB to the installer.
 - Synthesis runs in a utility process (stops after 5 idle min), chunked with one chunk lookahead; the PowerShell host
