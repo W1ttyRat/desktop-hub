@@ -2,6 +2,7 @@
   "name": "desktop-hub",
   "version": "0.1.0",
   "private": true,
+  "license": "GPL-3.0-or-later",
   "description": "Personal desktop HUD for Claude sessions per project",
   "type": "module",
   "main": "./out/main/index.js",
