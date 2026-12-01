@@ -11,6 +11,7 @@ import {
   type SessionEvent,
   type SessionEventBody
 } from '@shared/ipc'
+import { checkUploads } from '@shared/chat/images'
 import type { GitActionResult } from '@shared/git/git'
 import type { WorktreesInfo } from '@shared/git/worktree'
 import { isPresetId, type PresetId } from '@shared/projects/permissionPresets'
@@ -178,8 +179,8 @@ export function registerSessionIpc(): void {
       ...(worktree && existsSync(worktree.path) ? { worktree } : {})
     }
   })
-  ipcMain.handle(IPC.sessionSend, (_e, tabId: unknown, text: unknown) =>
-    getManager().send(str(tabId, 'tab'), typeof text === 'string' ? text : '')
+  ipcMain.handle(IPC.sessionSend, (_e, tabId: unknown, text: unknown, images: unknown) =>
+    getManager().send(str(tabId, 'tab'), typeof text === 'string' ? text : '', checkUploads(images))
   )
   ipcMain.handle(IPC.sessionInterrupt, (_e, tabId: unknown) => getManager().interrupt(str(tabId, 'tab')))
   ipcMain.handle(IPC.sessionSetModel, (_e, tabId: unknown, model: unknown) =>

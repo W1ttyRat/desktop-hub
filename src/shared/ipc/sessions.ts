@@ -1,4 +1,5 @@
 // IPC: Claude session contracts.
+import type { ChatImage, ImageUpload } from '../chat/images'
 import type { WorktreeRef } from '../git/worktree'
 import type { PresetId } from '../projects/permissionPresets'
 
@@ -57,7 +58,7 @@ export type SessionEventBody =
   | { kind: 'ready'; commands: SessionCommand[]; models: SessionModel[] }
   /** The CLI's system init; with streaming input it only arrives once the first message is sent. */
   | { kind: 'init'; sessionId: string; model: string }
-  | { kind: 'user'; id: string; text: string }
+  | { kind: 'user'; id: string; text: string; images?: ChatImage[] }
   | { kind: 'text'; id: string; text: string }
   | { kind: 'tool_use'; id: string; name: string; input: string }
   | { kind: 'tool_result'; id: string; text: string; isError: boolean }
@@ -104,7 +105,7 @@ export interface OpenSessionResult {
 export interface SessionsApi {
   sessions: {
     open(req: OpenSessionRequest): Promise<OpenSessionResult>
-    send(tabId: string, text: string): Promise<void>
+    send(tabId: string, text: string, images?: ImageUpload[]): Promise<void>
     interrupt(tabId: string): Promise<void>
     setModel(tabId: string, model: string): Promise<void>
     setPermissionMode(tabId: string, mode: PermissionModeId): Promise<void>

@@ -1,6 +1,8 @@
 // The prompt box: slash-command suggestions, the resizable textarea and the Send / Stop button.
 import { useMemo } from "react";
 import type { ChatState } from "./chatState";
+import { ImageStrip } from "./ImageStrip";
+import type { ImageDrafts } from "./useImageDrafts";
 import { COMPOSER_MAX_ROWS, COMPOSER_MIN_ROWS } from "./composerRows";
 import type { ComposerSize } from "./useComposerRows";
 
@@ -11,6 +13,7 @@ interface Props {
   size: ComposerSize;
   chat: ChatState;
   dead: boolean;
+  drafts: ImageDrafts;
   onSend(): void;
   onStop(): void;
 }
@@ -22,6 +25,7 @@ export function ChatComposer({
   size,
   chat,
   dead,
+  drafts,
   onSend,
   onStop,
 }: Props): React.JSX.Element {
@@ -68,6 +72,9 @@ export function ChatComposer({
           onDoubleClick={() => size.rememberRows(null)}
           onKeyDown={size.onGripKey}
         />
+        {drafts.images.length > 0 && (
+          <ImageStrip images={drafts.images} onRemove={drafts.remove} />
+        )}
         <textarea
           ref={composer}
           className="composer"
@@ -76,6 +83,15 @@ export function ChatComposer({
           disabled={dead}
           placeholder="Message Claude, or type / for commands"
           onChange={(e) => setText(e.target.value)}
+          onPaste={(e) => {
+            const files = [...e.clipboardData.files].filter((f) =>
+              f.type.startsWith("image/"),
+            );
+            // Office apps copy text with a picture of it: the text wins.
+            if (!files.length || e.clipboardData.getData("text/plain")) return;
+            e.preventDefault();
+            drafts.add(files);
+          }}
           onKeyDown={(e) => {
             if (
               e.key === "Enter" &&
@@ -88,7 +104,7 @@ export function ChatComposer({
           }}
         />
         <div className="composer-foot">
-          <span>Enter sends, Shift+Enter adds a line</span>
+          <span>Enter sends, Shift+Enter adds a line, images paste or drop</span>
           <span>
             {lineCount} {lineCount === 1 ? "line" : "lines"}
           </span>
@@ -101,7 +117,7 @@ export function ChatComposer({
       ) : (
         <button
           className="btn primary"
-          disabled={!text.trim() || dead}
+          disabled={(!text.trim() && !drafts.images.length) || dead}
           onClick={onSend}
         >
           Send

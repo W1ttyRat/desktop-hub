@@ -385,7 +385,7 @@ const api: HubApi = {
   },
   sessions: {
     open: (req) => ipcRenderer.invoke(IPC.sessionOpen, req),
-    send: (tabId, text) => ipcRenderer.invoke(IPC.sessionSend, tabId, text),
+    send: (tabId, text, images) => ipcRenderer.invoke(IPC.sessionSend, tabId, text, images),
     interrupt: (tabId) => ipcRenderer.invoke(IPC.sessionInterrupt, tabId),
     setModel: (tabId, model) => ipcRenderer.invoke(IPC.sessionSetModel, tabId, model),
     setPermissionMode: (tabId, mode) => ipcRenderer.invoke(IPC.sessionSetPermissionMode, tabId, mode),

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { ChatImage } from "@shared/chat/images";
 import type { ChatState } from "./chatState";
 import { ChatBanners } from "./ChatBanners";
 import { ChatBar } from "./ChatBar";
@@ -8,7 +9,9 @@ import { ChatTerminal } from "../terminal/ChatTerminal";
 import { LimitNote } from "../home/LimitMeters";
 import { PermissionPanel } from "./PermissionPanel";
 import { RewindPanel } from "./RewindPanel";
+import { toUpload } from "./prepareImage";
 import { useComposerRows } from "./useComposerRows";
+import { useImageDrafts } from "./useImageDrafts";
 import type { Sessions, TabInfo } from "../sessions/useSessions";
 import { useTerminalDrawer } from "../terminal/useTerminalDrawer";
 import { VoiceControls } from "../voice/VoiceControls";
@@ -38,12 +41,15 @@ export function Chat({
   const [rewindTo, setRewindTo] = useState<{
     id: string;
     text: string;
+    images: ChatImage[];
   } | null>(null);
   const pinned = useRef(true);
   const { termOpen, focusTerm, toggleTerm } = useTerminalDrawer(visible, () =>
     composer.current?.focus(),
   );
   const dead = chat.status === "closed" || chat.status === "error";
+
+  const drafts = useImageDrafts(dead, setError);
 
   // A message sent while the panel is open closes it, so it does not come back after the reply.
   useEffect(() => {
@@ -79,13 +85,20 @@ export function Chat({
   };
 
   const send = (): void => {
-    if (!text.trim() || dead) return;
-    attempt(window.hub.sessions.send(tabId, text));
+    if ((!text.trim() && !drafts.images.length) || dead) return;
+    attempt(
+      window.hub.sessions.send(tabId, text, drafts.images.map(toUpload)),
+    );
     setText("");
+    drafts.clear();
   };
 
   return (
-    <section className="chat" hidden={!visible}>
+    <section
+      className={drafts.over ? "chat drop-over" : "chat"}
+      hidden={!visible}
+      {...drafts.dropProps}
+    >
       <ChatBar
         tab={tab}
         sessions={sessions}
@@ -109,7 +122,8 @@ export function Chat({
         endRef={endRef}
         onRewind={
           chat.status === "idle"
-            ? (id, message) => setRewindTo({ id, text: message })
+            ? (id, message, images) =>
+                setRewindTo({ id, text: message, images })
             : undefined
         }
         onScroll={(e) => {
@@ -139,12 +153,14 @@ export function Chat({
           messageId={rewindTo.id}
           onCancel={() => setRewindTo(null)}
           onConfirm={(scope) => {
-            const { id, text: message } = rewindTo;
+            const { id, text: message, images } = rewindTo;
             setRewindTo(null);
             attempt(
               window.hub.sessions.rewind(tabId, id, scope).then(() => {
                 // The removed message goes back to the composer, unless something is being typed.
-                if (scope !== "files") setText((t) => t || message);
+                if (scope === "files") return;
+                setText((t) => t || message);
+                drafts.restore(images);
               }),
             );
           }}
@@ -165,6 +181,7 @@ export function Chat({
         size={size}
         chat={chat}
         dead={dead}
+        drafts={drafts}
         onSend={send}
         onStop={() => attempt(window.hub.sessions.interrupt(tabId))}
       />

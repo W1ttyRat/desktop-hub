@@ -1,4 +1,5 @@
 import type { SessionEventBody } from '@shared/ipc'
+import { imagesOf } from './userContent'
 
 const MAX_TOOL_TEXT = 4000
 
@@ -41,6 +42,14 @@ export function mapMessageBody(
   if (role === 'user' && typeof content === 'string') {
     if (includeUserText && content.trim()) out.push({ kind: 'user', id: key, text: content })
     return out
+  }
+  // A message with images is one transcript item, whatever blocks it was stored as.
+  const images = role === 'user' && includeUserText ? imagesOf(content) : []
+  if (images.length) {
+    const text = blocksOf(content)
+      .flatMap((b) => (b.type === 'text' && b.text?.trim() ? [b.text] : []))
+      .join('\n')
+    return [{ kind: 'user', id: `${key}:0`, text, images }]
   }
   blocksOf(content).forEach((b, i) => {
     const id = `${key}:${i}`

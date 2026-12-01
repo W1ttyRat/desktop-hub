@@ -1,10 +1,11 @@
+import type { ChatImage } from '@shared/chat/images'
 import type { PresetId } from '@shared/projects/permissionPresets'
 import type { PermissionModeId, SessionCommand, SessionEventBody, SessionModel, SessionStatus } from '@shared/ipc'
 
 export type PermissionRequest = Extract<SessionEventBody, { kind: 'permission_request' }>
 
 export type ChatItem =
-  | { kind: 'user'; id: string; text: string }
+  | { kind: 'user'; id: string; text: string; images?: ChatImage[] }
   | { kind: 'text'; id: string; text: string }
   | { kind: 'notice'; id: string; text: string }
   | { kind: 'tool'; id: string; name: string; input: string; result?: { text: string; isError: boolean } }
@@ -49,7 +50,10 @@ export function reduceChat(s: ChatState, e: SessionEventBody): ChatState {
     case 'ready':
       return { ...s, commands: e.commands, models: e.models }
     case 'user':
-      return { ...s, items: [...s.items, { kind: 'user', id: e.id, text: e.text }] }
+      return {
+        ...s,
+        items: [...s.items, { kind: 'user', id: e.id, text: e.text, ...(e.images ? { images: e.images } : {}) }]
+      }
     case 'text':
       return { ...s, items: [...s.items, { kind: 'text', id: e.id, text: e.text }] }
     case 'notice':

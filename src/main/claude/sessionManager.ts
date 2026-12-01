@@ -19,6 +19,8 @@ import { modelsFromSdk } from '@shared/metrics/usage'
 import { mapMessageBody } from './mapMessage'
 import { classifyResult } from './resultKind'
 import { cutPoint } from './rewind'
+import { toChatImage, userContent } from './userContent'
+import type { ImageUpload } from '@shared/chat/images'
 import { rulesForAlwaysAllow, rulesToAllowedTools, ruleMatches, sessionAllowUpdate, type PermissionRule } from './permissions'
 
 type QueryFn = (params: { prompt: AsyncIterable<SDKUserMessage>; options: Options }) => Query
@@ -303,24 +305,26 @@ export class SessionManager {
     return tabId
   }
 
-  send(tabId: string, text: string): void {
+  send(tabId: string, text: string, uploads: ImageUpload[] = []): void {
     const tab = this.need(tabId)
     const trimmed = text.trim()
-    if (!trimmed) return
+    if (!trimmed && !uploads.length) return
     if (tab.rewinding) throw new Error('Wait for the rewind to finish.')
     delete tab.resumeAt
     delete tab.resumeTail
-    tab.title ??= trimmed.replace(/\s+/g, ' ').slice(0, TITLE_MAX)
-    tab.firstPrompt ??= trimmed.replace(/\s+/g, ' ').slice(0, FIRST_PROMPT_MAX)
+    const line = trimmed.replace(/\s+/g, ' ')
+    tab.title ??= line.slice(0, TITLE_MAX) || 'Image'
+    tab.firstPrompt ??= line.slice(0, FIRST_PROMPT_MAX) || null
     // Our own uuid on the message is its file checkpoint id, and its id in the transcript.
     const uuid = randomUUID()
-    this.emit(tab, { kind: 'user', id: uuid, text: trimmed })
+    const images = uploads.map(toChatImage)
+    this.emit(tab, { kind: 'user', id: uuid, text: trimmed, ...(images.length ? { images } : {}) })
     tab.interrupted = false
     this.setStatus(tab, 'running')
     tab.queue.push({
       type: 'user',
       uuid,
-      message: { role: 'user', content: trimmed },
+      message: { role: 'user', content: userContent(trimmed, images) },
       parent_tool_use_id: null
     })
   }
