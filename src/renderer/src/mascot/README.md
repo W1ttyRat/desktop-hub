@@ -50,8 +50,8 @@ Original holographic mascots Shard, Volt and Nyx (soft-anime netrunners).
   Lines and limiter in `src/shared/mascot/persona.ts`, fresh-line calls in `src/main/claude/persona.ts`.
 - Roaming: `RoamLayer.tsx` is a click-through overlay walking panel edges (`shared/pet/roam.ts`); it reacts to `watchBus`
   and asks buttoned questions (`shared/mascot/ask.ts`, throttled by `askGate`).
-- Moods: `shared/mascot/mood.ts`, two variants each of happy / worried / sad / think (face and head offsets, small body motion,
-  effects). Calm mode keeps only a weaker face.
+- Moods: `shared/mascot/mood.ts`, three variants each of happy / worried / sad / think (face and head offsets, small body motion,
+  effects). Calm mode keeps only a weaker face. Idle micro-gestures and reactions: `shared/mascot/micro.ts`.
 - Signature effects (Shard crystals, Volt arcs, Nyx halo glow): `shared/mascot/signature.ts` + `signaturePaint.ts`, drawn
   after the figure and ignored by hit-tests. Off switch on the Mascot page; calm mode shows a still picture.
 - Bond and head pats: `shared/mascot/bond.ts` + `bondStore.ts`. A press starting on the head strokes it and is not a click;

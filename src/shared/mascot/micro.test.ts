@@ -59,10 +59,13 @@ describe('MicroScheduler', () => {
   it('never repeats a gesture immediately', () => {
     const s = new MicroScheduler(seeded(7))
     const seen: string[] = []
+    let prev: string | null = null
     for (let i = 0; i < 600 * 30; i++) {
       s.step(1 / 30, true)
-      if (s.playing && s.playing !== seen[seen.length - 1]) seen.push(s.playing)
+      if (s.playing && s.playing !== prev) seen.push(s.playing)
+      prev = s.playing
     }
+    seen.forEach((id, i) => i > 0 && expect(id).not.toBe(seen[i - 1]))
     expect(seen.length).toBeGreaterThan(10)
     expect(new Set(seen).size).toBeGreaterThan(3)
   })

@@ -413,6 +413,7 @@ export class Live2dMotion {
   private readonly gestures: MicroScheduler
   private wasAsleep = false
   private dragged = false
+  private dragLand = false
   private mood = 0
   private brow = 0
   private readonly face: Record<(typeof FACE_KEYS)[number], number> = { headX: 0, headY: 0, headZ: 0, bodyZ: 0, eyeX: 0, eyeY: 0, brow: 0, mouth: 0 }
@@ -510,21 +511,27 @@ export class Live2dMotion {
     // Micro-gestures only while standing idle and not in calm mode; reactions cut in.
     const standing = f.walk <= 0 && !f.sit && this.lying === 0
     const idle = !asleep && standing && !s.isTalking && !f.face && s.state === 'idle'
-    if (f.calm || asleep) this.gestures.cancel()
-    else {
-      if (this.wasAsleep) this.gestures.react('wake')
+    if (f.calm || asleep || !standing || f.face) this.gestures.cancel()
+    if (f.calm || asleep || !standing) this.dragged = false
+    if (!f.calm && !asleep) {
+      if (this.wasAsleep && standing) this.gestures.react('wake')
       if (standing) {
         const mag = Math.hypot(this.dragX, this.dragY)
-        if (mag > 15) this.dragged = true
-        else if (this.dragged && mag < 3) {
+        if (mag > 15) {
+          this.dragged = true
+          this.dragLand = this.dragY > Math.abs(this.dragX)
+        } else if (this.dragged && mag < 3) {
           this.dragged = false
-          this.gestures.react(this.dragY > Math.abs(this.dragX) ? 'land' : 'release')
+          this.gestures.react(this.dragLand ? 'land' : 'release')
         }
       }
     }
     this.wasAsleep = asleep
     this.micro = f.calm || asleep ? NO_MICRO : this.gestures.step(dt, idle)
-    if (this.micro.blink) this.blinkFor = Math.max(this.blinkFor, BLINK_S)
+    if (this.micro.blink) {
+      this.blinkFor = Math.max(this.blinkFor, BLINK_S)
+      this.nextBlink = Math.max(this.nextBlink, 1.5)
+    }
     this.microSmile += (this.micro.smile - this.microSmile) * (1 - Math.exp(-dt * 6))
     const open = asleep || this.blinkFor > 0 || f.face?.shut ? 0 : 1
     this.blinkFor = Math.max(0, this.blinkFor - dt)
@@ -533,7 +540,7 @@ export class Live2dMotion {
     if (this.seenPoke !== null && s.poke !== this.seenPoke) {
       this.smile = 1
       this.mouth = 1
-      if (!f.calm && !asleep) this.gestures.react(POKE_REACTIONS[Math.floor(this.rand() * POKE_REACTIONS.length) % POKE_REACTIONS.length])
+      if (!f.calm && !asleep && standing) this.gestures.react(POKE_REACTIONS[Math.floor(this.rand() * POKE_REACTIONS.length) % POKE_REACTIONS.length])
     }
     this.seenPoke = s.poke
     this.smile = Math.max(0, this.smile - dt / 4)
