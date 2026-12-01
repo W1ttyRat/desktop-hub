@@ -10,6 +10,8 @@ const API = 'https://api.fish.audio'
 /** The free model: no latency guarantees, but it needs no API credit. */
 const TTS_MODEL = 's2.1-pro-free'
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+const SPEECH_TIMEOUT_MS = 15_000
+const UPLOAD_TIMEOUT_MS = 60_000
 
 export const hasFishKey = (): boolean => settings().get('encryptedFishKey') !== null
 
@@ -45,7 +47,9 @@ export async function fishSynth(text: string, fishId: string, wavPath: string): 
   const res = await net.fetch(`${API}/v1/tts`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${fishKey()}`, 'Content-Type': 'application/json', model: TTS_MODEL },
-    body: JSON.stringify({ text, reference_id: fishId, format: 'wav', latency: 'normal' })
+    body: JSON.stringify({ text, reference_id: fishId, format: 'wav', latency: 'normal' }),
+    // A hung request must fail so the next voice can speak.
+    signal: AbortSignal.timeout(SPEECH_TIMEOUT_MS)
   })
   if (!res.ok) return fail(res, 'speech')
   const bytes = new Uint8Array(await res.arrayBuffer())
@@ -66,7 +70,10 @@ export async function fishCreateVoice(file: string, title: string, transcript: s
   form.set('enhance_audio_quality', 'true')
   if (transcript.trim()) form.set('texts', transcript.trim())
   form.set('voices', new Blob([await readFile(file)]), basename(file))
-  const res = await net.fetch(`${API}/model`, { method: 'POST', headers: { Authorization: `Bearer ${fishKey()}` }, body: form })
+  const res = await net.fetch(`${API}/model`, { method: 'POST', headers: { Authorization: `Bearer ${fishKey()}` },
+    body: form,
+    signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS)
+  })
   if (!res.ok) return fail(res, 'voice upload')
   const id = ((await res.json()) as { _id?: unknown })._id
   if (typeof id !== 'string' || !/^[0-9a-f]{32}$/i.test(id)) throw new Error('Fish Audio did not return a voice id.')
