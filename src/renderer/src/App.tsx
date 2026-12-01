@@ -63,7 +63,7 @@ export function App(): React.JSX.Element {
       setTheme(t)
     })
     void window.hub.auth.getState().then(setAuth)
-    void window.hub.firstRun.isDone().then((done) => setFirstRun(!done))
+    void window.hub.firstRun.isDone().then((done) => setFirstRun(!done), () => setFirstRun(false))
   }, [])
 
   const finishFirstRun = (): void => {

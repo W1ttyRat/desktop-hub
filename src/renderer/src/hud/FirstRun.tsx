@@ -76,7 +76,7 @@ export function FirstRun({ auth, onAuth, onDone }: Props): React.JSX.Element {
         )}
 
         {step === 'done' && (
-          <SectionCard title="All set" sub="You can run this setup again from Settings.">
+          <SectionCard title="All set" sub="You can run this setup again from Home > Link status.">
             <button className="btn primary" onClick={onDone}>Open the hub</button>
           </SectionCard>
         )}
