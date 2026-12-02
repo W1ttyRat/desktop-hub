@@ -19,12 +19,7 @@
       "Read(./.env)",
       "Read(./.env.*)",
       "Bash(npm install -g:*)",
-      "Bash(npm i -g:*)",
-      "mcp__Claude_Browser",
-      "mcp__visualize",
-      "mcp__claude-in-chrome",
-      "mcp__mcp-registry",
-      "mcp__scheduled-tasks"
+      "Bash(npm i -g:*)"
     ]
   }
 }
