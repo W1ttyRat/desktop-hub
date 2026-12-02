@@ -400,6 +400,30 @@ for i in (1, 2):
     fm, c = fills["jacket"][i]
     fills["jacket"][i] = (fm, 0.7 * jnear + 0.3 * c)
 
+# ================= expression art: blush (soft cheek patches) and tears (drop on the lower lid), drawn from the sheet's skin colour =================
+BLUSH_C = np.array([236, 120, 130], np.float32)
+exp_o = {}
+for s_, sgn in (("L", -1), ("R", 1)):
+    ex, ey = cv_(*SHEET["eyeL" if s_ == "L" else "eyeR"])
+    bx, by = ex - sgn * 2, ey + 36
+    r2 = ((xx - bx) / 24.0) ** 2 + ((yy - by) / 12.0) ** 2
+    ba = np.clip(1 - r2, 0, 1) ** 0.8 * 0.5 * face_zone
+    exp_o["blush_" + s_] = rgba(np.broadcast_to(BLUSH_C, (H, W, 3)).copy(), ba)
+    tx, ty = ex + sgn * 4, ey + 24                       # tear: a drop hanging from the lower lid, pointed top, round bottom
+    u = (yy - ty) / 26.0
+    wd = np.where(u < 0, 0, np.where(u < .55, u / .55 * 5.5, 5.5 * np.sqrt(np.clip(1 - ((u - .55) / .45) ** 2, 0, 1))))
+    td = (np.abs(xx - tx) <= wd) & (u >= 0) & (u <= 1)
+    ta = np.clip(blur(td, 0.7) * 1.4, 0, 1)
+    shade = np.clip((xx - tx) / 8.0 + (yy - ty) / 40.0, -1, 1)
+    trgb = np.stack([150 + 40 * (1 - shade), 205 + 25 * (1 - shade), 245 + 0 * shade], -1) * np.ones((H, W, 3), np.float32)
+    hi = (((xx - (tx - 2)) / 1.8) ** 2 + ((yy - (ty + 16)) / 3.5) ** 2) <= 1
+    trgb[hi] = 255
+    tr = np.dstack([np.clip(trgb, 0, 255), ta * 255])
+    tl = ndi.binary_dilation(td, iterations=1) & ~ndi.binary_erosion(td, iterations=1)
+    tr[tl & (ta > 0.1), :3] = (70, 130, 190)             # thin cool outline
+    exp_o["tear_" + s_] = tr
+imgs_exp = {k: img(o) for k, o in exp_o.items()}
+
 # ================= more strands: tails in two segments, bangs in three locks (cut with a soft overlap so a bend shows no gap) =================
 def cut_layer(name, parts_, axis, cuts, ov=18):
     """Split an RGBA layer into len(cuts)+1 pieces along axis (0 = y, 1 = x); pieces overlap by ov px."""
@@ -433,15 +457,15 @@ imgs.update({n: img(o) for n, o in parts.items()})
 for s in "LR":
     imgs["eyewhite_" + s], imgs["iris_" + s] = img(eyes_o[s][1]), img(eyes_o[s][0])
 for (n, s), o in lids_o.items(): imgs[f"{n}_{s}"] = img(o)
-imgs.update(imgs_extra)
+imgs.update(imgs_extra); imgs.update(imgs_exp)
 stack = ["hair_back", "hair_tail_L_end", "hair_tail_L_top", "hair_tail_R_end", "hair_tail_R_top", "leg_L", "leg_R", "skirt", "neck", "jacket",
          "hand_L", "forearm_L", "upper_arm_L", "hand_R", "forearm_R", "upper_arm_R",
          "hand_fist_L", "hand_relaxed_L", "hand_point_L", "hand_fist_R", "hand_relaxed_R", "hand_point_R",
-         "face", "mouth_inside", "mouth_cover_upper", "mouth_cover_lower", "mouth_lip_lower", "mouth_lip_upper"]
+         "face", "mouth_inside", "mouth_cover_upper", "mouth_cover_lower", "mouth_lip_lower", "mouth_lip_upper", "blush_L", "blush_R"]
 for s in "LR":
     stack += [f"{k}_{s}" for k in ("eyewhite", "iris", "lid_closed", "lid_half", "lash_open", "lash_half", "lash_closed")]
-stack += ["brows_L", "brows_R", "hair_front_a", "hair_front_b", "hair_front_c", "hair_side_L", "hair_side_R", "ribbon_L", "ribbon_R"]
-ALT = ("lid_closed", "lid_half", "lash_half", "lash_closed", "hand_fist", "hand_relaxed", "hand_point")     # alternate eye states: rig-driven, off in the check composites
+stack += ["tear_L", "tear_R", "brows_L", "brows_R", "hair_front_a", "hair_front_b", "hair_front_c", "hair_side_L", "hair_side_R", "ribbon_L", "ribbon_R"]
+ALT = ("lid_closed", "lid_half", "lash_half", "lash_closed", "hand_fist", "hand_relaxed", "hand_point", "blush", "tear")     # alternate eye states: rig-driven, off in the check composites
 FRONT = ("hair_front", "hair_side", "ribbon", "brows", "lash", "iris", "eyewhite", "mouth_lip", "forearm", "upper_arm", "hand")
 G = {"face": "P_Face", "brows_R": "P_BrowL", "brows_L": "P_BrowR"}
 for n in stack:
@@ -546,3 +570,14 @@ def hand_swap(pn):
 sp = Image.new("RGB", (640 * 4, 380))
 for i, pn in enumerate((None, "fist", "relaxed", "point")): sp.paste(hand_swap(pn), (640 * i, 0))
 sp.save(D + "volt3_check_hands.png")
+
+# expression check: head with blush, tears, and both
+def head_x(extra):
+    a = Image.new("RGBA", (W, H), BG)
+    for n in stack:
+        if n.startswith(ALT) and not n.startswith(tuple(extra)): continue
+        a.alpha_composite(imgs[n])
+    return a.convert("RGB").crop(hb_)
+ex_ = Image.new("RGB", ((hb_[2] - hb_[0]) * 3, hb_[3] - hb_[1]))
+for i, e in enumerate((("blush",), ("tear",), ("blush", "tear"))): ex_.paste(head_x(e), (i * (hb_[2] - hb_[0]), 0))
+ex_.resize((ex_.width * 2, ex_.height * 2), Image.LANCZOS).save(D + "volt3_check_expr.png")
