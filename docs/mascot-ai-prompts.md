@@ -127,3 +127,13 @@ Chat with `volt-sheet-d.jpg` attached, follow-ups in the same chat, green backgr
 - `lids.jpg`: "a 3 by 1 row of the same face ... left eyes fully open, middle half closed with heavy eyelids, right fully
   closed with a curved lash line". Same framing and flat skin in all three, usable as lid and lash references. The
   faces are cropped tight (hair outline cut off), so use them for the eye area only.
+- `legs.jpg` (2026-12-03): same chat, sheet attached: "draw only the character's two bare legs and socks, front view,
+  from the hips down to the boots, with no skirt, no jacket and nothing covering the thighs: the full upper thighs
+  continue up to the hips with the same skin shading, same dark knee socks and brown boots ... flat even lighting,
+  solid plain green background". Clean legs, but the frame starts at mid-thigh (thighs not full length): re-ask for
+  "the full legs from the hip line, with space above the thighs" before using it for the thigh fill.
+- `jacket_noarms.jpg`: follow-up "draw only the character's jacket seen from the front with both arms removed: no
+  sleeves, no arms, no hands, no head, no hair ... shoulder seams and armholes open ... solid plain green background".
+  Clean jacket body with open armholes (shoulder pads remain), usable as the jacket-under-sleeves fill reference.
+- Typing into the prompt box in Chrome: the first `type` call can garble the text (partial repeat), so select all,
+  delete and type again; send with Return.
