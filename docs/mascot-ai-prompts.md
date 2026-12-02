@@ -104,7 +104,7 @@ Input: flattened Volt front (`_full.png`, magenta keyed to transparent), Space `
 only about 110 px wide. Local copy and render script: `art-src/see-through/` (venv inside, `psd-tools`).
 - Good: clean separate layers for back hair, front hair, face, eyewhite and irides (L/R), eyelash, eyebrow, ears,
   neck, topwear, bottomwear, legwear, footwear, and full left and right arms with cuffs.
-- Weak: the face under the bangs keeps a baked-in pink hair shadow instead of clean skin. The mouth is a 11x2 px
+- Weak: the face under the bangs keeps a baked-in pink hair shadow instead of clean skin. The mouth is an 11x2 px
   sliver (closed source, no interior). Hands are small and soft, fingers barely readable. Everything is blurry
   when scaled to the 2048 px texture.
 - Verdict: use only as masks and underpaint (layer split, arm and hair outlines). Not a replacement for painting
