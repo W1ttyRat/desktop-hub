@@ -84,3 +84,16 @@ Clip texts:
 - Hit an image limit: wait, do not upgrade.
 - "Download full size" saves `Gemini_Generated_Image_*.jpg`: pick the file that is new after the click.
 - Then add a row to `SHEETS` (or `OTHER.<char>`) in `scripts/pack-ai-art.ts`, `npm run pack:ai`, `npm run bake:styles`.
+
+## Gemini vs ChatGPT on Volt hard parts (2026-12-02, issue #46)
+Reference: `volt-sheet-d.jpg`, one chat per tool, same prompts (face with lifted bangs and full eyes, open mouth,
+open hand and cuff), green background. ChatGPT was the free plan: about 3 images, then a daily limit.
+- Face: both gave a clean front face with full forehead and full irises. Gemini kept Volt's brown eyes and up-do.
+  ChatGPT redrew the hair as loose and parted, shifted the irises to amber and added a shirt and tie.
+- Mouth: both gave a clean open smile with teeth and tongue, consistent with their own face.
+- Hand: Gemini errored on the first wording (bent forearm and hand), worked on "arm from elbow to fingertips" with a
+  clear five-finger palm, but the frame also held part of the other arm and head. ChatGPT gave a clean isolated hand
+  and cuff with teal trim matching the outfit.
+- Verdict: Gemini keeps identity better, ChatGPT isolates parts better but drifts on hair and eye colour. Use Gemini
+  first, ChatGPT for hands and cuffs, always attach the sheet, keep prompts short and plain.
+- Not tested: full eye whites as separate layers, multi-part sheets, See-through (separate task, ask before upload).
