@@ -122,3 +122,8 @@ Chat with `volt-sheet-d.jpg` attached, follow-ups in the same chat, green backgr
   hand with five clearly separated fingers, palm facing the viewer ... nothing else in the frame". Clean, isolated.
 - Chrome control: type into the prompt box after clicking it (the first click can miss), scroll to the image, click its
   download icon, take the new `Gemini_Generated_Image_*.jpg` from Downloads (about 10 s).
+- `back_hair.jpg`: "same character seen from directly behind, head and shoulders only, showing the full back of the
+  hair: the up-do on top and both long twin tails with their teal ribbons". Clean, matches hair colour and ribbons.
+- `lids.jpg`: "a 3 by 1 row of the same face ... left eyes fully open, middle half closed with heavy eyelids, right fully
+  closed with a curved lash line". Same framing and flat skin in all three, usable as lid and lash references. The
+  faces are cropped tight (hair outline cut off), so use them for the eye area only.
