@@ -88,9 +88,10 @@ eyes, mouth open), `volt3_check_arms.png` (rest, arms out, forearms out, arms in
   generated; wide mouth uses the oversized `mouth_inside`. Check: `volt3_check_expr.png`.
 - PSD: `scripts/art/export_psd.py in.ora out.psd` (psd-tools venv) writes 8-bit RGB, groups kept, no masks, faint
   alpha under 6% dropped and fringe colours pulled from the solid edge. Krita is not needed. Validate with `check_psd.py`.
-- Not done: walk and sit sheets still have one merged `tails` and arms joined to the
-  torso (only the PSD clean-up applies, `volt_walk_v3.psd`, `volt_sit_v3.psd`). A 3/4-view repaint needs new Gemini
-  renders and hand-measured landmarks.
+- Walk and sit: `tail_a/b` (walk) and `tail_L/R` (sit) one layer per pigtail, `forearm_*` (elbow cut, 20 px overlap, jacket
+  fill under it) and `hand_*` (cut at the cuff edge, wrist 12 px under the cuff) split off the torso. Cut lines read
+  off gridded crops; fills are flat jacket and skin smears, not Gemini art (a 3/4 repaint would need new renders and
+  landmarks). Upper arms stay with the torso. PSDs: `volt_walk_v4.psd`, `volt_sit_v4.psd` via `export_psd.py`.
 
 ## 3. Krita
 Open `.ora`, Save As `.psd` (ctrl+shift+s). New name per iteration so an import never overwrites an open file.
