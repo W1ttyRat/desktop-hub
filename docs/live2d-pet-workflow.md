@@ -80,8 +80,17 @@ eyes, mouth open), `volt3_check_arms.png` (rest, arms out, forearms out, arms in
   states are visible in the file: the rig fades them by EyeOpen. Arms: `upper_arm_*`, `forearm_*` (cut at the elbow
   line, 26 px overlap, and at the cuff edge), `hand_*` (gen open hand rotated onto the wrist, wrist carried under the
   cuff).
-- Not yet painted: legs under the skirt, sleeves under the hair tails and jacket (still v2 smears), hair strands over the
-  sleeves, extra hand poses, extra expressions, walk and sit sheets.
+- Extra hand poses: `hand_fist_*`, `hand_relaxed_*`, `hand_point_*` from `hands3.jpg` (three arms stacked, each cut at
+  the first skin column, wrist carried left under the cuff, scale 0.2, mirrored for R). Off in the composites; the rig
+  swaps them for `hand_*`. Check: `volt3_check_hands.png`.
+- Strands: `hair_tail_*_top` / `_end` (two segments, 18 px overlap) and `hair_front_a/b/c` (three locks, 10 px overlap).
+- Expressions: `blush_*` (soft cheek patches) and `tear_*` (drop under the lower lid) are drawn in the script, not
+  generated; wide mouth uses the oversized `mouth_inside`. Check: `volt3_check_expr.png`.
+- PSD: `scripts/art/export_psd.py in.ora out.psd` (psd-tools venv) writes 8-bit RGB, groups kept, no masks, faint
+  alpha under 6% dropped and fringe colours pulled from the solid edge. Krita is not needed. Validate with `check_psd.py`.
+- Not done: legs under the skirt are painted; walk and sit sheets still have one merged `tails` and arms joined to the
+  torso (only the PSD clean-up applies, `volt_walk_v3.psd`, `volt_sit_v3.psd`). A 3/4-view repaint needs new Gemini
+  renders and hand-measured landmarks.
 
 ## 3. Krita
 Open `.ora`, Save As `.psd` (ctrl+shift+s). New name per iteration so an import never overwrites an open file.

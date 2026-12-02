@@ -142,3 +142,9 @@ Chat with `volt-sheet-d.jpg` attached, follow-ups in the same chat, green backgr
   view, standing, head to boots, dressed only in a plain light grey t-shirt and plain light grey short shorts that end
   high on the thigh, with no jacket and no skirt ... the whole figure inside the frame with margin". Gave a front and
   a 3/4 figure with full thighs. Use the left (front) figure; the bg is a muted green, key it by colour distance.
+- `hands3.jpg` (2026-12-03): sheet attached, new chat: "draw three copies of the character's left arm, stacked
+  vertically in one image, each from the elbow to the fingertips, pointing right, in the same brown jacket sleeve with
+  teal cuff trim ... Top: a closed fist. Middle: a relaxed loose hand with softly curled fingers. Bottom: a hand pointing
+  with the index finger, other fingers curled. Nothing else in the frame, solid plain bright green background."
+  First try, clean and consistent with `hand.jpg`. Click the text area before typing (the first `type` after the
+  upload landed nowhere).
