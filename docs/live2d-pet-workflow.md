@@ -188,3 +188,6 @@ are copied, to `<userData>/character-packs/<name>/`.
 
 Paths are relative, with `/`. A pack has no sprite strips: it is always Live2D, and Shard's Illustrated art is drawn if
 its model cannot load.
+
+- Volt v3 legs: the thigh under the skirt hem is the lit skin below the hem, smeared up (`legs.jpg` from Gemini only
+  gave a mid-thigh crop and slimmer legs, so fitting it left dark outline bands; not used). `jacket_noarms.jpg` is not wired in yet.

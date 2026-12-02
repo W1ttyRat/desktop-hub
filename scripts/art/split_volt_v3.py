@@ -319,6 +319,13 @@ for s, t in bsides:
     parts["forearm_" + s] = mk(arm & (de > -26) & (dw <= 1.5))
     parts["hand_" + s] = rgba(h_rgb, h_al)
 
+# ================= legs: the thigh under the skirt hem continues the lit skin below the hem (legs.jpg gave a mid-thigh crop only) =================
+for s_ in "LR":
+    vis = L["leg_" + s_] & (alpha > .95) & skin
+    lit = ndi.binary_erosion(vis & (Vv > .9), iterations=3)      # lit skin, away from the hem shadow and the outline
+    fm, _ = fills["leg_" + s_][-1]
+    fills["leg_" + s_][-1] = (fm, smear(lit, 8))
+
 # ================= assemble =================
 imgs = {n: img(png(n)) for n in ("hair_tail_L", "hair_tail_R", "leg_L", "leg_R", "skirt", "jacket", "brows_L", "brows_R",
                                "hair_front", "hair_side_L", "hair_side_R", "ribbon_L", "ribbon_R")}
