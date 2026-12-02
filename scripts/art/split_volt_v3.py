@@ -319,6 +319,32 @@ for s, t in bsides:
     parts["forearm_" + s] = mk(arm & (de > -26) & (dw <= 1.5))
     parts["hand_" + s] = rgba(h_rgb, h_al)
 
+# ================= extra hand poses (fist, relaxed, pointing) from hands3.jpg: three arms stacked, same cuff =================
+h3, h3a = prep("hands3")
+POSES = {"fist": (270, 560), "relaxed": (1015, 1285), "point": (1620, 2050)}   # row band of each arm in hands3.jpg (gen px)
+HSCALE = 0.2
+skin_g3 = (h3[..., 0] > 200) & (h3[..., 1] > 165) & (h3[..., 2] > 135) & (h3[..., 0] - h3[..., 2] > 18) & (h3a > .5)
+ang3 = np.arctan2(TIP[1] - WRIST[1], TIP[0] - WRIST[0])                          # gen arms point right (angle 0)
+for pn, (r0, r1) in POSES.items():
+    band = np.zeros(h3.shape[:2], bool); band[r0:r1] = True
+    sk = skin_g3 & band
+    cut = int(np.nonzero(sk.sum(0) > 40)[0][0]) + 2                                  # first skin column: the cuff ends here
+    wr = np.nonzero(sk[:, cut:cut + 6].any(1))[0]
+    wy = (wr.min() + wr.max()) / 2
+    g_, ga_ = h3.copy(), h3a.copy()
+    ga_[~band] = 0; ga_[:, :cut] = 0
+    col = np.nonzero(ga_[:, cut + 4] > .5)[0]
+    g_[:, cut - 160:cut] = g_[:, cut + 4:cut + 5]
+    ga_[col.min():col.max() + 1, cut - 160:cut] = 1.0                          # wrist carried left under the cuff
+    Mp = np.array([[np.cos(ang3) * HSCALE, -np.sin(ang3) * HSCALE, 0], [np.sin(ang3) * HSCALE, np.cos(ang3) * HSCALE, 0]], np.float64)
+    Mp[:, 2] = np.array(WRIST) - Mp[:, :2] @ np.array([cut, wy])
+    for s, t in bsides:
+        M3 = Mp if s == "L" else np.array([[-1, 0, 2 * BXC], [0, 1, 0]]) @ np.vstack([Mp, [0, 0, 1]])
+        p_rgb, p_al = warp(g_, ga_, M3)
+        hsk = (L["arm_" + s] & (side_dist(CUFF[0], CUFF[1], s) > 1.5)) & skin
+        if hsk.sum() > 60: p_rgb = match(p_rgb, p_al > .5, rgb, hsk)
+        parts[f"hand_{pn}_{s}"] = rgba(p_rgb, p_al)
+
 # ================= legs: thighs under the skirt hem from legs_full.jpg (front figure, flat muted green bg), fit per leg =================
 lg = np.asarray(Image.open(GEN + "legs_full.jpg").convert("RGB")).astype(np.float32)
 bgc = np.median(lg[:40, :40].reshape(-1, 3), axis=0)
@@ -374,6 +400,29 @@ for i in (1, 2):
     fm, c = fills["jacket"][i]
     fills["jacket"][i] = (fm, 0.7 * jnear + 0.3 * c)
 
+# ================= more strands: tails in two segments, bangs in three locks (cut with a soft overlap so a bend shows no gap) =================
+def cut_layer(name, parts_, axis, cuts, ov=18):
+    """Split an RGBA layer into len(cuts)+1 pieces along axis (0 = y, 1 = x); pieces overlap by ov px."""
+    o = np.asarray(png(name)).astype(np.float32)
+    pos = np.arange(o.shape[axis])[:, None] if axis == 0 else np.arange(o.shape[axis])[None, :]
+    edges = [-10 ** 6] + list(cuts) + [10 ** 6]
+    out = {}
+    for pn, lo, hi in zip(parts_, edges[:-1], edges[1:]):
+        k = np.clip((pos - (lo - ov)) / 6.0, 0, 1) * np.clip(((hi + ov) - pos) / 6.0, 0, 1)
+        q = o.astype(np.float32).copy(); q[..., 3] *= k
+        out[pn] = q
+    return out
+imgs_extra = {}
+for s_ in "LR":
+    ys_t = np.nonzero(L["hair_tail_" + s_].any(1))[0]
+    mid = int((ys_t.min() + ys_t.max()) / 2)
+    for pn, o in cut_layer("hair_tail_" + s_, (f"hair_tail_{s_}_top", f"hair_tail_{s_}_end"), 0, (mid,)).items():
+        imgs_extra[pn] = img(o)
+xs_f = np.nonzero(L["hair_front"].any(0))[0]
+c1, c2 = int(xs_f.min() + (xs_f.max() - xs_f.min()) / 3), int(xs_f.min() + 2 * (xs_f.max() - xs_f.min()) / 3)
+for pn, o in cut_layer("hair_front", ("hair_front_a", "hair_front_b", "hair_front_c"), 1, (c1, c2), 10).items():
+    imgs_extra[pn] = img(o)
+
 # ================= assemble =================
 imgs = {n: img(png(n)) for n in ("hair_tail_L", "hair_tail_R", "leg_L", "leg_R", "skirt", "jacket", "brows_L", "brows_R",
                                "hair_front", "hair_side_L", "hair_side_R", "ribbon_L", "ribbon_R")}
@@ -384,13 +433,15 @@ imgs.update({n: img(o) for n, o in parts.items()})
 for s in "LR":
     imgs["eyewhite_" + s], imgs["iris_" + s] = img(eyes_o[s][1]), img(eyes_o[s][0])
 for (n, s), o in lids_o.items(): imgs[f"{n}_{s}"] = img(o)
-stack = ["hair_back", "hair_tail_L", "hair_tail_R", "leg_L", "leg_R", "skirt", "neck", "jacket",
+imgs.update(imgs_extra)
+stack = ["hair_back", "hair_tail_L_end", "hair_tail_L_top", "hair_tail_R_end", "hair_tail_R_top", "leg_L", "leg_R", "skirt", "neck", "jacket",
          "hand_L", "forearm_L", "upper_arm_L", "hand_R", "forearm_R", "upper_arm_R",
+         "hand_fist_L", "hand_relaxed_L", "hand_point_L", "hand_fist_R", "hand_relaxed_R", "hand_point_R",
          "face", "mouth_inside", "mouth_cover_upper", "mouth_cover_lower", "mouth_lip_lower", "mouth_lip_upper"]
 for s in "LR":
     stack += [f"{k}_{s}" for k in ("eyewhite", "iris", "lid_closed", "lid_half", "lash_open", "lash_half", "lash_closed")]
-stack += ["brows_L", "brows_R", "hair_front", "hair_side_L", "hair_side_R", "ribbon_L", "ribbon_R"]
-ALT = ("lid_closed", "lid_half", "lash_half", "lash_closed")     # alternate eye states: rig-driven, off in the check composites
+stack += ["brows_L", "brows_R", "hair_front_a", "hair_front_b", "hair_front_c", "hair_side_L", "hair_side_R", "ribbon_L", "ribbon_R"]
+ALT = ("lid_closed", "lid_half", "lash_half", "lash_closed", "hand_fist", "hand_relaxed", "hand_point")     # alternate eye states: rig-driven, off in the check composites
 FRONT = ("hair_front", "hair_side", "ribbon", "brows", "lash", "iris", "eyewhite", "mouth_lip", "forearm", "upper_arm", "hand")
 G = {"face": "P_Face", "brows_R": "P_BrowL", "brows_L": "P_BrowR"}
 for n in stack:
@@ -484,3 +535,14 @@ for i, p in enumerate(arm_poses): sa.paste(p, (W * i, 0))
 sa.save(D + "volt3_check_arms.png")
 legs = composite(skip=("skirt", "jacket", "hand", "forearm", "upper_arm", "hair_tail"), bg=BG).convert("RGB")
 legs.crop((100, 560, 560, H)).resize((920, (H - 560) * 2), Image.LANCZOS).save(D + "volt3_check_legs.png")
+
+# ================= hand pose check: open, fist, relaxed, pointing (each swapped in for hand_L / hand_R) =================
+def hand_swap(pn):
+    a = Image.new("RGBA", (W, H), BG)
+    for n in stack:
+        if n.startswith(ALT): continue
+        a.alpha_composite(imgs[f"hand_{pn}_{n[-1]}"] if pn and n in ("hand_L", "hand_R") else imgs[n])
+    return a.convert("RGB").crop((0, 560, 640, 940))
+sp = Image.new("RGB", (640 * 4, 380))
+for i, pn in enumerate((None, "fist", "relaxed", "point")): sp.paste(hand_swap(pn), (640 * i, 0))
+sp.save(D + "volt3_check_hands.png")
