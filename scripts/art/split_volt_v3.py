@@ -351,6 +351,29 @@ for s_, xs in (("L", slice(0, gmid)), ("R", slice(gmid, None))):
     fm, _ = fills["leg_" + s_][-1]
     fills["leg_" + s_][-1] = (fm, near)
 
+# ================= jacket under the sleeves: torso sides from jacket_noarms.jpg (armless jacket, muted green bg), fit by height and hem width =================
+jg = np.asarray(Image.open(GEN + "jacket_noarms.jpg").convert("RGB")).astype(np.float32)
+jbg = np.median(jg[:40, :40].reshape(-1, 3), axis=0)
+jal = ndi.binary_opening(np.abs(jg - jbg).sum(-1) > 70, iterations=2)
+jvis = L["jacket"] & (alpha > .95)
+jr = np.nonzero(jal.sum(1) > 20)[0]; sr = np.nonzero(jvis.sum(1) > 20)[0]
+g0, g1, s0, s1 = jr[0], jr[-1], sr[0], sr[-1]
+row_g, row_s = int(g0 + .8 * (g1 - g0)), int(s0 + .8 * (s1 - s0))       # a row near the hem, below the pockets
+wg, ws = np.ptp(np.nonzero(jal[row_g])[0]), np.ptp(np.nonzero(jvis[row_s])[0])
+cgx, csx = np.nonzero(jal[row_g])[0].mean(), np.nonzero(jvis[row_s])[0].mean()
+sy, sx_ = (s1 - s0) / (g1 - g0), ws / wg
+Mj = np.array([[sx_, 0, csx - sx_ * cgx], [0, sy, s0 - sy * g0]], np.float64)
+jbrown = jal & (jg[..., 0] > jg[..., 2] + 12) & (jg.max(-1) < 135) & (jg[..., 1] < jg[..., 0] + 4)   # plain brown cloth only: no white lining, teal trim or straps
+jbrown = ndi.binary_erosion(jbrown, iterations=3)
+jrgb, jwa = warp(jg, jbrown.astype(np.float32), Mj)
+jrgb = match(jrgb, jwa > .5, rgb, ndi.binary_erosion(jvis, iterations=5) & (Vv < .6))
+jv = jwa > .5
+jix = ndi.distance_transform_edt(~jv, return_indices=True)[1]
+jnear = np.stack([ndi.gaussian_filter(jrgb[jix[0], jix[1], i], 4) for i in range(3)], -1)
+for i in (1, 2):
+    fm, c = fills["jacket"][i]
+    fills["jacket"][i] = (fm, 0.7 * jnear + 0.3 * c)
+
 # ================= assemble =================
 imgs = {n: img(png(n)) for n in ("hair_tail_L", "hair_tail_R", "leg_L", "leg_R", "skirt", "jacket", "brows_L", "brows_R",
                                "hair_front", "hair_side_L", "hair_side_R", "ribbon_L", "ribbon_R")}

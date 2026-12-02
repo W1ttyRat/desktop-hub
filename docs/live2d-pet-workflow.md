@@ -191,4 +191,5 @@ its model cannot load.
 
 - Volt v3 legs: thighs under the skirt hem come from `legs_full.jpg` (front figure; see `docs/mascot-ai-prompts.md`), fitted per
   leg by sock top, boot sole and knee width, keyed by distance from the muted green (the G-max(R,B) key fails on it), light
-  skin pixels only (no outline), colours matched to the sheet. `jacket_noarms.jpg` is not wired in yet.
+  skin pixels only (no outline), colours matched to the sheet. The jacket under the sleeves uses plain brown cloth
+  from `jacket_noarms.jpg` (fit by height and hem width, white lining, trim and straps excluded; the gen design differs from the sheet, so it only supplies tone), blended 70/30 with the flat fill.
