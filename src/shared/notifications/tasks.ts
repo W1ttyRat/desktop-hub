@@ -99,6 +99,7 @@ export function describeTool(name: string, input: string): string {
 
 /** One-line label for a pending permission request. */
 export function describePermission(toolName: string, input: string): string {
+  if (toolName === 'AskUserQuestion') return 'Answer in the tab'
   const what = describeTool(toolName, input)
   return clip(what.startsWith('Using ') ? toolName : what, 60)
 }

@@ -2,6 +2,7 @@
 import type { ChatImage, ImageUpload } from '../chat/images'
 import type { WorktreeRef } from '../git/worktree'
 import type { PresetId } from '../projects/permissionPresets'
+import type { AskQuestion, QuestionAnswer } from './questions'
 
 /** One resumable session in the hub's own index (the SDK keeps the transcript itself). */
 export interface SessionIndexEntry {
@@ -97,6 +98,10 @@ export type SessionEventBody =
       reason?: string
       /** False when no safe always-allow rule can be derived. */
       canAlwaysAllow: boolean
+      /** AskUserQuestion: the parsed questions; answer through `respondPermission`'s `answer`. */
+      questions?: AskQuestion[]
+      /** ExitPlanMode: the plan as Markdown. */
+      plan?: string
     }
   | { kind: 'permission_resolved'; requestId: string }
 
@@ -126,7 +131,7 @@ export interface SessionsApi {
     interrupt(tabId: string): Promise<void>
     setModel(tabId: string, model: string): Promise<void>
     setPermissionMode(tabId: string, mode: PermissionModeId): Promise<void>
-    respondPermission(tabId: string, requestId: string, decision: PermissionDecision): Promise<void>
+    respondPermission(tabId: string, requestId: string, decision: PermissionDecision, answer?: QuestionAnswer): Promise<void>
     /** Override the preset for this session only. */
     setPreset(tabId: string, preset: PresetId): Promise<void>
     /** The preset new sessions of this project start with. */

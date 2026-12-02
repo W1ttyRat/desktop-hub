@@ -136,7 +136,7 @@ export class TaskTracker {
     this.put({
       ...t,
       state: 'waiting',
-      summary: `Waiting: allow ${p.toolName}?`,
+      summary: p.toolName === 'AskUserQuestion' ? 'Waiting: Claude asks a question' : `Waiting: allow ${p.toolName}?`,
       permission: { requestId, toolName: p.toolName, label: p.label }
     })
   }

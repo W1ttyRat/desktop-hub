@@ -2,6 +2,7 @@ import type { PermissionDecision } from '@shared/ipc'
 import type { PermissionRequest } from './chatState'
 import { Frame } from '../common/Frame'
 import { Splitter } from '../shell/Splitter'
+import { Markdown } from '../common/Markdown'
 
 interface Props {
   request: PermissionRequest
@@ -21,21 +22,29 @@ export function PermissionPanel({ request, queued, onDecide }: Props): React.JSX
         </div>
         {request.reason && <p className="dim perm-reason">{request.reason}</p>}
         <Splitter size="permBody" axis="y" grow={-1} label="Height of the request details" />
-        <pre className="tool-body">{request.input}</pre>
+        {request.plan ? (
+          <div className="tool-body plan-body">
+            <Markdown text={request.plan} />
+          </div>
+        ) : (
+          <pre className="tool-body">{request.input}</pre>
+        )}
         <div className="perm-actions">
           <button className="btn primary" onClick={() => onDecide(request.requestId, 'allow')}>
-            Allow once
+            {request.plan ? 'Approve' : 'Allow once'}
           </button>
-          <button
-            className="btn"
-            disabled={!request.canAlwaysAllow}
-            title="Remember for this project (stored by the hub, not in the project folder)"
-            onClick={() => onDecide(request.requestId, 'always')}
-          >
-            Always allow
-          </button>
+          {request.plan === undefined && (
+            <button
+              className="btn"
+              disabled={!request.canAlwaysAllow}
+              title="Remember for this project (stored by the hub, not in the project folder)"
+              onClick={() => onDecide(request.requestId, 'always')}
+            >
+              Always allow
+            </button>
+          )}
           <button className="btn danger" onClick={() => onDecide(request.requestId, 'deny')}>
-            Deny
+            {request.plan ? 'Keep planning' : 'Deny'}
           </button>
         </div>
       </Frame>
