@@ -319,12 +319,37 @@ for s, t in bsides:
     parts["forearm_" + s] = mk(arm & (de > -26) & (dw <= 1.5))
     parts["hand_" + s] = rgba(h_rgb, h_al)
 
-# ================= legs: the thigh under the skirt hem continues the lit skin below the hem (legs.jpg gave a mid-thigh crop only) =================
-for s_ in "LR":
-    vis = L["leg_" + s_] & (alpha > .95) & skin
-    lit = ndi.binary_erosion(vis & (Vv > .9), iterations=3)      # lit skin, away from the hem shadow and the outline
+# ================= legs: thighs under the skirt hem from legs_full.jpg (front figure, flat muted green bg), fit per leg =================
+lg = np.asarray(Image.open(GEN + "legs_full.jpg").convert("RGB")).astype(np.float32)
+bgc = np.median(lg[:40, :40].reshape(-1, 3), axis=0)
+lal = ndi.binary_opening(np.abs(lg - bgc).sum(-1) > 70, iterations=2).astype(np.float32)   # the muted green is too close to the sheet key: key by distance
+lal[:850] = 0; lal[:, 1408:] = 0                                                             # below the shorts hem, front figure only
+navy = lambda im: (im[..., 2] > im[..., 0] + 8) & (im.max(-1) < 110)
+def rows(m, n=12):
+    r = np.nonzero(m.sum(1) >= n)[0]
+    return r[0], r[-1]
+gmid = int(np.nonzero(lal.any(0))[0].mean())
+for s_, xs in (("L", slice(0, gmid)), ("R", slice(gmid, None))):
+    gm = np.zeros(lal.shape, bool); gm[:, xs] = lal[:, xs] > .5
+    vis = L["leg_" + s_] & (alpha > .95)
+    gs, ge = rows(gm & navy(lg))[0], rows(gm)[1]
+    ss, se = rows(vis & navy(rgb))[0], rows(vis)[1]
+    sc = (se - ss) / (ge - gs)
+    wk = lambda m, r: np.ptp(np.nonzero(m[r])[0])
+    kr_s = ss - 80; kr_g = int(gs - 80 / sc)
+    sxk = wk(vis, kr_s) / max(wk(gm, kr_g), 1)
+    gx = np.nonzero((gm & navy(lg))[gs + 10])[0].mean(); sx = np.nonzero((vis & navy(rgb))[ss + 10])[0].mean()
+    M = np.array([[sxk, 0, sx - sxk * gx], [0, sc, ss - sc * gs]], np.float64)
+    skin_g = gm & ~navy(lg) & (lg[..., 0] > 200) & (lg[..., 2] > 140)                         # light skin only: no outline, sock or boot pixels
+    skin_g = ndi.binary_erosion(skin_g, iterations=4)
+    g_rgb, g_al = warp(lg, skin_g.astype(np.float32), M)
+    sk = vis & skin
+    g_rgb = match(g_rgb, g_al > .5, rgb, ndi.binary_erosion(sk & (Vv > .88), iterations=3))
+    gv = g_al > .5
+    ix = ndi.distance_transform_edt(~gv, return_indices=True)[1]
+    near = np.stack([ndi.gaussian_filter(g_rgb[ix[0], ix[1], i], 3) for i in range(3)], -1)
     fm, _ = fills["leg_" + s_][-1]
-    fills["leg_" + s_][-1] = (fm, smear(lit, 8))
+    fills["leg_" + s_][-1] = (fm, near)
 
 # ================= assemble =================
 imgs = {n: img(png(n)) for n in ("hair_tail_L", "hair_tail_R", "leg_L", "leg_R", "skirt", "jacket", "brows_L", "brows_R",

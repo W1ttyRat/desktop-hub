@@ -137,3 +137,8 @@ Chat with `volt-sheet-d.jpg` attached, follow-ups in the same chat, green backgr
   Clean jacket body with open armholes (shoulder pads remain), usable as the jacket-under-sleeves fill reference.
 - Typing into the prompt box in Chrome: the first `type` call can garble the text (partial repeat), so select all,
   delete and type again; send with Return.
+- `legs_full.jpg`: asking for "legs only, zoomed out" kept cutting the thighs (it even dropped them). What worked, on
+  the second try after one "encountered an error": "draw the whole character from the attached sheet, full body, front
+  view, standing, head to boots, dressed only in a plain light grey t-shirt and plain light grey short shorts that end
+  high on the thigh, with no jacket and no skirt ... the whole figure inside the frame with margin". Gave a front and
+  a 3/4 figure with full thighs. Use the left (front) figure; the bg is a muted green, key it by colour distance.

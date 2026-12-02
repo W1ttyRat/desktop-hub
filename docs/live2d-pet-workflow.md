@@ -189,5 +189,6 @@ are copied, to `<userData>/character-packs/<name>/`.
 Paths are relative, with `/`. A pack has no sprite strips: it is always Live2D, and Shard's Illustrated art is drawn if
 its model cannot load.
 
-- Volt v3 legs: the thigh under the skirt hem is the lit skin below the hem, smeared up (`legs.jpg` from Gemini only
-  gave a mid-thigh crop and slimmer legs, so fitting it left dark outline bands; not used). `jacket_noarms.jpg` is not wired in yet.
+- Volt v3 legs: thighs under the skirt hem come from `legs_full.jpg` (front figure; see `docs/mascot-ai-prompts.md`), fitted per
+  leg by sock top, boot sole and knee width, keyed by distance from the muted green (the G-max(R,B) key fails on it), light
+  skin pixels only (no outline), colours matched to the sheet. `jacket_noarms.jpg` is not wired in yet.
