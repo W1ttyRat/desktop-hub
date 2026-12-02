@@ -108,18 +108,29 @@ SKIN = med(clean)                      # flat skin colour of the lit face
 ring = lambda m: dil(m, 9) & ~dil(m, 3) & L["face"] & skin
 hair_sil = ndi.binary_erosion(ndi.binary_fill_holes(solid), iterations=3)
 
+# ================= calmer hidden-cloth fills: v2 smears streak, so soften them (jacket under sleeves, hair under the tails) =================
+jcore = ndi.binary_erosion(L["jacket"], iterations=7) & (Vv > .25) & (Vv < .48) & ~teal & (Hh < 60)
+jflat = np.median(rgb[jcore], axis=0)
+for i in (1, 2):
+    fm, _ = fills["jacket"][i]
+    fills["jacket"][i] = (fm, 0.55 * jflat + 0.45 * smear(jcore, 14))
+for s, t in bsides:
+    tail = L["hair_tail_" + s]
+    tcore = ndi.binary_erosion(tail, iterations=3) & (Vv < .5) & ~teal2
+    fm, _ = fills["hair_tail_" + s][0]
+    fills["hair_tail_" + s][0] = (fm, 0.5 * np.median(rgb[tcore], axis=0) + 0.5 * smear(tcore, 12))
+
 # ================= face: skin only, painted under bangs, eyes, brows and mouth =================
 fa, faa = prep("face")
 Mf = face_fit(GFACE)
 w_rgb, w_al = warp(fa, faa, Mf)
-gskin = ((fa[..., 0] - fa[..., 2] > 25) & (fa.max(-1) > 190) & (faa > 0.5))
-gskin = ndi.binary_fill_holes(ndi.binary_closing(ndi.binary_opening(gskin, iterations=3), iterations=6))
-gs_w = warp(np.dstack([gskin] * 3).astype(np.float32) * 255, gskin.astype(np.float32), Mf)[1] > 0.5   # gen skin region on the canvas
 feat = L["brows_L"] | L["brows_R"] | L["mouth"] | L["lash_L"] | L["lash_R"] | eyes
 near_hair = dil(L["hair_front"] | L["hair_side_L"] | L["hair_side_R"] | feat, 3)
 face_vis = L["face"] & ~feat & ~near_hair & ((skin & (Vv > 0.78)) | (hy > 1000))   # skin only: no strand specks
-face_zone = ((gs_w & ell(CX, 790, 345, 480)) | L["face"] | feat) & hair_sil & (hy < 1130)
-face_zone = ndi.binary_closing(face_zone, iterations=3) & hair_sil & (h(*FACE) | L["face"])
+face_vis &= ~((hy < 950) & ~ndi.binary_opening(face_vis, iterations=2))               # thin slivers between bangs go
+face_zone = (ell(CX, 790, 340, 465) & (hy < 1130) | L["face"] | feat) & hair_sil
+face_zone = ndi.binary_closing(face_zone, iterations=3)
+face_zone = (blur(face_zone, 4) > 0.5) & hair_sil     # rounded: no corners from the hair silhouette
 d_real = ndi.distance_transform_edt(~face_vis)
 wgt = np.exp(-d_real / 10)[..., None]
 face_col = wgt * smear(ndi.binary_erosion(clean, iterations=2), 5) + (1 - wgt) * SKIN
@@ -161,8 +172,18 @@ for s, t in sides:
 
 # ================= neck: continues up under the face and chin =================
 neck_col = med(L["neck"] & skin & (hy > 1262)) if (L["neck"] & skin & (hy > 1262)).sum() > 50 else med(L["neck"] & skin)
-neck_zone = hb(610, 1010, 855, 1420) & hair_sil | hb(610, 1080, 855, 1300)
-neck_o = mk(L["neck"], [(h((608, 1040), (858, 1040), (858, 1300), (732, 1425), (608, 1300)), smear(L["neck"] & skin, 3) * 0.5 + neck_col * 0.5)])
+nrows = np.nonzero(L["neck"].any(1))[0]
+nbot = nrows.max()
+nlast = [np.nonzero(L["neck"][r])[0] for r in range(nbot - 12, nbot - 2)]
+ncx, nw = np.mean([(r.min() + r.max()) / 2 for r in nlast]), np.median([r.max() - r.min() for r in nlast])
+ntop = cv_(0, SHEET["chin"][1])[1] - 50
+nt = np.clip((yy - ntop) / max(1, nbot - ntop), 0, 1)
+nhalf = nw / 2 * (0.8 + 0.2 * nt)                       # neck widens toward the collar, rounded top under the jaw
+neck_shape = (np.abs(xx - ncx) <= nhalf) & (yy >= ntop) & (yy <= nbot + 14)
+cap = ntop + 18
+neck_shape &= ~((yy < cap) & (((xx - ncx) / nhalf) ** 2 + ((yy - cap) / 18.0) ** 2 > 1))
+neck_shape = blur(neck_shape, 1.2) > 0.5
+neck_o = mk(L["neck"], [(neck_shape, tuple(float(v) for v in neck_col))])
 
 # ================= back hair: rear view of the up-do, aligned on the head dome =================
 bh, bha = prep("back_hair")
@@ -172,8 +193,16 @@ Mb[0, 2] = 770.5 - 0.286 * 1407.5 - X0
 Mb[1, 2] = 72 - 0.325 * 107 - Y0
 yy_g, xx_g = np.mgrid[0:bh.shape[0], 0:bh.shape[1]]
 cyan = (bh[..., 2] > bh[..., 0] + 40) & (bh[..., 1] > bh[..., 0] + 20)
-dome = (bha > .5) & ~cyan & ((yy_g < 790) | ((yy_g < 1010) & (xx_g > 1200) & (xx_g < 1620)))
-dome = ndi.binary_opening(dome, iterations=2)
+# keep region: the dome with its natural lower outline down to the nape hairline (gen px, read off a 2x view of back_hair.jpg)
+pm = Image.new("L", bh.shape[1::-1], 0)
+ImageDraw.Draw(pm).polygon([(900, 0), (1900, 0), (1900, 640), (1860, 760), (1790, 840), (1680, 930), (1540, 985), (1400, 1010),
+                            (1260, 985), (1120, 930), (1010, 840), (950, 760), (900, 640)], fill=255)
+poly = np.asarray(pm) > 127
+hairpx = (bha > .5) & (bh.max(-1) < 185)                 # hair colour: drops the cyan ribbons and the nape skin
+dome = ndi.binary_opening(hairpx & poly, iterations=2)
+ridx = ndi.distance_transform_edt(~dome, return_indices=True)[1]
+bh = bh[ridx[0], ridx[1]]                                  # holes (ribbon ties) take the nearest hair colour
+dome = ndi.binary_closing(dome, iterations=6) & poly & (bha > .5)
 bh_rgb, bh_al = warp(bh, dome.astype(np.float32), Mb)
 href = L["hair_front"] | L["hair_side_L"] | L["hair_side_R"]
 bh_rgb = match(bh_rgb, bh_al > .5, rgb, href & (Vv < .6))
@@ -186,9 +215,11 @@ Mm[:, 2] += np.array([mx, my]) - Mm @ np.array([*GOPEN["mouth"], 1.0])  # land t
 gbox = np.zeros(fo.shape[:2], bool)
 gbox[1010:1240, 1170:1630] = True
 stroke = gbox & (fo.max(-1) < 115)
-ringm = ndi.binary_closing(stroke, iterations=5)
-inner = ndi.binary_fill_holes(ringm)
-inner = ndi.binary_opening(inner, iterations=4)
+gsk = np.median(fo[1280:1340, 1300:1500].reshape(-1, 3), axis=0)        # flat chin skin
+nsk = ndi.binary_opening(gbox & (np.linalg.norm(fo - gsk, axis=-1) > 22), iterations=2)
+lab_, n_ = ndi.label(nsk)
+inner = lab_ == 1 + np.argmax(ndi.sum(nsk, lab_, range(1, n_ + 1)))      # the whole open mouth: outline, teeth, tongue
+inner = ndi.binary_fill_holes(ndi.binary_closing(inner, iterations=8))
 big = ndi.binary_dilation(inner, iterations=16)                     # oversized: the rig can open it without showing an edge
 dark_in = np.median(fo[inner & (fo.max(-1) < 150) & ~ndi.binary_dilation(stroke, iterations=3)], axis=0) if (inner & (fo.max(-1) < 150)).sum() > 100 else np.array([96, 36, 44.])
 mouth_g = fo.copy()
@@ -357,7 +388,7 @@ def state(skip_open, extra, shift=0):
     a = Image.new("RGBA", (W, H), BG)
     for n in stack:
         if n.startswith(ALT) and n not in extra: continue
-        if n.startswith(skip_open): continue
+        if n.startswith(skip_open) or (shift and n.startswith("mouth_lip")): continue   # lips follow the covers: left out in the open state
         im_ = imgs[n]
         if shift and n.startswith("mouth_cover"):
             im_ = ImageChops_offset(im_, 0, -shift if n.endswith("upper") else shift)
@@ -366,7 +397,7 @@ def state(skip_open, extra, shift=0):
 def ImageChops_offset(im_, dx, dy):
     out = Image.new("RGBA", im_.size, (0, 0, 0, 0)); out.paste(im_, (dx, dy)); return out
 heads = [state((), []),
-         state(("lash_open",), extra_half), state(("lash_open",), extra_closed, 5)]
+         state(("lash_open",), extra_half), state(("lash_open",), extra_closed, 9)]
 hs_ = Image.new("RGB", (hb_[2] - hb_[0], (hb_[3] - hb_[1])) and ((hb_[2] - hb_[0]) * 3, hb_[3] - hb_[1]))
 for i, p in enumerate(heads): hs_.paste(p, (i * (hb_[2] - hb_[0]), 0))
 hs_.resize((hs_.width * 2, hs_.height * 2), Image.LANCZOS).save(D + "volt3_check_states.png")

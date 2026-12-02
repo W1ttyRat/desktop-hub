@@ -63,7 +63,7 @@ the repo root: they read `art-src/ai/` and write to `art-src/<name>-layers/`.
 ## Volt v3 (painted hidden areas, issue 47)
 `scripts/art/split_volt_v3.py` runs the segmentation of `split_volt_v2.py` unchanged (so the identity is the current Volt)
 and replaces the smeared fills with Gemini art in `art-src/ai/volt47/` (green background, 2816x1536). Output:
-`volt-layers/volt3.ora`, `volt3.psd` (`krita.com --export --export-filename x.psd x.ora` works when Krita is closed),
+`volt-layers/volt3.ora`, `volt3_v2.psd` (new name per iteration) (`krita.com --export --export-filename x.psd x.ora` works when Krita is closed),
 `volt3_check.png` (full | without front layers | back layers only) and `volt3_check_states.png` (open, half, closed
 eyes, mouth open). Validate with `art-src/see-through/.venv/Scripts/python.exe -I scripts/art/check_psd.py <psd>`.
 - Alignment: each piece is warped to the sheet by an affine fit of hand-measured landmarks (full-iris centres, chin
