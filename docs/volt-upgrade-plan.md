@@ -12,7 +12,7 @@ the app only (no selling). Never copy parts from Live2D sample models.
 
 - All three are under the FREE caps. Parameters are close (walk 29, sit 28), which is not a constraint: the upgrade is
   rigged and edited in PRO, which has no such caps.
-- Parameters are the same 25 standard ones in every model plus `ParamWalk`/`ParamStep` (walk) or `ParamLegSwing` (sit).
+- Parameters are the same 27 standard ones in every model plus `ParamWalk`/`ParamStep` (walk) or `ParamLegSwing` (sit).
   No arm, cloth or physics parameters exist yet.
 - Known glitches (from the workflow notes, not re-inspected here): lash specks beyond Angle X/Y 17 / 14, jagged hair
   uncovered by tails at Angle Z 8, smeared hidden areas (face under bangs, neck, legs under skirt, hair_back), head
@@ -28,7 +28,7 @@ Keep existing names (`docs/live2d-pet-workflow.md`). Add, each as its own clean 
 - Body: `torso`, `jacket` front and back panels, `skirt` in 2 layers, `legs`, `boots`, ribbons.
 
 ## Parameter plan (needs PRO past 30)
-- Keep the 25 standard ones.
+- Keep the 27 standard ones.
 - Arms: `ParamArmLA/RA` (upper arm angle), `ParamArmLB/RB` (forearm bend), `ParamHandL/R` (open or fist). Gestures:
   wave, point, hold chin.
 - Turns: head `ParamAngleX/Y/Z` with a 3/4 head layer set (head outline turns), `ParamBodyAngleX/Y/Z` with a torso warp.
@@ -51,8 +51,8 @@ glow on the outline, arms clear of the coat.
 ## PRO trial checklist
 1. Read the editor licence on trial use (Live2D help: demonstration, evaluation and training, not commercial) and check
    whether a trial was already used on this machine or account.
-2. Confirm an SDK 4.0 / Cubism4.0 export still loads in the hub (Core 5.1.0 rejects moc3 v6).
+2. Confirm an SDK 4.0 / Cubism4.0 export still loads in the hub (Core 5.1.0 rejects moc3 v6, unverified).
 3. List what to finish in the 42 days: layers, rig, parameters, physics, export of stand, walk and sit.
 4. Back up every `.cmo3`, `.psd` and `art-src/` (local only, gitignored) before starting.
 5. After the trial: files exported during the licence stay usable; later edits past the FREE caps need PRO (about $13
-   for one month).
+   for one month, unverified price).
