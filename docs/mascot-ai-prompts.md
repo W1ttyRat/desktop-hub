@@ -109,3 +109,16 @@ only about 110 px wide. Local copy and render script: `art-src/see-through/` (ve
   when scaled to the 2048 px texture.
 - Verdict: use only as masks and underpaint (layer split, arm and hair outlines). Not a replacement for painting
   the face, mouth interior and hands from Gemini or ChatGPT art.
+
+## Volt repaint parts via Gemini (2026-12-02, issue #47)
+Chat with `volt-sheet-d.jpg` attached, follow-ups in the same chat, green background. Files in `art-src/ai/volt47/`.
+- `face.jpg`: "head ... bust only ... bangs lifted up and away so the whole forehead and face are visible ... both eyes
+  fully open with complete round irises and full white eye whites ... mouth closed". Clean forehead and irises, but a
+  hard cast shadow across the face: ask for "flat even skin tone, no cast shadow" for underpaint.
+- `face_open.jpg`: follow-up "same face again, zoomed in on the face only, centered, flat even skin tone ... mouth wide
+  open in a happy smile showing teeth, tongue and the dark mouth interior". Flat skin, clean interior. Ribbons and
+  the hair come out slightly different from the sheet, so use it for skin, eyes and mouth only.
+- `hand.jpg`: "one single arm ... from the elbow to the fingertips, in the brown jacket sleeve with teal cuff trim, open
+  hand with five clearly separated fingers, palm facing the viewer ... nothing else in the frame". Clean, isolated.
+- Chrome control: type into the prompt box after clicking it (the first click can miss), scroll to the image, click its
+  download icon, take the new `Gemini_Generated_Image_*.jpg` from Downloads (about 10 s).
