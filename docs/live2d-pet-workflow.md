@@ -11,8 +11,8 @@ art-src/ai/<sheet>.jpg (flat key background)
   -> Cubism: PSD -> meshes, deformers, parameters, .cmo3
   -> Export For Runtime, moc3 SDK 4.0 -> resources/live2d/<model>/
 ```
-Current method: Shard's standing steps (`split_shard.py`), also used for Volt (`split_volt_v2.py`, rig `volt2.cmo3`)
-and Nyx. `split_volt.py`, `volt_front_v5.cmo3` and `shard_front.cmo3` are superseded.
+Current method: Shard's standing steps (`split_shard.py`) and Nyx. Volt: `split_volt_v3.py` (painted hidden areas, see
+"Volt v3" below); the rig `volt2.cmo3` still uses the v2 layers. `split_volt.py`, `volt_front_v5.cmo3` and `shard_front.cmo3` are superseded.
 
 ## Local-only files (back them up)
 `art-src/` is local only (gitignored), so the split scripts in `scripts/art/` can't run from a fresh clone. Run them from
@@ -59,6 +59,43 @@ the repo root: they read `art-src/ai/` and write to `art-src/<name>-layers/`.
   Part groups (PSD groups): `P_Face, P_EyeL, P_EyeR, P_BrowL, P_BrowR, P_Mouth`. Cubism "L" is the character's left
   (image right), so `*_R` layers go in `P_EyeL` / `P_BrowL`.
 - Before importing, composite over a coloured background, with and without front layers.
+
+## Volt v3 (painted hidden areas, issue 47)
+`scripts/art/split_volt_v3.py` runs the segmentation of `split_volt_v2.py` unchanged (so the identity is the current Volt)
+and replaces the smeared fills with Gemini art in `art-src/ai/volt47/` (green background, 2816x1536). Output:
+`volt-layers/volt3.ora`, `volt3_v2.psd` (new name per iteration) (`krita.com --export --export-filename x.psd x.ora` works when Krita is closed),
+`volt3_check.png` (full | without front layers | back layers only) and `volt3_check_states.png` (open, half, closed
+eyes, mouth open), `volt3_check_arms.png` (rest, arms out, forearms out, arms in: what sleeve overlaps uncover) and
+`volt3_check_legs.png` (legs with skirt, jacket, arms hidden). Validate with `art-src/see-through/.venv/Scripts/python.exe -I scripts/art/check_psd.py <psd>`.
+- Alignment: each piece is warped to the sheet by an affine fit of hand-measured landmarks (full-iris centres, chin
+  tip, mouth centre; `SHEET`, `GFACE`, `GOPEN`, `GLID` in the script, read off 4-6x crops with a pixel grid). Re-measure
+  for any new generation. `lids.jpg` has three faces: dx 882 (half) and 1785 (closed) from the first.
+- Key: `G - max(R,B)` alpha, despill, 2 px edge colours borrowed from inside (no green halo). Gen colours are matched
+  to the sheet per channel (mean/std) over the visible pixels.
+- New layers: `face` is skin only (sheet pixels where visible, flat skin shaped by the gen forehead elsewhere);
+  `eyewhite_*` and `iris_*` are complete (gen iris with highlights inpainted); `hair_back` is the gen rear dome; `neck`
+  runs up under the chin; `mouth_inside` (oversized, from `face_open.jpg`), `mouth_cover_upper/lower` (skin copies of
+  the face layer over it), `mouth_lip_upper` (sheet line), `mouth_lip_lower` (gen tint); eyes per side: `lash_open_*`
+  (sheet), `lash_half_*`, `lash_closed_*` (gen strokes), `lid_half_*`, `lid_closed_*` (skin patches). All lid and lash
+  states are visible in the file: the rig fades them by EyeOpen. Arms: `upper_arm_*`, `forearm_*` (cut at the elbow
+  line, 26 px overlap, and at the cuff edge), `hand_*` (gen open hand rotated onto the wrist, wrist carried under the
+  cuff).
+- Extra hand poses: `hand_fist_*`, `hand_relaxed_*`, `hand_point_*` from `hands3.jpg` (three arms stacked, each cut at
+  the first skin column, wrist carried left under the cuff, scale 0.2, mirrored for R). Off in the composites; the rig
+  swaps them for `hand_*`. Check: `volt3_check_hands.png`.
+- Strands: `hair_tail_*_top` / `_end` (two segments, 18 px overlap) and `hair_front_a/b/c` (three locks, 10 px overlap).
+- Expressions: `blush_*` (soft cheek patches) and `tear_*` (drop under the lower lid) are drawn in the script, not
+  generated; wide mouth uses the oversized `mouth_inside`. Check: `volt3_check_expr.png`.
+- PSD: `scripts/art/export_psd.py in.ora out.psd` (psd-tools venv) writes 8-bit RGB, groups kept, no masks, faint
+  alpha under 6% dropped and fringe colours pulled from the solid edge. Krita is not needed. Validate with `check_psd.py`.
+- Walk and sit: `tail_a/b` (walk) and `tail_L/R` (sit) one layer per pigtail, `forearm_*` (elbow cut, 20 px overlap, jacket
+  fill under it) and `hand_*` (cut at the cuff edge, wrist 12 px under the cuff) split off the torso. Cut lines read
+  off gridded crops; fills are flat jacket and skin smears, not Gemini art (a 3/4 repaint would need new renders and
+  landmarks). Upper arms stay with the torso. PSDs: `volt_walk_v4.psd`, `volt_sit_v4.psd` via `export_psd.py`.
+- Volt v3 legs: thighs under the skirt hem come from `legs_full.jpg` (front figure; see `docs/mascot-ai-prompts.md`), fitted per
+  leg by sock top, boot sole and knee width, keyed by distance from the muted green (the G-max(R,B) key fails on it), light
+  skin pixels only (no outline), colours matched to the sheet. The jacket under the sleeves uses plain brown cloth
+  from `jacket_noarms.jpg` (fit by height and hem width, white lining, trim and straps excluded; the gen design differs from the sheet, so it only supplies tone), blended 70/30 with the flat fill.
 
 ## 3. Krita
 Open `.ora`, Save As `.psd` (ctrl+shift+s). New name per iteration so an import never overwrites an open file.

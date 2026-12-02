@@ -160,6 +160,20 @@ for name in ("torso", "tails", "head", "skirt"):
                     L[owner] |= bit
                     L[name] &= ~bit
 
+# --- tails: one layer per pigtail; arms: forearm (elbow cut, 20 px overlap) and hand (cuff edge) per side; cut lines read off a gridded 3x crop ---
+tmid = xx[L["tails"]].mean()
+L["tail_L"], L["tail_R"] = L["tails"] & (xx >= tmid), L["tails"] & (xx < tmid)       # "L" is the character's left, the image's right
+CUT = {"R": lambda x: 573 + (x - 55) * 0.19, "L": lambda x: 581 - (x - 390) * 0.17}   # cuff bottom edge, crop px
+ELB = 510
+SLEEVE = {"R": bb(40, 480, 122, 700), "L": bb(372, 480, 455, 700)}
+HBOX = {"R": bb(25, 560, 130, 700), "L": bb(375, 560, 470, 700)}
+for k in "RL":
+    hand = HBOX[k] & L["torso"] & (yy > CUT[k](xx.astype(np.float32)) + 1)
+    fore = SLEEVE[k] & L["torso"] & (yy > ELB) & ~hand
+    L["hand_" + k], L["forearm_" + k] = hand, fore
+    L["torso"] &= ~(hand | fore)
+OVER = {k: SLEEVE[k] & (yy > ELB - 20) & (yy <= ELB) for k in "RL"}
+
 
 def smear(valid, sigma=4):
     idx = ndi.distance_transform_edt(~valid, return_indices=True)[1]
@@ -178,7 +192,17 @@ for leg, hip in (("leg_R", HIP_R), ("leg_L", HIP_L)):
 cloth = ndi.binary_erosion(L["skirt"] & ~teal & ~dark, iterations=2)
 fills["skirt"].append((dil(L["skirt"], 10) & L["torso"], smear(cloth, 4)))
 hair = ndi.binary_erosion(L["tails"] & ~teal & (Vv > 0.25) & (Vv < 0.55), iterations=1)
-fills["tails"].append((dil(L["tails"], 10) & (L["torso"] | L["head"]) & (yy > 175), smear(hair, 3)))
+for t in ("tail_L", "tail_R"):
+    fills[t].append((dil(L[t], 10) & (L["torso"] | L["head"] | L["forearm_R"] | L["forearm_L"]) & (yy > 175), smear(hair, 3)))
+# jacket under the sleeves' lower halves, and skin under each cuff (the hand's wrist runs 12 px up under it)
+jcore = ndi.binary_erosion(L["torso"], iterations=6) & (Vv > .25) & (Vv < .48) & ~teal
+jflat = 0.6 * np.median(rgb[jcore], axis=0) + 0.4 * smear(jcore, 14)
+for k in "RL":
+    fills["torso"].append((L["forearm_" + k], jflat))
+    hs = ndi.binary_erosion(L["hand_" + k] & skin, iterations=2)
+    cy = CUT[k](xx.astype(np.float32))
+    wr = (yy >= cy - 12) & (yy <= cy + 2) & ndi.binary_dilation(hs.any(0), iterations=1)[None, :] & ndi.binary_erosion(L["forearm_" + k], iterations=2)
+    fills["hand_" + k].append((wr, smear(hs, 3)))
 # neck continued up under the chin
 neck_skin = L["torso"] & skin & bb(225, 215, 265, 250)
 fills["torso"].append((poly(h((480, 625), (625, 625), (615, 725), (550, 748), (485, 725))) & L["head"], smear(neck_skin, 3)))
@@ -186,9 +210,11 @@ fills["torso"].append((poly(h((480, 625), (625, 625), (615, 725), (550, 748), (4
 
 def layer(name):
     body = L[name]
-    if name in ("leg_R", "leg_L", "tails"):  # the shared outline stays with the moving part too
+    if name in ("leg_R", "leg_L", "tail_L", "tail_R"):  # the shared outline stays with the moving part too
         grow = dil(body, 1) & solid & dark
-        body = body | (grow if name == "tails" else grow & (yy > 668))
+        body = body | (grow if name.startswith("tail") else grow & (yy > 668))
+    if name.startswith("forearm"):
+        body = body | OVER[name[8:]] & L["torso"]            # elbow overlap: real art on both layers
     soft = np.clip(ndi.gaussian_filter(body.astype(float), 0.6) * 2 - 0.4, 0, 1) * body
     o = np.dstack([rgb, np.minimum(alpha, soft) * 255])
     done = body
@@ -257,7 +283,7 @@ def foreshorten(img):
     return Image.fromarray(out.astype(np.uint8), "RGBA")
 
 
-BASE = ["tails", "leg_R", "leg_L", "skirt", "torso", "head"]
+BASE = ["tail_R", "tail_L", "leg_R", "leg_L", "skirt", "hand_R", "hand_L", "torso", "forearm_R", "forearm_L", "head"]
 imgs = {k: layer(k) for k in BASE}
 for k in ("leg_R", "leg_L"):
     imgs[k] = foreshorten(imgs[k])
@@ -306,13 +332,13 @@ def swung(k, deg, hip):
 HINGE_R, HINGE_L = (183, 625), (306, 625)
 views = [over([imgs[k] for k in BASE]), over([imgs[k] for k in stack])]
 for deg in (7, -7):
-    views.append(over([imgs["tails"], swung("leg_R", deg, HINGE_R), swung("leg_L", -deg, HINGE_L),
-                       imgs["skirt"], imgs["torso"], imgs["head"]]))
+    views.append(over([imgs["tail_R"], imgs["tail_L"], swung("leg_R", deg, HINGE_R), swung("leg_L", -deg, HINGE_L),
+                       imgs["skirt"], imgs["hand_R"], imgs["hand_L"], imgs["torso"], imgs["forearm_R"], imgs["forearm_L"], imgs["head"]]))
 sheet = Image.new("RGB", (W * 4, H))
 for i, p in enumerate(views):
     sheet.paste(p, (W * i, 0))
 sheet.save(D + "_sit_check.png")
-ex = Image.new("RGB", (W * 6, H))
+ex = Image.new("RGB", (W * len(BASE), H))
 for i, k in enumerate(BASE):
     ex.paste(over([imgs[k]]), (W * i, 0))
 ex.save(D + "_sit_layers.png")

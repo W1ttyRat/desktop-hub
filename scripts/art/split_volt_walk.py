@@ -119,6 +119,29 @@ for name in ("torso", "tails", "head"):
                     L[owner] |= bit
                     L[name] &= ~bit
 
+# --- tails: one layer per pigtail (cut at the gap between them) ---
+tx = xx[L["tails"]]
+lab_t, n_t = ndi.label(L["tails"])
+cen = sorted(range(1, n_t + 1), key=lambda i: -(lab_t == i).sum())[:2]
+cen = sorted(cen, key=lambda i: xx[lab_t == i].mean())
+if len(cen) < 2:                              # tails touch: split at the mean x
+    L["tail_a"] = L["tails"] & (xx < tx.mean())
+else:
+    L["tail_a"] = np.isin(lab_t, [i for i in range(1, n_t + 1) if i != cen[1]]) & (xx < (xx[lab_t == cen[0]].mean() + xx[lab_t == cen[1]].mean()) / 2)
+L["tail_b"] = L["tails"] & ~L["tail_a"]       # crop-left tail is "a"; after the mirror it is the screen-right one
+
+# --- arms: forearm (elbow cut, 20 px overlap) and hand (cuff edge) on each side; cut lines read off a gridded 2x crop ---
+CUT = {"far": lambda x: 780 + (x - 50) * 0.25, "near": lambda x: 800 + (x - 440) * 0.1}    # cuff bottom edge, crop px
+ELB = {"far": 650, "near": 645}
+SLEEVE = {"far": poly([(42, 600), (152, 600), (152, 830), (42, 830)]), "near": poly([(412, 600), (512, 600), (512, 830), (412, 830)])}
+for k, hb in (("far", bb(36, 770, 110, 895)), ("near", bb(420, 770, 512, 905))):
+    cut = CUT[k](xx.astype(np.float32))
+    hand = hb & L["torso"] & (yy > cut + 1)
+    fore = SLEEVE[k] & L["torso"] & (yy > ELB[k]) & ~hand
+    L["hand_" + k], L["forearm_" + k] = hand, fore
+    L["torso"] &= ~(hand | fore)
+OVER = {k: SLEEVE[k] & (yy > ELB[k] - 20) & (yy <= ELB[k]) for k in ("far", "near")}
+
 
 def smear(valid, sigma=4):
     idx = ndi.distance_transform_edt(~valid, return_indices=True)[1]
@@ -138,8 +161,19 @@ for leg, hip in (("leg_far", FAR_HIP), ("leg_near", NEAR_HIP)):
     fills[leg].append((area, smear(thigh, 6)))
 # pigtails continued under the jacket and the head, so breathing and head tilt show no gap
 hair = ndi.binary_erosion(L["tails"] & ~teal & (Vv > 0.25) & (Vv < 0.5), iterations=2)
-under = dil(L["tails"], 18) & (L["torso"] | L["head"]) & (yy > 300)
-fills["tails"].append((under, smear(hair, 4)))
+for t in ("tail_a", "tail_b"):
+    under = dil(L[t], 18) & (L["torso"] | L["head"] | L["forearm_far"] | L["forearm_near"]) & (yy > 300)
+    fills[t].append((under, smear(hair, 4)))
+# jacket under the sleeves' lower halves, and skin under each cuff (the hand's wrist runs 12 px up under it)
+jcore = ndi.binary_erosion(L["torso"], iterations=7) & (Vv > .25) & (Vv < .48) & ~teal
+jflat = 0.6 * np.median(rgb[jcore], axis=0) + 0.4 * smear(jcore, 14)
+for k in ("far", "near"):
+    fills["torso"].append((L["forearm_" + k], jflat))
+    hs = ndi.binary_erosion(L["hand_" + k] & skin, iterations=2)
+    cols = hs.any(0)
+    cy = CUT[k](xx.astype(np.float32))
+    wr = (yy >= cy - 12) & (yy <= cy + 2) & ndi.binary_dilation(cols, iterations=1)[None, :] & ndi.binary_erosion(L["forearm_" + k], iterations=2)
+    fills["hand_" + k].append((wr, smear(hs, 4)))
 # neck continued up under the chin
 neck_skin = L["torso"] & skin & bb(215, 320, 290, 400)
 fills["torso"].append((head((390, 800), (545, 770), (575, 880), (480, 965), (425, 955), (405, 880)) & L["head"], smear(neck_skin, 4)))
@@ -147,9 +181,11 @@ fills["torso"].append((head((390, 800), (545, 770), (575, 880), (480, 965), (425
 
 def layer(name):
     body = L[name]
-    if name in ("leg_far", "leg_near", "tails"):  # the shared outline stays with the moving part too
+    if name in ("leg_far", "leg_near", "tail_a", "tail_b"):  # the shared outline stays with the moving part too
         grow = dil(body, 2) & solid & dark
-        body = body | (grow if name == "tails" else grow & ~dil(BODY, 8))
+        body = body | (grow if name.startswith("tail") else grow & ~dil(BODY, 8))
+    if name.startswith("forearm"):
+        body = body | OVER[name[8:]] & L["torso"]            # elbow overlap: real art on both layers
     soft = np.clip(ndi.gaussian_filter(body.astype(float), 0.6) * 2 - 0.4, 0, 1) * body
     o = np.dstack([rgb, np.minimum(alpha, soft) * 255])
     done = body
@@ -193,10 +229,11 @@ def lid(shape, lash, wing):
 
 
 # "lid_L" is the character's left eye after mirroring: the smaller, far one (sheet side A)
-imgs = {k: layer(k) for k in ("tails", "leg_far", "leg_near", "torso", "head")}
+imgs = {k: layer(k) for k in ("tail_a", "tail_b", "leg_far", "leg_near", "torso", "forearm_far", "forearm_near", "hand_far", "hand_near", "head")}
 imgs["lid_L"] = lid(EYE_A, curve(88, 352, 340, 366, 62, 34, 14), [(76, 322), (104, 342), (122, 386), (88, 366)])
 imgs["lid_R"] = lid(EYE_B, curve(756, 352, 1100, 316, 76, 14, 38), [(1092, 296), (1142, 280), (1108, 332), (1080, 336)])
-stack = ["tails", "leg_far", "leg_near", "torso", "head", "lid_L", "lid_R"]
+stack = ["tail_a", "tail_b", "leg_far", "leg_near", "hand_far", "hand_near", "torso", "forearm_far", "forearm_near", "head", "lid_L", "lid_R"]
+BASE = stack[:-2]
 flip = Image.Transpose.FLIP_LEFT_RIGHT
 imgs = {k: v.transpose(flip) for k, v in imgs.items()}
 
@@ -238,15 +275,15 @@ def swung(k, deg, hip):  # hip is in unmirrored crop pixels; positive degrees mo
 
 
 HIP_FAR, HIP_NEAR = (196, 838), (316, 834)
-views = [over([imgs[k] for k in stack[:5]]), over([imgs[k] for k in stack])]
+views = [over([imgs[k] for k in BASE]), over([imgs[k] for k in stack])]
 for deg in (16, -16):
-    views.append(over([imgs["tails"], swung("leg_far", -deg, HIP_FAR), swung("leg_near", deg, HIP_NEAR), imgs["torso"], imgs["head"]]))
+    views.append(over([imgs["tail_a"], imgs["tail_b"], swung("leg_far", -deg, HIP_FAR), swung("leg_near", deg, HIP_NEAR), imgs["hand_far"], imgs["hand_near"], imgs["torso"], imgs["forearm_far"], imgs["forearm_near"], imgs["head"]]))
 sheet = Image.new("RGB", (W * 4, H))
 for i, p in enumerate(views):
     sheet.paste(p, (W * i, 0))
 sheet.save(D + "_walk_check.png")
-ex = Image.new("RGB", (W * 5, H))
-for i, k in enumerate(stack[:5]):
+ex = Image.new("RGB", (W * len(BASE), H))
+for i, k in enumerate(BASE):
     ex.paste(over([imgs[k]]), (W * i, 0))
 ex.save(D + "_walk_layers.png")
 print(W, H, {k: int(v.sum()) for k, v in L.items()}, "hips (mirrored)", [(W - x, y) for x, y in (HIP_FAR, HIP_NEAR)])

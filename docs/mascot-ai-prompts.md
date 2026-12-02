@@ -109,3 +109,42 @@ only about 110 px wide. Local copy and render script: `art-src/see-through/` (ve
   when scaled to the 2048 px texture.
 - Verdict: use only as masks and underpaint (layer split, arm and hair outlines). Not a replacement for painting
   the face, mouth interior and hands from Gemini or ChatGPT art.
+
+## Volt repaint parts via Gemini (2026-12-02, issue #47)
+Chat with `volt-sheet-d.jpg` attached, follow-ups in the same chat, green background. Files in `art-src/ai/volt47/`.
+- `face.jpg`: "head ... bust only ... bangs lifted up and away so the whole forehead and face are visible ... both eyes
+  fully open with complete round irises and full white eye whites ... mouth closed". Clean forehead and irises, but a
+  hard cast shadow across the face: ask for "flat even skin tone, no cast shadow" for underpaint.
+- `face_open.jpg`: follow-up "same face again, zoomed in on the face only, centered, flat even skin tone ... mouth wide
+  open in a happy smile showing teeth, tongue and the dark mouth interior". Flat skin, clean interior. Ribbons and
+  the hair come out slightly different from the sheet, so use it for skin, eyes and mouth only.
+- `hand.jpg`: "one single arm ... from the elbow to the fingertips, in the brown jacket sleeve with teal cuff trim, open
+  hand with five clearly separated fingers, palm facing the viewer ... nothing else in the frame". Clean, isolated.
+- Chrome control: type into the prompt box after clicking it (the first click can miss), scroll to the image, click its
+  download icon, take the new `Gemini_Generated_Image_*.jpg` from Downloads (about 10 s).
+- `back_hair.jpg`: "same character seen from directly behind, head and shoulders only, showing the full back of the
+  hair: the up-do on top and both long twin tails with their teal ribbons". Clean, matches hair colour and ribbons.
+- `lids.jpg`: "a 3 by 1 row of the same face ... left eyes fully open, middle half closed with heavy eyelids, right fully
+  closed with a curved lash line". Same framing and flat skin in all three, usable as lid and lash references. The
+  faces are cropped tight (hair outline cut off), so use them for the eye area only.
+- `legs.jpg` (2026-12-03): same chat, sheet attached: "draw only the character's two bare legs and socks, front view,
+  from the hips down to the boots, with no skirt, no jacket and nothing covering the thighs: the full upper thighs
+  continue up to the hips with the same skin shading, same dark knee socks and brown boots ... flat even lighting,
+  solid plain green background". Clean legs, but the frame starts at mid-thigh (thighs not full length): re-ask for
+  "the full legs from the hip line, with space above the thighs" before using it for the thigh fill.
+- `jacket_noarms.jpg`: follow-up "draw only the character's jacket seen from the front with both arms removed: no
+  sleeves, no arms, no hands, no head, no hair ... shoulder seams and armholes open ... solid plain green background".
+  Clean jacket body with open armholes (shoulder pads remain), usable as the jacket-under-sleeves fill reference.
+- Typing into the prompt box in Chrome: the first `type` call can garble the text (partial repeat), so select all,
+  delete and type again; send with Return.
+- `legs_full.jpg`: asking for "legs only, zoomed out" kept cutting the thighs (it even dropped them). What worked, on
+  the second try after one "encountered an error": "draw the whole character from the attached sheet, full body, front
+  view, standing, head to boots, dressed only in a plain light grey t-shirt and plain light grey short shorts that end
+  high on the thigh, with no jacket and no skirt ... the whole figure inside the frame with margin". Gave a front and
+  a 3/4 figure with full thighs. Use the left (front) figure; the bg is a muted green, key it by colour distance.
+- `hands3.jpg` (2026-12-03): sheet attached, new chat: "draw three copies of the character's left arm, stacked
+  vertically in one image, each from the elbow to the fingertips, pointing right, in the same brown jacket sleeve with
+  teal cuff trim ... Top: a closed fist. Middle: a relaxed loose hand with softly curled fingers. Bottom: a hand pointing
+  with the index finger, other fingers curled. Nothing else in the frame, solid plain bright green background."
+  First try, clean and consistent with `hand.jpg`. Click the text area before typing (the first `type` after the
+  upload landed nowhere).
