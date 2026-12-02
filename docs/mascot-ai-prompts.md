@@ -96,4 +96,16 @@ open hand and cuff), green background. ChatGPT was the free plan: about 3 images
   and cuff with teal trim matching the outfit.
 - Verdict: Gemini keeps identity better, ChatGPT isolates parts better but drifts on hair and eye colour. Use Gemini
   first, ChatGPT for hands and cuffs, always attach the sheet, keep prompts short and plain.
-- Not tested: full eye whites as separate layers, multi-part sheets, See-through (separate task, ask before upload).
+- Not tested: full eye whites as separate layers, multi-part sheets.
+
+## See-through hosted demo on Volt (2026-12-02, issue #46)
+Input: flattened Volt front (`_full.png`, magenta keyed to transparent), Space `24yearsold/see-through-demo`,
+768 px, seed 42, split arms/eyes/ears on. About 95 s. Output: PSD with 24 layers at 768x768 (padded), so the head is
+only about 110 px wide. Local copy and render script: `art-src/see-through/` (venv inside, `psd-tools`).
+- Good: clean separate layers for back hair, front hair, face, eyewhite and irides (L/R), eyelash, eyebrow, ears,
+  neck, topwear, bottomwear, legwear, footwear, and full left and right arms with cuffs.
+- Weak: the face under the bangs keeps a baked-in pink hair shadow instead of clean skin. The mouth is a 11x2 px
+  sliver (closed source, no interior). Hands are small and soft, fingers barely readable. Everything is blurry
+  when scaled to the 2048 px texture.
+- Verdict: use only as masks and underpaint (layer split, arm and hair outlines). Not a replacement for painting
+  the face, mouth interior and hands from Gemini or ChatGPT art.
