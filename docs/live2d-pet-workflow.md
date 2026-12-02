@@ -88,7 +88,7 @@ eyes, mouth open), `volt3_check_arms.png` (rest, arms out, forearms out, arms in
   generated; wide mouth uses the oversized `mouth_inside`. Check: `volt3_check_expr.png`.
 - PSD: `scripts/art/export_psd.py in.ora out.psd` (psd-tools venv) writes 8-bit RGB, groups kept, no masks, faint
   alpha under 6% dropped and fringe colours pulled from the solid edge. Krita is not needed. Validate with `check_psd.py`.
-- Not done: legs under the skirt are painted; walk and sit sheets still have one merged `tails` and arms joined to the
+- Not done: walk and sit sheets still have one merged `tails` and arms joined to the
   torso (only the PSD clean-up applies, `volt_walk_v3.psd`, `volt_sit_v3.psd`). A 3/4-view repaint needs new Gemini
   renders and hand-measured landmarks.
 
