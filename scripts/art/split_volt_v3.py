@@ -402,3 +402,30 @@ hs_ = Image.new("RGB", (hb_[2] - hb_[0], (hb_[3] - hb_[1])) and ((hb_[2] - hb_[0
 for i, p in enumerate(heads): hs_.paste(p, (i * (hb_[2] - hb_[0]), 0))
 hs_.resize((hs_.width * 2, hs_.height * 2), Image.LANCZOS).save(D + "volt3_check_states.png")
 print(W, H, "layers", len(stack))
+
+# ================= motion checks: arms swung (what sleeve and cuff overlaps uncover) and the legs with the skirt hidden =================
+def pose(angles):
+    """Rotate arm layers about their joints: upper arm about the shoulder (top of its box), forearm about the elbow, hand about the wrist."""
+    a = Image.new("RGBA", (W, H), BG)
+    for n in stack:
+        if n.startswith(ALT): continue
+        im_ = imgs[n]
+        for k, ang_ in angles.items():
+            if n == k:
+                bb = im_.getchannel("A").getbbox()
+                s = n[-1]
+                if n.startswith("upper_arm"): c = (bb[0] + bb[2]) / 2, bb[1] + 8
+                elif n.startswith("forearm"): c = (bb[0] + bb[2]) / 2, bb[1] + 26
+                else: c = (bb[0] + bb[2]) / 2, bb[1] + 4
+                im_ = im_.rotate(ang_, resample=Image.BICUBIC, center=c)
+        a.alpha_composite(im_)
+    return a.convert("RGB")
+arm_poses = [pose({}),
+             pose({"upper_arm_L": -35, "forearm_L": -35, "hand_L": -35, "upper_arm_R": 35, "forearm_R": 35, "hand_R": 35}),
+             pose({"forearm_L": -55, "hand_L": -55, "forearm_R": 55, "hand_R": 55}),
+             pose({"upper_arm_L": 30, "forearm_L": 50, "hand_L": 50, "upper_arm_R": -30, "forearm_R": -50, "hand_R": -50})]
+sa = Image.new("RGB", (W * 4, H))
+for i, p in enumerate(arm_poses): sa.paste(p, (W * i, 0))
+sa.save(D + "volt3_check_arms.png")
+legs = composite(skip=("skirt", "jacket", "hand", "forearm", "upper_arm", "hair_tail"), bg=BG).convert("RGB")
+legs.crop((100, 560, 560, H)).resize((920, (H - 560) * 2), Image.LANCZOS).save(D + "volt3_check_legs.png")

@@ -65,7 +65,8 @@ the repo root: they read `art-src/ai/` and write to `art-src/<name>-layers/`.
 and replaces the smeared fills with Gemini art in `art-src/ai/volt47/` (green background, 2816x1536). Output:
 `volt-layers/volt3.ora`, `volt3_v2.psd` (new name per iteration) (`krita.com --export --export-filename x.psd x.ora` works when Krita is closed),
 `volt3_check.png` (full | without front layers | back layers only) and `volt3_check_states.png` (open, half, closed
-eyes, mouth open). Validate with `art-src/see-through/.venv/Scripts/python.exe -I scripts/art/check_psd.py <psd>`.
+eyes, mouth open), `volt3_check_arms.png` (rest, arms out, forearms out, arms in: what sleeve overlaps uncover) and
+`volt3_check_legs.png` (legs with skirt, jacket, arms hidden). Validate with `art-src/see-through/.venv/Scripts/python.exe -I scripts/art/check_psd.py <psd>`.
 - Alignment: each piece is warped to the sheet by an affine fit of hand-measured landmarks (full-iris centres, chin
   tip, mouth centre; `SHEET`, `GFACE`, `GOPEN`, `GLID` in the script, read off 4-6x crops with a pixel grid). Re-measure
   for any new generation. `lids.jpg` has three faces: dx 882 (half) and 1785 (closed) from the first.
