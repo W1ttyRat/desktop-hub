@@ -397,7 +397,7 @@ def state(skip_open, extra, shift=0):
 def ImageChops_offset(im_, dx, dy):
     out = Image.new("RGBA", im_.size, (0, 0, 0, 0)); out.paste(im_, (dx, dy)); return out
 heads = [state((), []),
-         state(("lash_open",), extra_half), state(("lash_open",), extra_closed, 9)]
+         state(("lash_open",), extra_half), state(("lash_open",), extra_closed, int(np.ptp(np.nonzero(mi_mask.any(1))[0]) / 2) + 3)]   # covers clear the whole interior
 hs_ = Image.new("RGB", (hb_[2] - hb_[0], (hb_[3] - hb_[1])) and ((hb_[2] - hb_[0]) * 3, hb_[3] - hb_[1]))
 for i, p in enumerate(heads): hs_.paste(p, (i * (hb_[2] - hb_[0]), 0))
 hs_.resize((hs_.width * 2, hs_.height * 2), Image.LANCZOS).save(D + "volt3_check_states.png")
