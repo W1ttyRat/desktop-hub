@@ -29,7 +29,7 @@ export const ruleKey = (r: PermissionRule): string => ruleToString(r)
 /** Rules → the SDK's `allowedTools` strings (de-duplicated, order kept). */
 export function rulesToAllowedTools(rules: PermissionRule[]): string[] {
   // A bare file-tool rule means "inside this project" and is enforced by `ruleMatches`; the SDK would read it as "everywhere".
-  return [...new Set(rules.filter((r) => !isBareFileRule(r)).map(ruleToString))]
+  return [...new Set(rules.filter((r) => !isBareFileRule(r) && r.toolName !== 'AskUserQuestion').map(ruleToString))]
 }
 
 const FILE_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit'])
@@ -66,7 +66,7 @@ function inputContent(toolName: string, input: Record<string, unknown>): string 
  * receives the same rules through `allowedTools`.
  */
 export function ruleMatches(rule: PermissionRule, toolName: string, input: Record<string, unknown>, cwd?: string): boolean {
-  if (rule.toolName !== toolName) return false
+  if (rule.toolName !== toolName || toolName === 'AskUserQuestion') return false
   if (isBareFileRule(rule)) {
     const f = inputContent(toolName, input)
     return cwd !== undefined && f !== undefined && insideDir(cwd, f)
@@ -93,6 +93,7 @@ export function rulesForAlwaysAllow(
   input: Record<string, unknown>,
   suggestions: PermissionUpdate[] | undefined
 ): PermissionRule[] {
+  if (toolName === 'AskUserQuestion') return []
   const fromSuggestions = (suggestions ?? []).flatMap((u) =>
     u.type === 'addRules' && u.behavior === 'allow' ? u.rules : []
   )

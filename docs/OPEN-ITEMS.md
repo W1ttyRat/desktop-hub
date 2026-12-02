@@ -176,3 +176,8 @@ Verified only by code, tests or automation (or not at all); each still needs a b
 - Checked in the running dev app (scratch profile, over CDP): Shard, Volt and Nyx render, idle and react to a poke, no console errors.
 - Not checked: individual gestures by eye over a few minutes, wake, landing and drag release (inferred from window movement, not the pet's own events), calm mode, and the user's approval of each character idling.
 - Not done: variants for the strip (non-Live2D) styles.
+
+## Clickable questions (#56)
+- Done: `AskUserQuestion` shows a card (`QuestionPanel`) with options, multi-select, own answer, steps, Submit and Skip, Markdown previews, keyboard (1-4, arrows, Space, Enter, Esc); `ExitPlanMode` shows the plan with Approve and Keep planning. Answers go back as `updatedInput.answers`; the tool is never always-allowed. Covered by unit tests only.
+- Not checked in a real session: single choice, multi-select, own answer and skip reaching Claude; previews beside the focused option; the answered summary in the transcript (it parses the tool result text for `"question"="answer"` pairs, format inferred, not seen live); tab dot and notification wording; a half-filled answer surviving a tab switch.
+- Not done: answering from the desktop pet (out of scope).

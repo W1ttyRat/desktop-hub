@@ -322,6 +322,35 @@ describe('SessionManager', () => {
       mgr.closeAll()
     })
 
+    describe('AskUserQuestion', () => {
+      const qin = { questions: [{ question: 'Which?', header: 'H', multiSelect: false, options: [{ label: 'A', description: '' }, { label: 'B', description: '' }] }] }
+
+      it('echoes the answers in updatedInput, never auto-allows, never offers always', async () => {
+        const { mgr, fq, events, permissions } = setup()
+        permissions.add('C:\proj', [{ toolName: 'AskUserQuestion' }])
+        const tab = mgr.open('C:\proj')
+        const p = ask(fq, 'AskUserQuestion', qin)
+        await settle()
+        const [r] = reqs(events) as Extract<SessionEvent, { kind: 'permission_request' }>[]
+        expect(r).toMatchObject({ canAlwaysAllow: false })
+        expect(r.questions).toHaveLength(1)
+        expect(() => mgr.respondPermission(tab, r.requestId, 'allow')).toThrow()
+        mgr.respondPermission(tab, r.requestId, 'allow', { answers: { 'Which?': 'B' } })
+        expect(await p).toMatchObject({ behavior: 'allow', updatedInput: { answers: { 'Which?': 'B' } } })
+        mgr.closeAll()
+      })
+
+      it('skip denies with a message', async () => {
+        const { mgr, fq, events } = setup()
+        const tab = mgr.open('C:\proj')
+        const p = ask(fq, 'AskUserQuestion', qin)
+        await settle()
+        mgr.respondPermission(tab, (reqs(events)[0] as { requestId: string }).requestId, 'deny')
+        expect(await p).toMatchObject({ behavior: 'deny', message: expect.stringContaining('skipped') })
+        mgr.closeAll()
+      })
+    })
+
     it('deny returns a deny result', async () => {
       const { mgr, fq, events } = setup()
       const tab = mgr.open('C:\proj')

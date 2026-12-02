@@ -22,6 +22,7 @@ import { cutPoint } from './rewind'
 import { toChatImage, userContent } from './userContent'
 import { TurnChanges } from './turnChanges'
 import type { ImageUpload } from '@shared/chat/images'
+import { ASK_TOOL, PLAN_TOOL, parseQuestions, validAnswer, type AskQuestion, type QuestionAnswer } from '@shared/ipc/questions'
 import { rulesForAlwaysAllow, rulesToAllowedTools, ruleMatches, sessionAllowUpdate, type PermissionRule } from './permissions'
 
 type QueryFn = (params: { prompt: AsyncIterable<SDKUserMessage>; options: Options }) => Query
@@ -52,6 +53,8 @@ export interface SessionManagerDeps {
 
 interface PendingPermission {
   toolName: string
+  /** AskUserQuestion: the validated questions and the original input to echo back. */
+  ask?: { questions: AskQuestion[]; input: Record<string, unknown> }
   resolve: (r: PermissionResult) => void
   rules: PermissionRule[]
   updates: ReturnType<typeof sessionAllowUpdate>
@@ -129,6 +132,8 @@ export class SessionManager {
       // No bare 'Skill': it would auto-approve every skill call and shadow canUseTool.
       allowedTools: rulesToAllowedTools(this.deps.permissions.list(cwd)),
       permissionMode: mode,
+      // Option previews arrive as Markdown, which the chat renders sanitized.
+      toolConfig: { askUserQuestion: { previewFormat: 'markdown' } },
       // Needed for the Full preset and for switching to bypassPermissions mid-session.
       allowDangerouslySkipPermissions: true,
       canUseTool,
@@ -420,14 +425,25 @@ export class SessionManager {
     }
   }
 
-  respondPermission(tabId: string, requestId: string, decision: PermissionDecision): void {
+  respondPermission(tabId: string, requestId: string, decision: PermissionDecision, answer?: QuestionAnswer): void {
     const tab = this.need(tabId)
     const p = tab.pending.get(requestId)
     if (!p) return
+    if (p.ask && decision !== 'deny' && !validAnswer(p.ask.questions, answer)) {
+      throw new Error('Answer every question before submitting.')
+    }
     tab.pending.delete(requestId)
     this.emit(tab, { kind: 'permission_resolved', requestId })
     if (decision === 'deny') {
-      p.resolve({ behavior: 'deny', message: 'The user denied this action.' })
+      p.resolve({
+        behavior: 'deny',
+        message: p.ask ? 'The user skipped the question without answering.' : 'The user denied this action.'
+      })
+      return
+    }
+    if (p.ask && answer) {
+      // Never "always": a stored rule must not auto-allow this tool without answers.
+      p.resolve({ behavior: 'allow', updatedInput: { ...p.ask.input, answers: answer.answers } })
       return
     }
     if (decision === 'always' && p.rules.length) {
@@ -447,17 +463,27 @@ export class SessionManager {
     input: Record<string, unknown>,
     o: Parameters<CanUseTool>[2]
   ): Promise<PermissionResult> {
-    if (this.deps.permissions.list(tab.cwd).some((r) => ruleMatches(r, toolName, input, tab.dir))) {
+    const isAsk = toolName === ASK_TOOL
+    const questions = isAsk ? parseQuestions(input) : null
+    if (isAsk && !questions) return Promise.resolve({ behavior: 'deny', message: 'The question was malformed.' })
+    if (!isAsk && this.deps.permissions.list(tab.cwd).some((r) => ruleMatches(r, toolName, input, tab.dir))) {
       return Promise.resolve({ behavior: 'allow' })
     }
     const requestId = randomUUID()
-    const rules = rulesForAlwaysAllow(toolName, input, o.suggestions)
+    const rules = isAsk ? [] : rulesForAlwaysAllow(toolName, input, o.suggestions)
+    const plan = toolName === PLAN_TOOL && typeof input.plan === 'string' ? input.plan : undefined
     return new Promise<PermissionResult>((resolve) => {
       const done = (r: PermissionResult): void => {
         if (tab.pending.delete(requestId)) this.emit(tab, { kind: 'permission_resolved', requestId })
         resolve(r)
       }
-      tab.pending.set(requestId, { toolName, resolve: done, rules, updates: sessionAllowUpdate(rules) })
+      tab.pending.set(requestId, {
+        toolName,
+        resolve: done,
+        rules,
+        updates: sessionAllowUpdate(rules),
+        ...(questions ? { ask: { questions, input } } : {})
+      })
       o.signal.addEventListener('abort', () => done({ behavior: 'deny', message: 'Cancelled.' }), { once: true })
       this.emit(tab, {
         kind: 'permission_request',
@@ -466,7 +492,9 @@ export class SessionManager {
         input: pretty(input),
         ...(o.title ? { title: o.title } : {}),
         ...(o.decisionReason ? { reason: o.decisionReason } : {}),
-        canAlwaysAllow: rules.length > 0
+        canAlwaysAllow: rules.length > 0,
+        ...(questions ? { questions } : {}),
+        ...(plan ? { plan } : {})
       })
     })
   }

@@ -8,6 +8,7 @@ import { ChatLog } from "./ChatLog";
 import { ChatTerminal } from "../terminal/ChatTerminal";
 import { LimitNote } from "../home/LimitMeters";
 import { PermissionPanel } from "./PermissionPanel";
+import { QuestionPanel } from "./QuestionPanel";
 import { RewindPanel } from "./RewindPanel";
 import { toUpload } from "./prepareImage";
 import { useComposerRows } from "./useComposerRows";
@@ -158,7 +159,21 @@ export function Chat({
 
       <LimitNote />
 
-      {chat.pending[0] && (
+      {chat.pending[0]?.questions && (
+        <QuestionPanel
+          key={chat.pending[0].requestId}
+          requestId={chat.pending[0].requestId}
+          questions={chat.pending[0].questions}
+          queued={chat.pending.length - 1}
+          onSubmit={(requestId, answer) =>
+            attempt(window.hub.sessions.respondPermission(tabId, requestId, "allow", answer))
+          }
+          onSkip={(requestId) =>
+            attempt(window.hub.sessions.respondPermission(tabId, requestId, "deny"))
+          }
+        />
+      )}
+      {chat.pending[0] && !chat.pending[0].questions && (
         <PermissionPanel
           request={chat.pending[0]}
           queued={chat.pending.length - 1}

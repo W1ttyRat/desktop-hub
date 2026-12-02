@@ -2,6 +2,7 @@
 import type { ChatItem } from "./chatState";
 import { Splitter } from "../shell/Splitter";
 import { toolReadout } from "./toolReadout";
+import { ASK_TOOL, summarizeQuestions } from "@shared/ipc";
 
 export function ToolCall({
   item,
@@ -9,6 +10,7 @@ export function ToolCall({
   item: Extract<ChatItem, { kind: "tool" }>;
 }): React.JSX.Element {
   const r = toolReadout(item.name, item.input);
+  const asked = item.name === ASK_TOOL ? summarizeQuestions(item.input, item.result?.text) : null;
   const state = item.result
     ? item.result.isError
       ? "failed"
@@ -23,8 +25,16 @@ export function ToolCall({
         {r.removed > 0 && <span className="diff-del">-{r.removed}</span>}
         <span className={`tool-state ${state}`}>{state}</span>
       </summary>
-      <pre className="tool-body">{item.input}</pre>
-      {item.result && (
+      {asked ? (
+        <ul className="tool-body ask-summary">
+          {asked.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      ) : (
+        <pre className="tool-body">{item.input}</pre>
+      )}
+      {item.result && !asked && (
         <pre className="tool-body result">
           {item.result.text || "(no output)"}
         </pre>

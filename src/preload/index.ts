@@ -403,8 +403,8 @@ const api: HubApi = {
     interrupt: (tabId) => ipcRenderer.invoke(IPC.sessionInterrupt, tabId),
     setModel: (tabId, model) => ipcRenderer.invoke(IPC.sessionSetModel, tabId, model),
     setPermissionMode: (tabId, mode) => ipcRenderer.invoke(IPC.sessionSetPermissionMode, tabId, mode),
-    respondPermission: (tabId, requestId, decision) =>
-      ipcRenderer.invoke(IPC.sessionRespondPermission, tabId, requestId, decision),
+    respondPermission: (tabId, requestId, decision, answer) =>
+      ipcRenderer.invoke(IPC.sessionRespondPermission, tabId, requestId, decision, answer),
     setPreset: (tabId, preset) => ipcRenderer.invoke(IPC.sessionSetPreset, tabId, preset),
     projectPreset: (path) => ipcRenderer.invoke(IPC.sessionProjectPreset, path),
     setProjectPreset: (path, preset) => ipcRenderer.invoke(IPC.sessionSetProjectPreset, path, preset),

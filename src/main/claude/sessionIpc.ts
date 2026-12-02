@@ -11,6 +11,7 @@ import {
   type SessionEvent,
   type SessionEventBody
 } from '@shared/ipc'
+import type { QuestionAnswer } from '@shared/ipc/questions'
 import { checkUploads } from '@shared/chat/images'
 import type { GitActionResult } from '@shared/git/git'
 import type { WorktreesInfo } from '@shared/git/worktree'
@@ -201,9 +202,9 @@ export function registerSessionIpc(): void {
   ipcMain.handle(IPC.sessionSetProjectPreset, async (_e, path: unknown, preset: unknown) =>
     permissions.setPreset(await knownPath(path), presetArg(preset))
   )
-  ipcMain.handle(IPC.sessionRespondPermission, (_e, tabId: unknown, requestId: unknown, decision: unknown) => {
+  ipcMain.handle(IPC.sessionRespondPermission, (_e, tabId: unknown, requestId: unknown, decision: unknown, answer?: unknown) => {
     if (decision !== 'allow' && decision !== 'deny' && decision !== 'always') throw new Error('Invalid decision')
-    getManager().respondPermission(str(tabId, 'tab'), str(requestId, 'request'), decision)
+    getManager().respondPermission(str(tabId, 'tab'), str(requestId, 'request'), decision, answer as QuestionAnswer | undefined)
   })
   ipcMain.handle(IPC.sessionRewindPreview, (_e, tabId: unknown, messageId: unknown) =>
     getManager().rewindPreview(str(tabId, 'tab'), str(messageId, 'message'))

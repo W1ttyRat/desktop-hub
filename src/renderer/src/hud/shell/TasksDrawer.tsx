@@ -74,8 +74,12 @@ export function TasksDrawer({ onClose, onOpenTask }: Props): React.JSX.Element {
             <span className="task-actions">
               {t.state === 'waiting' && t.permission && !t.outside && (
                 <>
-                  <button className="btn small primary" onClick={() => answer(t, 'allow')}>Allow</button>
-                  <button className="btn small" onClick={() => answer(t, 'deny')}>Deny</button>
+                  {t.permission.toolName !== 'AskUserQuestion' && (
+                    <button className="btn small primary" onClick={() => answer(t, 'allow')}>Allow</button>
+                  )}
+                  <button className="btn small" onClick={() => answer(t, 'deny')}>
+                    {t.permission.toolName === 'AskUserQuestion' ? 'Skip' : 'Deny'}
+                  </button>
                 </>
               )}
               {(t.state === 'running' || t.state === 'waiting') && !t.outside && (

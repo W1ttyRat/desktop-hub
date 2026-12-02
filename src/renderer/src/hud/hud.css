@@ -1922,3 +1922,60 @@ pre {
 .first-run-main { display: flex; flex-direction: column; gap: 12px; flex: 1; max-width: 560px; min-width: 0; }
 .first-run-steps { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 0; list-style: none; color: var(--dim, inherit); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; }
 .first-run-steps li[aria-current='step'] { color: var(--primary); }
+
+.ask-body {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+  align-items: flex-start;
+}
+.ask-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.ask-option {
+  display: flex;
+  gap: 8px;
+  text-align: left;
+  align-items: flex-start;
+}
+.ask-option.picked {
+  border-color: var(--primary);
+  background: rgba(255, 255, 255, 0.08);
+}
+.ask-option.focused {
+  outline: 1px solid var(--secondary);
+}
+.ask-key {
+  opacity: 0.6;
+  font-family: monospace;
+}
+.ask-desc {
+  display: block;
+  font-weight: normal;
+}
+.ask-other {
+  width: 100%;
+}
+.ask-preview {
+  flex: 1 1 0;
+  max-height: 35vh;
+  overflow: auto;
+  border: 1px solid var(--secondary);
+  border-radius: 4px;
+  padding: 6px 8px;
+}
+.ask-steps {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.ask-steps .chip.active {
+  border-color: var(--primary);
+}
+.plan-body {
+  overflow: auto;
+}
