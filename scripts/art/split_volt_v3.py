@@ -1,0 +1,373 @@
+"""Volt v3: keeps the current Volt (segmentation of split_volt_v2.py) and replaces its smeared fills with painted art from
+art-src/ai/volt47/ (Gemini, green key): skin under the bangs, full eye whites and irises, back hair, neck, a real mouth
+(interior + skin covers), open/half/closed eyelids and lashes, and the arm split into upper arm, forearm and hand.
+Writes art-src/volt-layers/volt3.ora and volt3_check.png. Run from the repo root: python -I scripts/art/split_volt_v3.py"""
+import io, zipfile
+import cv2
+import numpy as np
+from PIL import Image, ImageDraw
+from scipy import ndimage as ndi
+
+D = "art-src/volt-layers/"
+GEN = "art-src/ai/volt47/"
+
+# --- the current Volt: run the segmentation half of v2 (masks, fills and png() of the layers kept as they are) ---
+_g = {}
+exec(compile(open("scripts/art/split_volt_v2.py").read().split("def data(i):")[0], "split_volt_v2.py", "exec"), _g)
+globals().update(_g)  # W, H, X0, Y0, rgb, alpha, solid, skin, Vv, Ss, Hh, L, h(), b(), ell(), dil(), sides, ...
+
+def cv_(x, y): return (x - X0, y - Y0)  # sheet pixel -> canvas pixel
+
+def blur(m, s): return ndi.gaussian_filter(m.astype(np.float32), s)
+def mixc(a, b_, t): return a * (1 - t[..., None]) + b_ * t[..., None]
+
+# --- generated art: key the green, despill, clean the edge halo ---
+def prep(name):
+    a = np.asarray(Image.open(GEN + name + ".jpg").convert("RGB")).astype(np.float32)
+    m = a[..., 1] - np.maximum(a[..., 0], a[..., 2])
+    al = 1 - np.clip((m - 50) / 90, 0, 1)
+    a[..., 1] = np.minimum(a[..., 1], np.maximum(a[..., 0], a[..., 2]) + 6)
+    core = ndi.binary_erosion(al > 0.5, iterations=2)
+    idx = ndi.distance_transform_edt(~core, return_indices=True)[1]
+    edge = (al > 0.02) & ~core
+    a[edge] = a[idx[0][edge], idx[1][edge]]
+    al = np.where(core, 1.0, np.where(edge, np.clip(blur(al > 0.5, 0.8) * 1.3, 0, 1), 0))
+    return a, al.astype(np.float32)
+
+def fit(pg, ps):
+    """Affine gen px -> canvas px from three point pairs; ps are sheet pixels."""
+    return cv2.getAffineTransform(np.float32(pg), np.float32([cv_(*p) for p in ps]))
+
+def warp(a, al, M, dx=0, dy=0):
+    """Warp rgb + alpha with M (premultiplied, pre-shrunk with INTER_AREA). dx, dy shift the gen image first."""
+    M = M.copy().astype(np.float64)
+    M[:, 2] += M[:, :2] @ np.array([dx, dy], np.float64) * -1  # gen point (x, y) was measured at (x + dx, y + dy)
+    s = max(np.hypot(M[0, 0], M[1, 0]), np.hypot(M[0, 1], M[1, 1]))
+    f = min(1.0, s * 1.2)
+    pm = np.dstack([a * al[..., None], al])
+    small = cv2.resize(pm, None, fx=f, fy=f, interpolation=cv2.INTER_AREA)
+    M2 = M @ np.array([[1 / f, 0, 0], [0, 1 / f, 0], [0, 0, 1]])
+    out = cv2.warpAffine(small, M2, (W, H), flags=cv2.INTER_LINEAR, borderValue=(0, 0, 0, 0))
+    o_al = out[..., 3]
+    o_rgb = out[..., :3] / np.maximum(o_al[..., None], 1e-3)
+    return o_rgb, o_al
+
+def match(g_rgb, g_m, r_rgb, r_m):
+    """Per-channel mean/std match of gen colours to the sheet colours over the given masks."""
+    out = g_rgb.copy()
+    for c in range(3):
+        gm, gs = g_rgb[..., c][g_m].mean(), g_rgb[..., c][g_m].std() + 1e-3
+        rm, rs = r_rgb[..., c][r_m].mean(), r_rgb[..., c][r_m].std() + 1e-3
+        out[..., c] = (g_rgb[..., c] - gm) / gs * np.clip(rs, gs * 0.7, gs * 1.4) + rm
+    return np.clip(out, 0, 255)
+
+def smear(valid, sigma=4):
+    idx = ndi.distance_transform_edt(~valid, return_indices=True)[1]
+    c = rgb[idx[0], idx[1]]
+    return np.stack([ndi.gaussian_filter(c[..., i], sigma) for i in range(3)], -1)
+
+def med(mask): return np.median(rgb[mask & (alpha > .95)], axis=0)
+
+def mk(vis, fills=(), over=None):
+    """RGBA layer: real sheet pixels where vis, painted fills (mask, colour or image) elsewhere. over replaces rgb."""
+    base = rgb if over is None else over
+    soft = np.clip(ndi.gaussian_filter(vis.astype(np.float32), 0.6) * 2 - 0.4, 0, 1) * vis
+    o = np.dstack([base, np.minimum(alpha, soft) * 255 if over is None else soft * 255])
+    done = vis.copy()
+    for fm, c in fills:
+        k = fm & ~done
+        fa = ndi.gaussian_filter((fm | done).astype(np.float32), 0.6)
+        o[k, :3] = c[k] if isinstance(c, np.ndarray) else c
+        o[k, 3] = fa[k] * 255
+        done |= fm
+    k = vis & ndi.binary_erosion(done, iterations=1)
+    o[k, 3] = (alpha[k] if over is None else 1) * 255
+    return o
+
+def rgba(rgb_, a):
+    return np.dstack([rgb_, np.clip(a, 0, 1) * 255])
+
+def img(o): return Image.fromarray(np.clip(o, 0, 255).astype(np.uint8), "RGBA")
+
+# --- hand-measured landmarks (sheet = volt-sheet-d.jpg, native px; gen = the generated jpg, native px) ---
+# Measured on 4-5x crops with a pixel grid: iris centres (full disc), chin tip (outline centre), mouth centre.
+SHEET = dict(eyeL=(724, 247.5), eyeR=(815, 247.5), chin=(770, 340), mouth=(769, 306))
+GFACE = dict(eyeL=(1217, 788), eyeR=(1602, 785), chin=(1398, 1199))             # face.jpg
+GOPEN = dict(eyeL=(1088.5, 702), eyeR=(1707, 700), chin=(1400, 1396), mouth=(1400, 1127))  # face_open.jpg
+GLID = dict(eyeL=(308, 742), eyeR=(749, 741), chin=(525, 1241))                  # lids.jpg, face 1; face 2 dx 882, face 3 dx 1785 dy 3
+LIDX = {"open": (0, 0), "half": (882, 0), "closed": (1785, 3)}
+IRIS_R = 15.6  # sheet iris radius, px (ellipse of v2: 68 x 70 head-preview px)
+
+def face_fit(G): return fit([G["eyeL"], G["eyeR"], G["chin"]], [SHEET["eyeL"], SHEET["eyeR"], SHEET["chin"]])
+
+# --- shared sheet measurements ---
+eyes = np.zeros((H, W), bool)
+for _, t in sides: eyes |= h(*t(LASH)) | h(*t(WHITE))
+clean = L["face"] & skin & (Vv > 0.88) & ~dil(eyes, 3)
+SKIN = med(clean)                      # flat skin colour of the lit face
+ring = lambda m: dil(m, 9) & ~dil(m, 3) & L["face"] & skin
+hair_sil = ndi.binary_erosion(ndi.binary_fill_holes(solid), iterations=3)
+
+# ================= face: skin only, painted under bangs, eyes, brows and mouth =================
+fa, faa = prep("face")
+Mf = face_fit(GFACE)
+w_rgb, w_al = warp(fa, faa, Mf)
+gskin = ((fa[..., 0] - fa[..., 2] > 25) & (fa.max(-1) > 190) & (faa > 0.5))
+gskin = ndi.binary_fill_holes(ndi.binary_closing(ndi.binary_opening(gskin, iterations=3), iterations=6))
+gs_w = warp(np.dstack([gskin] * 3).astype(np.float32) * 255, gskin.astype(np.float32), Mf)[1] > 0.5   # gen skin region on the canvas
+feat = L["brows_L"] | L["brows_R"] | L["mouth"] | L["lash_L"] | L["lash_R"] | eyes
+near_hair = dil(L["hair_front"] | L["hair_side_L"] | L["hair_side_R"] | feat, 3)
+face_vis = L["face"] & ~feat & ~near_hair & ((skin & (Vv > 0.78)) | (hy > 1000))   # skin only: no strand specks
+face_zone = ((gs_w & ell(CX, 790, 345, 480)) | L["face"] | feat) & hair_sil & (hy < 1130)
+face_zone = ndi.binary_closing(face_zone, iterations=3) & hair_sil & (h(*FACE) | L["face"])
+d_real = ndi.distance_transform_edt(~face_vis)
+wgt = np.exp(-d_real / 10)[..., None]
+face_col = wgt * smear(ndi.binary_erosion(clean, iterations=2), 5) + (1 - wgt) * SKIN
+face_o = mk(face_vis, [(face_zone & (hy < 1130), face_col)])
+
+# ================= eyes: full eye whites and complete irises =================
+fo, foa = prep("face_open")
+Mo = face_fit(GOPEN)
+eyes_o = {}
+for s, t in sides:
+    k = "eyeL" if s == "L" else "eyeR"
+    gc = GOPEN[k]
+    # gen iris disc (highlights painted out) -> sheet iris ellipse
+    gr = 69.0
+    yy_, xx_ = np.mgrid[0:fo.shape[0], 0:fo.shape[1]]
+    disc = (xx_ - gc[0]) ** 2 + (yy_ - gc[1]) ** 2 <= (gr * 0.97) ** 2
+    hi = disc & (fo.min(-1) > 215)
+    hi = ndi.binary_dilation(hi, iterations=4)
+    fo_i = cv2.inpaint(fo.astype(np.uint8), (hi * 255).astype(np.uint8), 6, cv2.INPAINT_TELEA).astype(np.float32)
+    sc = IRIS_R / gr
+    sc_ic = np.array(cv_(*SHEET["eyeL" if s == "L" else "eyeR"]), np.float64)
+    Mi = np.array([[sc, 0, sc_ic[0] - sc * gc[0]], [0, sc, sc_ic[1] - sc * gc[1]]])
+    i_rgb, i_al = warp(fo_i, np.ones(fo.shape[:2], np.float32), Mi)
+    icx, icy = sc_ic
+    ir = ((xx - icx) / IRIS_R) ** 2 + ((yy - icy) / (IRIS_R * 1.02)) ** 2 <= 1
+    vis_i = L["iris_" + s] & ~(Vv > .93)
+    i_rgb = match(i_rgb, ir & (i_al > .5), rgb, vis_i & ~(rgb.min(-1) > 200)) if vis_i.sum() > 30 else i_rgb
+    iris_o = mk(L["iris_" + s], [(ir, i_rgb)])
+    # eye white: sheet whites + painted hull, soft shadow under the upper lid measured on face_open
+    hull = h(*t(WHITE))
+    wm = L["eyewhite_" + s] & (Vv > .88) & (Ss < .22)
+    wcol = med(wm)
+    ys_ = np.nonzero(hull.any(1))[0]
+    ty = np.clip((yy - ys_.min()) / max(1, ys_.max() - ys_.min()), 0, 1)
+    shade = 1 - 0.10 * np.clip(1 - ty / 0.35, 0, 1)
+    white_fill = wcol[None, None, :] * shade[..., None]
+    white_o = mk(L["eyewhite_" + s], [(hull, white_fill)])
+    eyes_o[s] = (iris_o, white_o)
+
+# ================= neck: continues up under the face and chin =================
+neck_col = med(L["neck"] & skin & (hy > 1262)) if (L["neck"] & skin & (hy > 1262)).sum() > 50 else med(L["neck"] & skin)
+neck_zone = hb(610, 1010, 855, 1420) & hair_sil | hb(610, 1080, 855, 1300)
+neck_o = mk(L["neck"], [(h((608, 1040), (858, 1040), (858, 1300), (732, 1425), (608, 1300)), smear(L["neck"] & skin, 3) * 0.5 + neck_col * 0.5)])
+
+# ================= back hair: rear view of the up-do, aligned on the head dome =================
+bh, bha = prep("back_hair")
+Mb = np.array([[0.286, 0, 0], [0, 0.325, 0]], np.float64)
+# gen (x, y) -> sheet: centre x 1407.5 -> 770.5; top 107 -> 72
+Mb[0, 2] = 770.5 - 0.286 * 1407.5 - X0
+Mb[1, 2] = 72 - 0.325 * 107 - Y0
+yy_g, xx_g = np.mgrid[0:bh.shape[0], 0:bh.shape[1]]
+cyan = (bh[..., 2] > bh[..., 0] + 40) & (bh[..., 1] > bh[..., 0] + 20)
+dome = (bha > .5) & ~cyan & ((yy_g < 790) | ((yy_g < 1010) & (xx_g > 1200) & (xx_g < 1620)))
+dome = ndi.binary_opening(dome, iterations=2)
+bh_rgb, bh_al = warp(bh, dome.astype(np.float32), Mb)
+href = L["hair_front"] | L["hair_side_L"] | L["hair_side_R"]
+bh_rgb = match(bh_rgb, bh_al > .5, rgb, href & (Vv < .6))
+hair_back_o = rgba(bh_rgb, np.clip(bh_al * 1.0, 0, 1))
+
+# ================= mouth: lips from the sheet, oversized interior and skin covers from face_open =================
+mx, my = cv_(*SHEET["mouth"])
+Mm = fit([GOPEN["eyeL"], GOPEN["eyeR"], GOPEN["chin"]], [SHEET["eyeL"], SHEET["eyeR"], SHEET["chin"]])
+Mm[:, 2] += np.array([mx, my]) - Mm @ np.array([*GOPEN["mouth"], 1.0])  # land the opening's centre on the sheet mouth
+gbox = np.zeros(fo.shape[:2], bool)
+gbox[1010:1240, 1170:1630] = True
+stroke = gbox & (fo.max(-1) < 115)
+ringm = ndi.binary_closing(stroke, iterations=5)
+inner = ndi.binary_fill_holes(ringm)
+inner = ndi.binary_opening(inner, iterations=4)
+big = ndi.binary_dilation(inner, iterations=16)                     # oversized: the rig can open it without showing an edge
+dark_in = np.median(fo[inner & (fo.max(-1) < 150) & ~ndi.binary_dilation(stroke, iterations=3)], axis=0) if (inner & (fo.max(-1) < 150)).sum() > 100 else np.array([96, 36, 44.])
+mouth_g = fo.copy()
+mouth_g[big & ~inner] = dark_in
+mi_rgb, mi_al = warp(mouth_g, big.astype(np.float32), Mm)
+mouth_inside_o = rgba(mi_rgb, mi_al)
+mi_mask = mi_al > 0.5
+cov = dil(mi_mask, 3)
+mid_y = my
+for nm, part in (("upper", cov & (yy < mid_y + 1)), ("lower", cov & (yy >= mid_y - 1))):
+    a_ = np.clip(blur(part, 1.0) * 1.6, 0, 1) * (blur(part, 3) > 0.3)
+    globals()["mouth_cover_%s_o" % nm] = rgba(face_o[..., :3], a_ * (face_o[..., 3] > 0))
+# closed mouth: the sheet's line is the upper lip; the lower lip (tint and highlight) is painted from lids.jpg below
+mouth_lip_upper_o = mk(L["mouth"] & (yy <= my + 3))   # the sheet also has two faint dashes 5 px below the line: dropped
+
+# ================= eyelids and lashes: open (sheet), half and closed (lids.jpg) =================
+la, laa = prep("lids")
+Ml = face_fit(GLID)
+lum = la @ np.array([0.299, 0.587, 0.114], np.float32)
+hull_eye = {s: dil(h(*t(WHITE)) | h(*t(LASH)) | L["lash_" + s], 2) & (hx > 388) & (hx < 1076) for s, t in sides}
+lids_o = {}
+for s, t in sides:
+    k = "eyeL" if s == "L" else "eyeR"
+    cx, cy = GLID[k]
+    ringc = np.median(rgb[ring(hull_eye[s])], axis=0)
+    for st, (dx, dy) in LIDX.items():
+        x0, x1, y0, y1 = int(cx + dx - 215), int(cx + dx + 215), int(cy + dy - 140), int(cy + dy + 70)
+        box = np.zeros(la.shape[:2], bool); box[y0:y1, x0:x1] = True
+        skin_g = np.median(la[box & (la.min(-1) > 190) & (la[..., 0] - la[..., 2] > 25)], axis=0)
+        dist = np.linalg.norm(la - skin_g, axis=-1)
+        yy_g2, xx_g2 = np.mgrid[0:la.shape[0], 0:la.shape[1]]
+        iris_e = ((xx_g2 - (cx + dx)) / 40.0) ** 2 + ((yy_g2 - (cy + dy)) / 40.0) ** 2 <= 1
+        dark_ = box & (lum < 95) & (~iris_e | (lum < 50))
+        crease = box & ~dark_ & (dist > 10) & (yy_g2 < cy + dy - 40) & (la[..., 0] - la[..., 2] > 10) & (lum > 120)
+        a_stroke = np.clip((95 - lum) / 45, 0, 1) * dark_ + np.clip((dist - 10) / 25, 0, 1) * crease * 0.7
+        a_stroke = ndi.binary_opening(a_stroke > 0.3, iterations=1) * a_stroke
+        s_rgb, s_al = warp(la, a_stroke.astype(np.float32), Ml, dx, dy)
+        if st != "open":
+            lids_o[("lash_" + st, s)] = rgba(s_rgb, s_al)
+        # visible eye opening (white, iris, lash) of this state -> skin patch that covers the rest
+        nonskin = box & (dist > 38)
+        opening = ndi.binary_fill_holes(ndi.binary_closing(nonskin, iterations=3))
+        op_rgb, op_al = warp(la, opening.astype(np.float32), Ml, dx, dy)
+        if st == "closed":
+            patch = hull_eye[s]
+        elif st == "half":
+            patch = hull_eye[s] & ~dil(op_al > .5, 1)
+        else:
+            continue
+        pa = np.clip(blur(patch, 0.9) * 1.5, 0, 1) * (blur(patch, 3) > .25)
+        lids_o[("lid_" + st, s)] = rgba(np.broadcast_to(ringc, (H, W, 3)).copy(), pa)
+    lids_o[("lash_open", s)] = mk(L["lash_" + s])
+lb = np.zeros(la.shape[:2], bool); lb[1058:1115, 470:590] = True
+sk_ = np.median(la[lb & (la.min(-1) > 190)], axis=0)
+ld = np.linalg.norm(la - sk_, axis=-1)
+lo_a = np.clip((ld - 6) / 22, 0, 1) * lb * (lum > 120)
+lo_rgb, lo_al = warp(la, lo_a.astype(np.float32), Ml)
+mouth_lip_lower_o = rgba(lo_rgb, lo_al * 0.9)
+
+# ================= arms: upper arm, forearm (sheet) and hand (hand.jpg) per side =================
+# Cut lines measured on 3-6x crops of the left arm (sheet px): cuff bottom edge A-B, elbow line E1-E2 (square to the arm axis).
+CUFF = (cv_(518, 792), cv_(576, 803))
+ELBOW = (cv_(500, 601), cv_(650, 628))
+WRIST, TIP = cv_(537, 805), cv_(495, 889)   # wrist centre and fingertip of the sheet's hand (left arm)
+BXC = 320.0                                  # body mirror axis on the canvas
+
+def side_dist(p0, p1, s):
+    """Signed distance of every pixel from the line p0-p1 (+ on the +y side); for R the line is mirrored."""
+    if s == "R": p0, p1 = (2 * BXC - p0[0], p0[1]), (2 * BXC - p1[0], p1[1])
+    n = np.array([p0[1] - p1[1], p1[0] - p0[0]], np.float32); n /= np.hypot(*n)
+    d = (xx - p0[0]) * n[0] + (yy - p0[1]) * n[1]
+    return d if n[1] > 0 else -d
+
+ha, haa = prep("hand")
+# keep only the hand (right of the cuff at x 1748) and carry the wrist rows left under where the cuff will sit
+ha2, haa2 = ha.copy(), haa.copy()
+ha2[660:930, 1600:1748] = ha[660:930, 1762:1772].mean(1)[:, None, :]
+haa2[:, :1748] = 0
+haa2[:420] = 0                                     # the sheet of hand.jpg has two small head thumbnails above the arm
+haa2[665:925, 1600:1748] = 1.0
+hs = 0.14
+ang = np.arctan2(TIP[1] - WRIST[1], TIP[0] - WRIST[0]) - np.arctan2(760 - 792, 2455 - 1740)
+Mh = np.array([[np.cos(ang) * hs, -np.sin(ang) * hs, 0], [np.sin(ang) * hs, np.cos(ang) * hs, 0]], np.float64)
+Mh[:, 2] = np.array(WRIST) - Mh[:, :2] @ np.array([1740, 792])
+gpalm = (haa2 > .5) & (ha2.min(-1) > 150) & (ha2[..., 0] - ha2[..., 2] > 20)
+parts = {}
+for s, t in bsides:
+    arm = L["arm_" + s]
+    dw = side_dist(CUFF[0], CUFF[1], s)
+    de = side_dist(ELBOW[0], ELBOW[1], s)
+    sheet_hand = arm & (dw > 1.5)
+    M3 = Mh if s == "L" else np.array([[-1, 0, 2 * BXC], [0, 1, 0]]) @ np.vstack([Mh, [0, 0, 1]])
+    h_rgb, h_al = warp(ha2, haa2, M3)
+    hsk = sheet_hand & skin
+    if hsk.sum() > 60: h_rgb = match(h_rgb, h_al > .5, rgb, hsk)
+    parts["upper_arm_" + s] = mk(arm & (de <= 0))
+    parts["forearm_" + s] = mk(arm & (de > -26) & (dw <= 1.5))
+    parts["hand_" + s] = rgba(h_rgb, h_al)
+
+# ================= assemble =================
+imgs = {n: img(png(n)) for n in ("hair_tail_L", "hair_tail_R", "leg_L", "leg_R", "skirt", "jacket", "brows_L", "brows_R",
+                               "hair_front", "hair_side_L", "hair_side_R", "ribbon_L", "ribbon_R")}
+imgs.update({"hair_back": img(hair_back_o), "neck": img(neck_o), "face": img(face_o), "mouth_inside": img(mouth_inside_o),
+             "mouth_cover_upper": img(mouth_cover_upper_o), "mouth_cover_lower": img(mouth_cover_lower_o),
+             "mouth_lip_upper": img(mouth_lip_upper_o), "mouth_lip_lower": img(mouth_lip_lower_o)})
+imgs.update({n: img(o) for n, o in parts.items()})
+for s in "LR":
+    imgs["eyewhite_" + s], imgs["iris_" + s] = img(eyes_o[s][1]), img(eyes_o[s][0])
+for (n, s), o in lids_o.items(): imgs[f"{n}_{s}"] = img(o)
+stack = ["hair_back", "hair_tail_L", "hair_tail_R", "leg_L", "leg_R", "skirt", "neck", "jacket",
+         "hand_L", "forearm_L", "upper_arm_L", "hand_R", "forearm_R", "upper_arm_R",
+         "face", "mouth_inside", "mouth_cover_upper", "mouth_cover_lower", "mouth_lip_lower", "mouth_lip_upper"]
+for s in "LR":
+    stack += [f"{k}_{s}" for k in ("eyewhite", "iris", "lid_closed", "lid_half", "lash_open", "lash_half", "lash_closed")]
+stack += ["brows_L", "brows_R", "hair_front", "hair_side_L", "hair_side_R", "ribbon_L", "ribbon_R"]
+ALT = ("lid_closed", "lid_half", "lash_half", "lash_closed")     # alternate eye states: rig-driven, off in the check composites
+FRONT = ("hair_front", "hair_side", "ribbon", "brows", "lash", "iris", "eyewhite", "mouth_lip", "forearm", "upper_arm", "hand")
+G = {"face": "P_Face", "brows_R": "P_BrowL", "brows_L": "P_BrowR"}
+for n in stack:
+    if n.startswith("mouth_"): G[n] = "P_Mouth"
+for s, g in (("R", "P_EyeL"), ("L", "P_EyeR")):  # Cubism "L" = the character's left = image right
+    for k in ("eyewhite", "iris", "lid_closed", "lid_half", "lash_open", "lash_half", "lash_closed"): G[f"{k}_{s}"] = g
+
+def data(i):
+    s = io.BytesIO()
+    i.save(s, "PNG")
+    return s.getvalue()
+
+def composite(skip=(), only=None, bg=(70, 120, 70, 255), extra=()):
+    a = Image.new("RGBA", (W, H), bg)
+    for n in stack:
+        if n.startswith(ALT) and n not in extra: continue
+        if n.startswith(skip) or (only and not n.startswith(only)): continue
+        a.alpha_composite(imgs[n])
+    return a
+
+comp = composite(bg=(0, 0, 0, 0))
+xml, cur = [], None
+for n in reversed(stack):
+    g = G.get(n)
+    if g != cur:
+        if cur: xml.append("</stack>")
+        if g: xml.append(f'<stack name="{g}" opacity="1" visibility="visible">')
+        cur = g
+    xml.append(f'<layer name="{n}" src="data/{n}.png" x="0" y="0" opacity="1" visibility="visible"/>')
+if cur: xml.append("</stack>")
+with zipfile.ZipFile(D + "volt3.ora", "w") as z:
+    z.writestr("mimetype", "image/openraster", compress_type=zipfile.ZIP_STORED)
+    for n in stack: z.writestr(f"data/{n}.png", data(imgs[n]))
+    z.writestr("stack.xml", f'<?xml version="1.0"?><image w="{W}" h="{H}" version="0.0.1"><stack>{"".join(xml)}</stack></image>')
+    z.writestr("mergedimage.png", data(comp))
+    t = comp.copy()
+    t.thumbnail((256, 256))
+    z.writestr("Thumbnails/thumbnail.png", data(t))
+
+# checks: full | without the front layers (what motion uncovers) | back layers only; then the head in three states
+BG = (70, 120, 70, 255)
+panels = [composite(bg=BG), composite(skip=FRONT, bg=BG), composite(only=("hair_back", "hair_tail", "neck", "jacket", "skirt", "leg"), bg=BG)]
+sheet = Image.new("RGB", (W * 3, H))
+for i, p in enumerate(panels): sheet.paste(p.convert("RGB"), (W * i, 0))
+sheet.save(D + "volt3_check.png")
+hb_ = (150, 20, 500, 420)
+extra_half = [f"{k}_{s}" for s in "LR" for k in ("lid_half", "lash_half")]
+extra_closed = [f"{k}_{s}" for s in "LR" for k in ("lid_closed", "lash_closed")]
+def state(skip_open, extra, shift=0):
+    a = Image.new("RGBA", (W, H), BG)
+    for n in stack:
+        if n.startswith(ALT) and n not in extra: continue
+        if n.startswith(skip_open): continue
+        im_ = imgs[n]
+        if shift and n.startswith("mouth_cover"):
+            im_ = ImageChops_offset(im_, 0, -shift if n.endswith("upper") else shift)
+        a.alpha_composite(im_)
+    return a.convert("RGB").crop(hb_)
+def ImageChops_offset(im_, dx, dy):
+    out = Image.new("RGBA", im_.size, (0, 0, 0, 0)); out.paste(im_, (dx, dy)); return out
+heads = [state((), []),
+         state(("lash_open",), extra_half), state(("lash_open",), extra_closed, 5)]
+hs_ = Image.new("RGB", (hb_[2] - hb_[0], (hb_[3] - hb_[1])) and ((hb_[2] - hb_[0]) * 3, hb_[3] - hb_[1]))
+for i, p in enumerate(heads): hs_.paste(p, (i * (hb_[2] - hb_[0]), 0))
+hs_.resize((hs_.width * 2, hs_.height * 2), Image.LANCZOS).save(D + "volt3_check_states.png")
+print(W, H, "layers", len(stack))
