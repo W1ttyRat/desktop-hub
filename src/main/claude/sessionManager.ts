@@ -429,12 +429,11 @@ export class SessionManager {
     const tab = this.need(tabId)
     const p = tab.pending.get(requestId)
     if (!p) return
-    if (p.ask && decision !== 'deny' && !validAnswer(p.ask.questions, answer)) {
-      throw new Error('Answer every question before submitting.')
-    }
+    // An allow without valid answers (e.g. from a notification) cannot answer a question: treat it as a skip.
+    const skip = decision === 'deny' || (p.ask !== undefined && !validAnswer(p.ask.questions, answer))
     tab.pending.delete(requestId)
     this.emit(tab, { kind: 'permission_resolved', requestId })
-    if (decision === 'deny') {
+    if (skip) {
       p.resolve({
         behavior: 'deny',
         message: p.ask ? 'The user skipped the question without answering.' : 'The user denied this action.'

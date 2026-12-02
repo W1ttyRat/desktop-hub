@@ -33,15 +33,16 @@ export function PermissionPanel({ request, queued, onDecide }: Props): React.JSX
           <button className="btn primary" onClick={() => onDecide(request.requestId, 'allow')}>
             {request.plan ? 'Approve' : 'Allow once'}
           </button>
-          <button
-            className="btn"
-            hidden={request.plan !== undefined}
-            disabled={!request.canAlwaysAllow}
-            title="Remember for this project (stored by the hub, not in the project folder)"
-            onClick={() => onDecide(request.requestId, 'always')}
-          >
-            Always allow
-          </button>
+          {request.plan === undefined && (
+            <button
+              className="btn"
+              disabled={!request.canAlwaysAllow}
+              title="Remember for this project (stored by the hub, not in the project folder)"
+              onClick={() => onDecide(request.requestId, 'always')}
+            >
+              Always allow
+            </button>
+          )}
           <button className="btn danger" onClick={() => onDecide(request.requestId, 'deny')}>
             {request.plan ? 'Keep planning' : 'Deny'}
           </button>

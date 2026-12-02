@@ -1,5 +1,5 @@
 // Card for Claude's AskUserQuestion: pick options or type an own answer, step through several questions, submit or skip.
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { AskQuestion, QuestionAnswer } from '@shared/ipc'
 import { Frame } from '../common/Frame'
 import { Markdown } from '../common/Markdown'
@@ -32,6 +32,7 @@ export function QuestionPanel({ requestId, questions, queued, onSubmit, onSkip }
   const [focus, setFocus] = useState(0)
   const [drafts, setDrafts] = useState<Draft[]>(() => questions.map(() => ({ picked: [], other: '' })))
   const root = useRef<HTMLDivElement>(null)
+  useEffect(() => root.current?.focus(), [])
   const q = questions[step]
   const d = drafts[step]
   const last = step === questions.length - 1
@@ -59,7 +60,10 @@ export function QuestionPanel({ requestId, questions, queued, onSubmit, onSkip }
 
   const onKey = (e: React.KeyboardEvent): void => {
     if (e.key === 'Escape') return void (e.preventDefault(), onSkip(requestId))
-    const typing = (e.target as HTMLElement).tagName === 'INPUT'
+    const target = e.target as HTMLElement
+    const typing = target.tagName === 'INPUT'
+    // Skip, Back, Submit and the step tabs keep their own Enter and Space.
+    if (target.tagName === 'BUTTON' && !target.classList.contains('ask-option') && (e.key === 'Enter' || e.key === ' ')) return
     if (e.key === 'Enter') return void (e.preventDefault(), advance())
     if (typing) return
     const n = Number(e.key)
@@ -87,7 +91,7 @@ export function QuestionPanel({ requestId, questions, queued, onSubmit, onSkip }
           <div className="ask-steps" role="tablist">
             {questions.map((qq, i) => (
               <button
-                key={qq.question}
+                key={i}
                 role="tab"
                 aria-selected={i === step}
                 className={`chip${i === step ? ' active' : ''}${answers[i] !== null ? ' done' : ''}`}
@@ -107,7 +111,7 @@ export function QuestionPanel({ requestId, questions, queued, onSubmit, onSkip }
           <div className="ask-options" role={q.multiSelect ? 'group' : 'radiogroup'}>
             {q.options.map((o, i) => (
               <button
-                key={o.label}
+                key={i}
                 role={q.multiSelect ? 'checkbox' : 'radio'}
                 aria-checked={d.picked.includes(i)}
                 className={`btn ask-option${d.picked.includes(i) ? ' picked' : ''}${focus === i ? ' focused' : ''}`}

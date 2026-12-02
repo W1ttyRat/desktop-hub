@@ -32,7 +32,7 @@ export function parseQuestions(input: unknown): AskQuestion[] | null {
   const out: AskQuestion[] = []
   for (const q of raw as Record<string, unknown>[]) {
     const question = str(q?.question)
-    if (!question || !Array.isArray(q.options) || q.options.length < 2 || q.options.length > 4) return null
+    if (!question || out.some((x) => x.question === question) || !Array.isArray(q.options) || q.options.length < 2 || q.options.length > 4) return null
     const options: AskOption[] = []
     for (const o of q.options as Record<string, unknown>[]) {
       const label = str(o?.label)

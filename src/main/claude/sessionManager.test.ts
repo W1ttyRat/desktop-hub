@@ -334,7 +334,6 @@ describe('SessionManager', () => {
         const [r] = reqs(events) as Extract<SessionEvent, { kind: 'permission_request' }>[]
         expect(r).toMatchObject({ canAlwaysAllow: false })
         expect(r.questions).toHaveLength(1)
-        expect(() => mgr.respondPermission(tab, r.requestId, 'allow')).toThrow()
         mgr.respondPermission(tab, r.requestId, 'allow', { answers: { 'Which?': 'B' } })
         expect(await p).toMatchObject({ behavior: 'allow', updatedInput: { answers: { 'Which?': 'B' } } })
         mgr.closeAll()
