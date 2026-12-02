@@ -92,6 +92,10 @@ eyes, mouth open), `volt3_check_arms.png` (rest, arms out, forearms out, arms in
   fill under it) and `hand_*` (cut at the cuff edge, wrist 12 px under the cuff) split off the torso. Cut lines read
   off gridded crops; fills are flat jacket and skin smears, not Gemini art (a 3/4 repaint would need new renders and
   landmarks). Upper arms stay with the torso. PSDs: `volt_walk_v4.psd`, `volt_sit_v4.psd` via `export_psd.py`.
+- Volt v3 legs: thighs under the skirt hem come from `legs_full.jpg` (front figure; see `docs/mascot-ai-prompts.md`), fitted per
+  leg by sock top, boot sole and knee width, keyed by distance from the muted green (the G-max(R,B) key fails on it), light
+  skin pixels only (no outline), colours matched to the sheet. The jacket under the sleeves uses plain brown cloth
+  from `jacket_noarms.jpg` (fit by height and hem width, white lining, trim and straps excluded; the gen design differs from the sheet, so it only supplies tone), blended 70/30 with the flat fill.
 
 ## 3. Krita
 Open `.ora`, Save As `.psd` (ctrl+shift+s). New name per iteration so an import never overwrites an open file.
@@ -198,8 +202,3 @@ are copied, to `<userData>/character-packs/<name>/`.
 
 Paths are relative, with `/`. A pack has no sprite strips: it is always Live2D, and Shard's Illustrated art is drawn if
 its model cannot load.
-
-- Volt v3 legs: thighs under the skirt hem come from `legs_full.jpg` (front figure; see `docs/mascot-ai-prompts.md`), fitted per
-  leg by sock top, boot sole and knee width, keyed by distance from the muted green (the G-max(R,B) key fails on it), light
-  skin pixels only (no outline), colours matched to the sheet. The jacket under the sleeves uses plain brown cloth
-  from `jacket_noarms.jpg` (fit by height and hem width, white lining, trim and straps excluded; the gen design differs from the sheet, so it only supplies tone), blended 70/30 with the flat fill.

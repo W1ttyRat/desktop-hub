@@ -124,7 +124,10 @@ tx = xx[L["tails"]]
 lab_t, n_t = ndi.label(L["tails"])
 cen = sorted(range(1, n_t + 1), key=lambda i: -(lab_t == i).sum())[:2]
 cen = sorted(cen, key=lambda i: xx[lab_t == i].mean())
-L["tail_a"] = np.isin(lab_t, [i for i in range(1, n_t + 1) if i != cen[1]]) & (xx < (xx[lab_t == cen[0]].mean() + xx[lab_t == cen[1]].mean()) / 2)
+if len(cen) < 2:                              # tails touch: split at the mean x
+    L["tail_a"] = L["tails"] & (xx < tx.mean())
+else:
+    L["tail_a"] = np.isin(lab_t, [i for i in range(1, n_t + 1) if i != cen[1]]) & (xx < (xx[lab_t == cen[0]].mean() + xx[lab_t == cen[1]].mean()) / 2)
 L["tail_b"] = L["tails"] & ~L["tail_a"]       # crop-left tail is "a"; after the mirror it is the screen-right one
 
 # --- arms: forearm (elbow cut, 20 px overlap) and hand (cuff edge) on each side; cut lines read off a gridded 2x crop ---

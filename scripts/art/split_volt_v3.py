@@ -13,7 +13,9 @@ GEN = "art-src/ai/volt47/"
 
 # --- the current Volt: run the segmentation half of v2 (masks, fills and png() of the layers kept as they are) ---
 _g = {}
-exec(compile(open("scripts/art/split_volt_v2.py").read().split("def data(i):")[0], "split_volt_v2.py", "exec"), _g)
+_v2 = open("scripts/art/split_volt_v2.py").read()
+assert "def data(i):" in _v2, "split_volt_v2.py no longer has the def data(i): marker v3 cuts at"
+exec(compile(_v2.split("def data(i):")[0], "split_volt_v2.py", "exec"), _g)
 globals().update(_g)  # W, H, X0, Y0, rgb, alpha, solid, skin, Vv, Ss, Hh, L, h(), b(), ell(), dil(), sides, ...
 
 def cv_(x, y): return (x - X0, y - Y0)  # sheet pixel -> canvas pixel
@@ -111,6 +113,7 @@ hair_sil = ndi.binary_erosion(ndi.binary_fill_holes(solid), iterations=3)
 # ================= calmer hidden-cloth fills: v2 smears streak, so soften them (jacket under sleeves, hair under the tails) =================
 jcore = ndi.binary_erosion(L["jacket"], iterations=7) & (Vv > .25) & (Vv < .48) & ~teal & (Hh < 60)
 jflat = np.median(rgb[jcore], axis=0)
+assert len(fills["jacket"]) == 3 and all(len(fills["hair_tail_" + s]) == 1 for s in "LR"), "v2 fills order changed: fix the indexes below"
 for i in (1, 2):
     fm, _ = fills["jacket"][i]
     fills["jacket"][i] = (fm, 0.55 * jflat + 0.45 * smear(jcore, 14))

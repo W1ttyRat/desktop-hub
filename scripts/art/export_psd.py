@@ -9,7 +9,12 @@ from psd_tools import PSDImage
 from psd_tools.api.layers import Group, PixelLayer
 
 def shift(a, dy, dx):
-    return np.roll(np.roll(a, dy, 0), dx, 1)
+    o = np.roll(np.roll(a, dy, 0), dx, 1)             # roll wraps: clear the wrapped rows and columns
+    if dy > 0: o[:dy] = 0
+    elif dy < 0: o[dy:] = 0
+    if dx > 0: o[:, :dx] = 0
+    elif dx < 0: o[:, dx:] = 0
+    return o
 
 def clean(im):
     a = np.asarray(im.convert("RGBA")).astype(np.float32)
