@@ -52,6 +52,10 @@ def add(node, parent):
             im = clean(Image.open(io.BytesIO(z.read(el.get("src")))))
             lay = PixelLayer.frompil(im, psd, name, 0, 0)
             parent.append(lay)
+            # frompil converts to the document's RGB mode and writes opaque alpha: put the real alpha back
+            ch = [int(c.id) for c in lay._record.channel_info].index(-1)
+            lay._channels[ch].set_data(im.getchannel("A").tobytes(), W, H, 8)
+            lay._record.channel_info[ch].length = len(lay._channels[ch].data) + 2
             r = lay._record                                     # frompil adds an empty user mask: drop it so no mask is left
             i = [c.id for c in r.channel_info].index(-2) if -2 in [int(c.id) for c in r.channel_info] else None
             if i is not None:
