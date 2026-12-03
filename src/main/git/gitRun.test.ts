@@ -79,6 +79,19 @@ describe('git actions on a temp repo', () => {
     expect(readFileSync(join(dir, 'a.txt'), 'utf8')).toBe('keep me\n')
     rmSync(join(dir, 'a.txt'))
     expect((await run(dir, { type: 'discard', files: ['r.txt'] })).ok).toBe(true)
+
+    g('mv', 'a.txt', 'r.txt')
+    writeFileSync(join(dir, '.git', 'info', 'exclude'), 'a.txt\n')
+    writeFileSync(join(dir, 'a.txt'), 'ignored\n')
+    expect((await run(dir, { type: 'discard', files: ['r.txt'] })).ok).toBe(false)
+    expect(readFileSync(join(dir, 'a.txt'), 'utf8')).toBe('ignored\n')
+    rmSync(join(dir, 'a.txt'))
+    writeFileSync(join(dir, '.git', 'info', 'exclude'), '')
+    expect((await run(dir, { type: 'discard', files: ['r.txt'] })).ok).toBe(true)
+
+    g('mv', 'a.txt', 'A.txt')
+    expect((await run(dir, { type: 'discard', files: ['A.txt'] })).ok).toBe(true)
+    expect(await paths()).toEqual([])
   })
 
   it('rejects unsafe input and reports git errors as-is', async () => {

@@ -1,5 +1,6 @@
 // Phase 23: runs git through execFile (no shell). Errors are returned as git printed them.
 import { execFile } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import { join, resolve, sep } from 'node:path'
 import {
@@ -129,8 +130,11 @@ async function perform(cwd: string, a: GitAction): Promise<string> {
         else if (isStaged(f) || hasUnstaged(f)) tracked.push(...withRenameSources(st.files, [p]))
       }
       // restoring a rename source would overwrite a new file created under the old name
-      const clash = st.files.find((x) => isUntracked(x) && tracked.includes(x.path))
-      if (clash) throw new GitError(`Move or delete the untracked file first: ${clash.path}`)
+      // the disk check covers ignored files, which status does not list; a case-only rename is the same file on Windows
+      const clash =
+        st.files.find((x) => isUntracked(x) && tracked.includes(x.path))?.path ??
+        st.files.find((x) => x.from && tracked.includes(x.from) && x.from.toLowerCase() !== x.path.toLowerCase() && existsSync(join(cwd, x.from)))?.from
+      if (clash) throw new GitError(`Move or delete the untracked file first: ${clash}`)
       if (untracked.length) out.push(await git(cwd, ['clean', '-f', '--', ...untracked]))
       if (added.length) out.push(await git(cwd, ['rm', '-f', '-q', '--', ...added]))
       if (tracked.length) out.push(await git(cwd, ['restore', '--source=HEAD', '--staged', '--worktree', '--', ...tracked]))
