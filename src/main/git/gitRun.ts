@@ -78,7 +78,7 @@ export async function diff(cwd: string, file: unknown, staged: boolean): Promise
     if (text.includes('\0')) return '(new binary file)'
     return `(new untracked file)\n${text.split('\n').map((l) => `+${l}`).join('\n')}`
   }
-  const out = await git(cwd, ['diff', ...(staged ? ['--cached'] : []), '--no-color', '--no-ext-diff', '--', f])
+  const out = await git(cwd, ['diff', ...(staged ? ['--cached'] : []), '--no-color', '--no-ext-diff', '--no-textconv', '--', f])
   return out || '(no differences)'
 }
 
@@ -86,7 +86,7 @@ export async function diff(cwd: string, file: unknown, staged: boolean): Promise
 export async function stagedDiff(cwd: string): Promise<{ stat: string; diff: string }> {
   const [s, d] = await Promise.all([
     git(cwd, ['diff', '--cached', '--stat', '--no-color']),
-    git(cwd, ['diff', '--cached', '--no-color', '--no-ext-diff'])
+    git(cwd, ['diff', '--cached', '--no-color', '--no-ext-diff', '--no-textconv'])
   ])
   return { stat: s, diff: d }
 }

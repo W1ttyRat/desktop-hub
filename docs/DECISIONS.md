@@ -273,3 +273,5 @@ all. Older detail: `git log -p docs/DECISIONS.md`.
 - The walking and desktop mascot stays at 30 fps by default; Mascot page, Look card has "Smoother movement (60 fps)"
   (`mascot.smooth60` in localStorage, shared by the HUD and pet windows, read live through `petFps()`). Measured in the
   dev app at 60 Hz: uncapped 60 fps cost about 34% of a core for the whole app against about 23% at 30 fps.
+- The app's git calls disable `core.fsmonitor` and diffs disable external diff and textconv commands. Accepted limit:
+  clean/smudge filters from a repo's own config can still run, as there is no single off switch and Git LFS needs them.
