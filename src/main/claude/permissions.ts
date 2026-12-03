@@ -53,9 +53,11 @@ export function dedupeRules(rules: PermissionRule[]): PermissionRule[] {
   })
 }
 
+const SHELL_TOOLS = new Set(['Bash', 'PowerShell'])
+
 /** The part of a tool call a content rule is matched against. */
 function inputContent(toolName: string, input: Record<string, unknown>): string | undefined {
-  if (toolName === 'Bash') return typeof input.command === 'string' ? input.command : undefined
+  if (SHELL_TOOLS.has(toolName))return typeof input.command === 'string' ? input.command : undefined
   for (const k of ['file_path', 'path', 'url', 'notebook_path']) if (typeof input[k] === 'string') return input[k] as string
   return undefined
 }
@@ -86,7 +88,7 @@ export function ruleMatches(rule: PermissionRule, toolName: string, input: Recor
  * Rules to remember for "Always allow". The CLI's own `suggestions` are preferred (they know about prefixes and
  * directories) but only their allow-rules are kept: their destination (`localSettings`, …) and any setMode /
  * addDirectories entries are dropped, because they would write into the target repo's `.claude/` or widen the sandbox.
- * Without suggestions: Bash is limited to the exact command, other tools to the whole tool.
+ * Without suggestions: shell tools are limited to the exact command, other tools to the whole tool.
  */
 export function rulesForAlwaysAllow(
   toolName: string,
@@ -98,8 +100,8 @@ export function rulesForAlwaysAllow(
     u.type === 'addRules' && u.behavior === 'allow' ? u.rules : []
   )
   if (fromSuggestions.length > 0) return dedupeRules(fromSuggestions)
-  const content = toolName === 'Bash' ? inputContent(toolName, input) : undefined
-  if (toolName === 'Bash' && content === undefined) return []
+  const content = SHELL_TOOLS.has(toolName) ? inputContent(toolName, input) : undefined
+  if (SHELL_TOOLS.has(toolName) && content === undefined) return []
   return [content === undefined ? { toolName } : { toolName, ruleContent: content }]
 }
 
