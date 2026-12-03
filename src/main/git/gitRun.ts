@@ -59,6 +59,11 @@ export async function stashes(cwd: string): Promise<GitStash[]> {
   return parseStashes(await git(cwd, ['stash', 'list', '--format=%gd%x1f%gs']))
 }
 
+/** status paths are relative to the repo root, which may be above the project folder. */
+async function repoRoot(cwd: string): Promise<string> {
+  return (await git(cwd, ['rev-parse', '--show-toplevel'])).replace(/\r?\n$/, '')
+}
+
 function safePath(cwd: string, file: unknown): string {
   if (!validRelPath(file)) throw new GitError(`Invalid file path: ${String(file)}`)
   const root = resolve(cwd)
@@ -69,17 +74,18 @@ function safePath(cwd: string, file: unknown): string {
 
 /** Diff text for one file (staged or working tree); untracked files show their content. */
 export async function diff(cwd: string, file: unknown, staged: boolean): Promise<string> {
-  const f = safePath(cwd, file)
-  const st = (await status(cwd)).files.find((x) => x.path === f)
+  const root = await repoRoot(cwd)
+  const f = safePath(root, file)
+  const st = (await status(root)).files.find((x) => x.path === f)
   if (st && isUntracked(st) && !staged) {
-    const abs = join(cwd, f)
+    const abs = join(root, f)
     const size = (await stat(abs)).size
     if (size > MAX_UNTRACKED) return `(new file, ${size} bytes: too large to preview)`
     const text = await readFile(abs, 'utf8')
     if (text.includes('\0')) return '(new binary file)'
     return `(new untracked file)\n${text.split('\n').map((l) => `+${l}`).join('\n')}`
   }
-  const out = await git(cwd, ['diff', ...(staged ? ['--cached'] : []), '--no-color', '--no-ext-diff', '--no-textconv', '--', f])
+  const out = await git(root, ['diff', ...(staged ? ['--cached'] : []), '--no-color', '--no-ext-diff', '--no-textconv', '--', f])
   return out || '(no differences)'
 }
 
@@ -107,17 +113,21 @@ function withRenameSources(entries: GitFile[], paths: string[]): string[] {
 
 async function perform(cwd: string, a: GitAction): Promise<string> {
   switch (a.type) {
-    case 'stage':
-      return git(cwd, ['add', '--', ...files(cwd, a.files)])
+    case 'stage': {
+      const root = await repoRoot(cwd)
+      return git(root, ['add', '--', ...files(root, a.files)])
+    }
     case 'unstage': {
-      const list = withRenameSources((await status(cwd)).files, files(cwd, a.files))
+      const root = await repoRoot(cwd)
+      const list = withRenameSources((await status(root)).files, files(root, a.files))
       // `restore --staged` fails before the first commit; `rm --cached` handles that case
-      const hasHead = await git(cwd, ['rev-parse', '--verify', 'HEAD']).then(() => true, () => false)
-      return hasHead ? git(cwd, ['restore', '--staged', '--', ...list]) : git(cwd, ['rm', '--cached', '-r', '-q', '--', ...list])
+      const hasHead = await git(root, ['rev-parse', '--verify', 'HEAD']).then(() => true, () => false)
+      return hasHead ? git(root, ['restore', '--staged', '--', ...list]) : git(root, ['rm', '--cached', '-r', '-q', '--', ...list])
     }
     case 'discard': {
-      const wanted = files(cwd, a.files)
-      const st = await status(cwd)
+      const root = await repoRoot(cwd)
+      const wanted = files(root, a.files)
+      const st = await status(root)
       const out: string[] = []
       const untracked: string[] = []
       const added: string[] = []
@@ -133,11 +143,11 @@ async function perform(cwd: string, a: GitAction): Promise<string> {
       // the disk check covers ignored files, which status does not list; a case-only rename is the same file on Windows
       const clash =
         st.files.find((x) => isUntracked(x) && tracked.includes(x.path))?.path ??
-        st.files.find((x) => x.from && tracked.includes(x.from) && x.from.toLowerCase() !== x.path.toLowerCase() && existsSync(join(cwd, x.from)))?.from
+        st.files.find((x) => x.from && tracked.includes(x.from) && x.from.toLowerCase() !== x.path.toLowerCase() && existsSync(join(root, x.from)))?.from
       if (clash) throw new GitError(`Move or delete the untracked file first: ${clash}`)
-      if (untracked.length) out.push(await git(cwd, ['clean', '-f', '--', ...untracked]))
-      if (added.length) out.push(await git(cwd, ['rm', '-f', '-q', '--', ...added]))
-      if (tracked.length) out.push(await git(cwd, ['restore', '--source=HEAD', '--staged', '--worktree', '--', ...tracked]))
+      if (untracked.length) out.push(await git(root, ['clean', '-f', '--', ...untracked]))
+      if (added.length) out.push(await git(root, ['rm', '-f', '-q', '--', ...added]))
+      if (tracked.length) out.push(await git(root, ['restore', '--source=HEAD', '--staged', '--worktree', '--', ...tracked]))
       return out.join('')
     }
     case 'commit': {
