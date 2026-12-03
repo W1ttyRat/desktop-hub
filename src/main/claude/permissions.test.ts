@@ -83,6 +83,12 @@ describe('rulesForAlwaysAllow', () => {
     expect(rulesForAlwaysAllow('Bash', { command: 'ls' }, undefined)).toEqual([{ toolName: 'Bash', ruleContent: 'ls' }])
     expect(rulesForAlwaysAllow('Bash', {}, undefined)).toEqual([])
     expect(rulesForAlwaysAllow('Edit', { file_path: 'a' }, [])).toEqual([{ toolName: 'Edit' }])
+    const ps = rulesForAlwaysAllow('PowerShell', { command: 'ls' }, undefined)
+    expect(ps).toEqual([{ toolName: 'PowerShell', ruleContent: 'ls' }])
+    expect(ruleMatches(ps[0], 'PowerShell', { command: 'ls' })).toBe(true)
+    expect(ruleMatches(ps[0], 'PowerShell', { command: 'rm x' })).toBe(false)
+    expect(rulesForAlwaysAllow('PowerShell', {}, undefined)).toEqual([])
+    expect(rulesForAlwaysAllow('PowerShell', { command: '' }, undefined)).toEqual([])
   })
   it('session update never targets a settings file', () => {
     const [u] = sessionAllowUpdate([{ toolName: 'WebFetch' }])
