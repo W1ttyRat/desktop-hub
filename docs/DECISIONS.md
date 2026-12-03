@@ -275,3 +275,7 @@ all. Older detail: `git log -p docs/DECISIONS.md`.
   dev app at 60 Hz: uncapped 60 fps cost about 34% of a core for the whole app against about 23% at 30 fps.
 - The app's git calls disable `core.fsmonitor` and diffs disable external diff and textconv commands. Accepted limit:
   clean/smudge filters from a repo's own config can still run, as there is no single off switch and Git LFS needs them.
+- `tar` is forced to 8 by an npm override (security alerts; electron-builder still asks for 7). Accepted limit:
+  `node-gyp` 12 pipes the Node headers download into `tar.extract()`, which tar 8 no longer supports, so a native
+  source rebuild that needs headers fails. Builds are unaffected (`npmRebuild: false`, `node-pty` ships prebuilds).
+  Drop the override once `app-builder-lib` and `node-gyp` depend on tar 8.
