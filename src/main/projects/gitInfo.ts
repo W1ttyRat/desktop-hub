@@ -32,7 +32,7 @@ function git(cwd: string, args: string[]): Promise<string> {
   return new Promise((resolve, reject) => {
     execFile(
       'git',
-      ['--no-optional-locks', ...args],
+      ['--no-optional-locks', '-c', 'core.fsmonitor=false', ...args], // repo config must not run commands
       { cwd, timeout: 8000, windowsHide: true, maxBuffer: 4 * 1024 * 1024 },
       (err, stdout) => (err ? reject(err) : resolve(stdout))
     )

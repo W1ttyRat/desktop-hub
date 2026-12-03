@@ -8,7 +8,7 @@ function gitLog(cwd: string, sinceMs: number): Promise<string> {
   return new Promise((resolve) => {
     execFile(
       'git',
-      ['--no-optional-locks', 'log', '--all', `--since=${new Date(sinceMs).toISOString()}`, '--format=%h%x09%s'],
+      ['--no-optional-locks', '-c', 'core.fsmonitor=false', 'log', '--all', `--since=${new Date(sinceMs).toISOString()}`, '--format=%h%x09%s'],
       { cwd, timeout: 8000, windowsHide: true, maxBuffer: 4 * 1024 * 1024 },
       (err, stdout) => resolve(err ? '' : stdout) // not a repo / no commits yet / git missing: nothing to report
     )

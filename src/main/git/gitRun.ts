@@ -18,7 +18,7 @@ export function git(cwd: string, args: string[], opts: { timeout?: number } = {}
   return new Promise((resolveP, reject) => {
     execFile(
       'git',
-      args,
+      ['-c', 'core.fsmonitor=false', ...args], // repo config must not run commands
       {
         cwd,
         timeout: opts.timeout ?? LOCAL_MS,
