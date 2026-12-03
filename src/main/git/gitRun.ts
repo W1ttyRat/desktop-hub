@@ -64,6 +64,9 @@ async function repoRoot(cwd: string): Promise<string> {
   return (await git(cwd, ['rev-parse', '--show-toplevel'])).replace(/\r?\n$/, '')
 }
 
+/** Makes git read paths as file names, not globs. Not for every call: `stash` needs pathspec magic internally. */
+const LITERAL = '--literal-pathspecs'
+
 function safePath(cwd: string, file: unknown): string {
   if (!validRelPath(file)) throw new GitError(`Invalid file path: ${String(file)}`)
   const root = resolve(cwd)
@@ -85,7 +88,7 @@ export async function diff(cwd: string, file: unknown, staged: boolean): Promise
     if (text.includes('\0')) return '(new binary file)'
     return `(new untracked file)\n${text.split('\n').map((l) => `+${l}`).join('\n')}`
   }
-  const out = await git(root, ['diff', ...(staged ? ['--cached'] : []), '--no-color', '--no-ext-diff', '--no-textconv', '--', f])
+  const out = await git(root, [LITERAL, 'diff', ...(staged ? ['--cached'] : []), '--no-color', '--no-ext-diff', '--no-textconv', '--', f])
   return out || '(no differences)'
 }
 
@@ -115,14 +118,14 @@ async function perform(cwd: string, a: GitAction): Promise<string> {
   switch (a.type) {
     case 'stage': {
       const root = await repoRoot(cwd)
-      return git(root, ['add', '--', ...files(root, a.files)])
+      return git(root, [LITERAL, 'add', '--', ...files(root, a.files)])
     }
     case 'unstage': {
       const root = await repoRoot(cwd)
       const list = withRenameSources((await status(root)).files, files(root, a.files))
       // `restore --staged` fails before the first commit; `rm --cached` handles that case
       const hasHead = await git(root, ['rev-parse', '--verify', 'HEAD']).then(() => true, () => false)
-      return hasHead ? git(root, ['restore', '--staged', '--', ...list]) : git(root, ['rm', '--cached', '-r', '-q', '--', ...list])
+      return hasHead ? git(root, [LITERAL, 'restore', '--staged', '--', ...list]) : git(root, [LITERAL, 'rm', '--cached', '-r', '-q', '--', ...list])
     }
     case 'discard': {
       const root = await repoRoot(cwd)
@@ -145,9 +148,9 @@ async function perform(cwd: string, a: GitAction): Promise<string> {
         st.files.find((x) => isUntracked(x) && tracked.includes(x.path))?.path ??
         st.files.find((x) => x.from && tracked.includes(x.from) && x.from.toLowerCase() !== x.path.toLowerCase() && existsSync(join(root, x.from)))?.from
       if (clash) throw new GitError(`Move or delete the untracked file first: ${clash}`)
-      if (untracked.length) out.push(await git(root, ['clean', '-f', '--', ...untracked]))
-      if (added.length) out.push(await git(root, ['rm', '-f', '-q', '--', ...added]))
-      if (tracked.length) out.push(await git(root, ['restore', '--source=HEAD', '--staged', '--worktree', '--', ...tracked]))
+      if (untracked.length) out.push(await git(root, [LITERAL, 'clean', '-f', '--', ...untracked]))
+      if (added.length) out.push(await git(root, [LITERAL, 'rm', '-f', '-q', '--', ...added]))
+      if (tracked.length) out.push(await git(root, [LITERAL, 'restore', '--source=HEAD', '--staged', '--worktree', '--', ...tracked]))
       return out.join('')
     }
     case 'commit': {
