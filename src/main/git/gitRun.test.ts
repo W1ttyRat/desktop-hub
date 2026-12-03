@@ -135,3 +135,24 @@ describe('project in a subfolder of a repo', () => {
     expect(existsSync(join(sub, 's.txt'))).toBe(false)
   })
 })
+
+describe('file names that look like globs', () => {
+  it('touches only the named file', async () => {
+    const names = ['[id].txt', 'i.txt']
+    for (const n of names) writeFileSync(join(dir, n), 'new\n')
+    const index = async (): Promise<Array<string | undefined>> => {
+      const { files } = await status(dir)
+      return names.map((n) => files.find((f) => f.path === n)?.index)
+    }
+
+    expect((await run(dir, { type: 'stage', files: ['[id].txt'] })).ok).toBe(true)
+    expect(await index()).toEqual(['A', '?'])
+    expect((await run(dir, { type: 'stage', files: ['i.txt'] })).ok).toBe(true)
+    expect(await diff(dir, '[id].txt', true)).not.toContain('b/i.txt')
+    expect((await run(dir, { type: 'unstage', files: ['[id].txt'] })).ok).toBe(true)
+    expect(await index()).toEqual(['?', 'A'])
+    expect((await run(dir, { type: 'discard', files: ['[id].txt'] })).ok).toBe(true)
+    expect(names.map((n) => existsSync(join(dir, n)))).toEqual([false, true])
+    expect((await run(dir, { type: 'discard', files: ['i.txt'] })).ok).toBe(true)
+  })
+})
