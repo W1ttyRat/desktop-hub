@@ -1,11 +1,12 @@
 // Phase 23: runs git through execFile (no shell). Errors are returned as git printed them.
 import { execFile } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import { join, resolve, sep } from 'node:path'
 import {
   hasUnstaged, isStaged, isUntracked, notRepoStatus, parseBranches, parseLog, parseStashes, parseStatusZ,
   validRefName, validRelPath, validStashRef,
-  type GitAction, type GitActionResult, type GitBranch, type GitLogEntry, type GitStash, type GitStatus
+  type GitAction, type GitActionResult, type GitBranch, type GitFile, type GitLogEntry, type GitStash, type GitStatus
 } from '@shared/git/git'
 
 const LOCAL_MS = 15_000
@@ -96,12 +97,20 @@ function files(cwd: string, list: unknown): string[] {
   return list.map((f) => safePath(cwd, f))
 }
 
+/** A rename is two index entries: acting on the new path alone leaves the old one deleted. */
+function withRenameSources(entries: GitFile[], paths: string[]): string[] {
+  return paths.flatMap((p) => {
+    const f = entries.find((x) => x.path === p)
+    return f?.from && (f.index === 'R' || f.worktree === 'R') ? [p, f.from] : [p]
+  })
+}
+
 async function perform(cwd: string, a: GitAction): Promise<string> {
   switch (a.type) {
     case 'stage':
       return git(cwd, ['add', '--', ...files(cwd, a.files)])
     case 'unstage': {
-      const list = files(cwd, a.files)
+      const list = withRenameSources((await status(cwd)).files, files(cwd, a.files))
       // `restore --staged` fails before the first commit; `rm --cached` handles that case
       const hasHead = await git(cwd, ['rev-parse', '--verify', 'HEAD']).then(() => true, () => false)
       return hasHead ? git(cwd, ['restore', '--staged', '--', ...list]) : git(cwd, ['rm', '--cached', '-r', '-q', '--', ...list])
@@ -118,8 +127,14 @@ async function perform(cwd: string, a: GitAction): Promise<string> {
         if (!f) continue
         if (isUntracked(f)) untracked.push(p)
         else if (f.index === 'A') added.push(p)
-        else if (isStaged(f) || hasUnstaged(f)) tracked.push(p)
+        else if (isStaged(f) || hasUnstaged(f)) tracked.push(...withRenameSources(st.files, [p]))
       }
+      // restoring a rename source would overwrite a new file created under the old name
+      // the disk check covers ignored files, which status does not list; a case-only rename is the same file on Windows
+      const clash =
+        st.files.find((x) => isUntracked(x) && tracked.includes(x.path))?.path ??
+        st.files.find((x) => x.from && tracked.includes(x.from) && x.from.toLowerCase() !== x.path.toLowerCase() && existsSync(join(cwd, x.from)))?.from
+      if (clash) throw new GitError(`Move or delete the untracked file first: ${clash}`)
       if (untracked.length) out.push(await git(cwd, ['clean', '-f', '--', ...untracked]))
       if (added.length) out.push(await git(cwd, ['rm', '-f', '-q', '--', ...added]))
       if (tracked.length) out.push(await git(cwd, ['restore', '--source=HEAD', '--staged', '--worktree', '--', ...tracked]))
