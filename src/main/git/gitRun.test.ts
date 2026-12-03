@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -59,6 +59,26 @@ describe('git actions on a temp repo', () => {
     expect((await status(dir)).files).toHaveLength(2) // a.txt + untracked b.txt
     expect((await run(dir, { type: 'discard', files: ['a.txt', 'b.txt'] })).ok).toBe(true)
     expect((await status(dir)).files.map((f) => f.path)).toEqual([])
+  })
+
+  it('unstage and discard handle both sides of a rename', async () => {
+    const paths = async (): Promise<string[]> => (await status(dir)).files.map((f) => f.index + f.worktree + f.path)
+
+    g('mv', 'a.txt', 'r.txt')
+    expect((await run(dir, { type: 'unstage', files: ['r.txt'] })).ok).toBe(true)
+    expect(await paths()).toEqual([' Da.txt', '??r.txt'])
+
+    g('add', '-A')
+    expect((await run(dir, { type: 'discard', files: ['r.txt'] })).ok).toBe(true)
+    expect(await paths()).toEqual([])
+    expect(existsSync(join(dir, 'a.txt'))).toBe(true)
+
+    g('mv', 'a.txt', 'r.txt')
+    writeFileSync(join(dir, 'a.txt'), 'keep me\n')
+    expect((await run(dir, { type: 'discard', files: ['r.txt'] })).ok).toBe(false)
+    expect(readFileSync(join(dir, 'a.txt'), 'utf8')).toBe('keep me\n')
+    rmSync(join(dir, 'a.txt'))
+    expect((await run(dir, { type: 'discard', files: ['r.txt'] })).ok).toBe(true)
   })
 
   it('rejects unsafe input and reports git errors as-is', async () => {
