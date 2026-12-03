@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -115,5 +115,23 @@ describe('git actions on a temp repo', () => {
     } finally {
       rmSync(remote, { recursive: true, force: true })
     }
+  })
+})
+
+describe('project in a subfolder of a repo', () => {
+  it('previews, stages, unstages and discards root-relative paths', async () => {
+    const sub = join(dir, 'sub')
+    mkdirSync(sub)
+    writeFileSync(join(sub, 's.txt'), 'new\n')
+    const state = async (): Promise<string | undefined> => (await status(sub)).files.find((f) => f.path === 'sub/s.txt')?.index
+
+    expect(await diff(sub, 'sub/s.txt', false)).toContain('+new')
+    expect((await run(sub, { type: 'stage', files: ['sub/s.txt'] })).ok).toBe(true)
+    expect(await state()).toBe('A')
+    expect(await diff(sub, 'sub/s.txt', true)).toContain('+new')
+    expect((await run(sub, { type: 'unstage', files: ['sub/s.txt'] })).ok).toBe(true)
+    expect(await state()).toBe('?')
+    expect((await run(sub, { type: 'discard', files: ['sub/s.txt'] })).ok).toBe(true)
+    expect(existsSync(join(sub, 's.txt'))).toBe(false)
   })
 })
