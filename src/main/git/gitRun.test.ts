@@ -155,4 +155,19 @@ describe('file names that look like globs', () => {
     expect(names.map((n) => existsSync(join(dir, n)))).toEqual([false, true])
     expect((await run(dir, { type: 'discard', files: ['i.txt'] })).ok).toBe(true)
   })
+
+  it('diffs and restores only the named committed file', async () => {
+    const names = ['[id].txt', 'i.txt']
+    const read = (n: string): string => readFileSync(join(dir, n), 'utf8')
+    for (const n of names) writeFileSync(join(dir, n), 'old\n')
+    g('add', '.')
+    g('commit', '-q', '-m', 'glob names')
+    for (const n of names) writeFileSync(join(dir, n), 'changed\n')
+
+    expect(await diff(dir, '[id].txt', false)).not.toContain('b/i.txt')
+    expect((await run(dir, { type: 'discard', files: ['[id].txt'] })).ok).toBe(true)
+    expect(read('[id].txt')).toContain('old')
+    expect(read('i.txt')).toContain('changed')
+    g('restore', 'i.txt')
+  })
 })
