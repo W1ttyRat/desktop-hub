@@ -57,7 +57,7 @@ const SHELL_TOOLS = new Set(['Bash', 'PowerShell'])
 
 /** The part of a tool call a content rule is matched against. */
 function inputContent(toolName: string, input: Record<string, unknown>): string | undefined {
-  if (SHELL_TOOLS.has(toolName))return typeof input.command === 'string' ? input.command : undefined
+  if (SHELL_TOOLS.has(toolName)) return typeof input.command === 'string' ? input.command : undefined
   for (const k of ['file_path', 'path', 'url', 'notebook_path']) if (typeof input[k] === 'string') return input[k] as string
   return undefined
 }
@@ -101,7 +101,7 @@ export function rulesForAlwaysAllow(
   )
   if (fromSuggestions.length > 0) return dedupeRules(fromSuggestions)
   const content = SHELL_TOOLS.has(toolName) ? inputContent(toolName, input) : undefined
-  if (SHELL_TOOLS.has(toolName) && content === undefined) return []
+  if (SHELL_TOOLS.has(toolName) && !content) return []
   return [content === undefined ? { toolName } : { toolName, ruleContent: content }]
 }
 
