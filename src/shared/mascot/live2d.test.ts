@@ -473,3 +473,41 @@ describe('parameter smoothness', () => {
     }
   })
 })
+
+describe('Volt deforming rig', () => {
+  const opens = (char: 'shard' | 'volt'): number[] => {
+    const m = new Live2dMotion(char, () => 0.99)
+    run(m, frame(), 0.1)
+    const out: number[] = []
+    const f = frame({ blink: 1 })
+    for (let i = 0; i < 20; i++) out.push(m.step(f, 1 / 60).ParamEyeLOpen)
+    return out
+  }
+  it('blinks softly: closes fast, opens slower, 0.15 to 0.25 s in total', () => {
+    const o = opens('volt')
+    const low = o.indexOf(Math.min(...o))
+    expect(Math.min(...o)).toBeLessThan(0.1)
+    expect(o.some((v) => v > 0.1 && v < 0.9)).toBe(true)
+    expect(low).toBeLessThan(o.length - low)
+    const shut = o.filter((v) => v < 1).length / 60
+    expect(shut).toBeGreaterThanOrEqual(0.15)
+    expect(shut).toBeLessThanOrEqual(0.25)
+  })
+  it('keeps the snap blink for Shard', () => {
+    expect(opens('shard').every((v) => v === 0 || v === 1)).toBe(true)
+  })
+  it('uses the negative mouth form when down, only for the deforming rig', () => {
+    expect(run(new Live2dMotion('volt'), frame({ state: 'worried' }), 1).ParamMouthForm).toBeLessThan(-0.5)
+    expect(run(new Live2dMotion('shard'), frame({ state: 'worried' }), 1).ParamMouthForm).toBeGreaterThanOrEqual(0)
+  })
+  it('never leaves the documented ranges', () => {
+    const m = new Live2dMotion('volt', () => 0.5)
+    for (const state of ['happy', 'worried', 'talking', 'sleeping'] as const) {
+      const out = run(m, frame({ state, isTalking: true, visemeIndex: 4, lookX: 9, lookY: -9 }), 1)
+      expect(out.ParamMouthForm).toBeGreaterThanOrEqual(-1)
+      expect(out.ParamMouthForm).toBeLessThanOrEqual(1)
+      expect(out.ParamMouthOpenY).toBeLessThanOrEqual(1)
+      expect(Math.abs(out.ParamAngleX)).toBeLessThanOrEqual(30)
+    }
+  })
+})

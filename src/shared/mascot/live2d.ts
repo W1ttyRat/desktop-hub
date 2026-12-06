@@ -62,6 +62,8 @@ export interface Rig {
   seat: Seat | null
   /** The models have a halo: the highest art mesh. */
   halo: boolean
+  /** Deforming eyelid and a mouth with a sad form (-1): eased half-open blink, negative form while down. */
+  deform?: boolean
 }
 
 /**
@@ -88,7 +90,8 @@ const BUILTIN_RIGS: Record<BuiltinLive2d, Rig> = {
     gains: { angleX: 17, angleY: 14, angleZ: 4, sway: 2, bodyZ: 2.5, bodySway: 1.5, droop: 0.8, dip: 14 },
     walkModel: true,
     seat: { y: 640, height: 0.74 },
-    halo: false
+    halo: false,
+    deform: true
   },
   nyx: {
     walk: 0.64,
@@ -378,6 +381,22 @@ const IDLE_SWING_HZ = 0.3
 const IDLE_SWING = 0.45
 
 const BLINK_S = 0.13
+/** Deforming eyelid: whole blink, and the share of it spent closing (the rest opens slower). */
+const SOFT_BLINK_S = 0.2
+const SOFT_CLOSE = 0.4
+/** Hard ranges of the output ids (docs/volt-rig-guides.md); nothing leaves them whatever the moods add up to. */
+const RANGES: Record<string, readonly [number, number]> = {
+  ParamAngleX: [-30, 30], ParamAngleY: [-30, 30], ParamAngleZ: [-30, 30], ParamBodyAngleZ: [-10, 10],
+  ParamEyeBallX: [-1, 1], ParamEyeBallY: [-1, 1], ParamEyeLOpen: [0, 1], ParamEyeROpen: [0, 1],
+  ParamMouthOpenY: [0, 1], ParamMouthForm: [-1, 1], ParamBrowLY: [-1, 1], ParamBrowRY: [-1, 1],
+  ParamBreath: [0, 1], ParamArmThinkL: [0, 1]
+}
+/** Eyelid opening 0..1 over a soft blink; `left` is the time still to go. */
+export function softBlinkOpen(left: number): number {
+  const p = clamp(1 - left / SOFT_BLINK_S, 0, 1)
+  const u = p < SOFT_CLOSE ? 1 - p / SOFT_CLOSE : (p - SOFT_CLOSE) / (1 - SOFT_CLOSE)
+  return u * u * (3 - 2 * u)
+}
 /** Chance that a random blink is followed by a second one. */
 const DOUBLE_BLINK = 0.15
 /** A jump of the look target this large (in -1..1 units) comes with a blink. */
@@ -449,7 +468,21 @@ export class Live2dMotion {
     return { dy: m.dy ?? 0, dx: m.dx ?? 0, rot: m.rot ?? 0, sx: m.sx ?? 1, sy: m.sy ?? 1 }
   }
 
+  private startBlink(): void {
+    if (this.rig.deform) this.blinkFor = this.blinkFor > 0 ? this.blinkFor : SOFT_BLINK_S
+    else this.blinkFor = Math.max(this.blinkFor, BLINK_S)
+  }
+
   step(f: Live2dFrame, dtRaw: number): Record<string, number> {
+    const out = this.frame(f, dtRaw)
+    for (const k in out) {
+      const r = RANGES[k]
+      if (r) out[k] = clamp(out[k], r[0], r[1])
+    }
+    return out
+  }
+
+  private frame(f: Live2dFrame, dtRaw: number): Record<string, number> {
     const dt = clamp(dtRaw, 0, 0.05)
     const g = this.rig.gains
     const s = f.inputs
@@ -506,7 +539,8 @@ export class Live2dMotion {
     const triggered = this.seenBlink !== null && s.blink !== this.seenBlink
     const bigShift = this.blinkFor <= 0 && !asleep && gaze > GAZE_BLINK
     if (triggered || bigShift || this.nextBlink <= 0) {
-      this.blinkFor = BLINK_S
+      this.blinkFor = 0
+      this.startBlink()
       if (triggered || bigShift) this.nextBlink = Math.max(this.nextBlink, 1.5)
       else this.nextBlink = this.rand() < DOUBLE_BLINK ? 0.3 : 2 + this.rand() * 4
     }
@@ -532,11 +566,12 @@ export class Live2dMotion {
     this.wasAsleep = asleep
     this.micro = f.calm || asleep ? NO_MICRO : this.gestures.step(dt, idle)
     if (this.micro.blink) {
-      this.blinkFor = Math.max(this.blinkFor, BLINK_S)
+      this.startBlink()
       this.nextBlink = Math.max(this.nextBlink, 1.5)
     }
     this.microSmile += (this.micro.smile - this.microSmile) * (1 - Math.exp(-dt * 6))
-    const open = asleep || this.blinkFor > 0 || f.face?.shut ? 0 : 1
+    const shut = asleep || f.face?.shut
+    const open = shut ? 0 : this.blinkFor <= 0 ? 1 : this.rig.deform ? softBlinkOpen(this.blinkFor) : 0
     this.blinkFor = Math.max(0, this.blinkFor - dt)
 
     // A poke opens the mouth for a moment and brings a smile for a few seconds, and one of three reactions.
@@ -556,7 +591,7 @@ export class Live2dMotion {
     // Mood eases in, so state changes do not snap the face.
     const happy = s.state === 'happy' || s.emotion === 'happy'
     const down = s.state === 'sad' || s.state === 'worried' || s.emotion === 'sad' || s.emotion === 'worried'
-    const moodTo = happy ? 1 : Math.min(1, Math.max(this.smile * 3, this.microSmile))
+    const moodTo = happy ? 1 : down && this.rig.deform ? -0.7 : Math.min(1, Math.max(this.smile * 3, this.microSmile))
     const browTo = moodTo > 0 ? moodTo * 0.8 : down ? -0.8 : s.state === 'thinking' ? 0.4 : 0
     const km = 1 - Math.exp(-dt * 8)
     this.mood += (moodTo - this.mood) * km
