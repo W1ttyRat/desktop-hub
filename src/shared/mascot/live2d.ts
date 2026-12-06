@@ -396,7 +396,7 @@ const RANGES: Record<string, readonly [number, number]> = {
   ParamAngleX: [-30, 30], ParamAngleY: [-30, 30], ParamAngleZ: [-30, 30], ParamBodyAngleZ: [-10, 10], ParamBodyAngleX: [-10, 10],
   ParamEyeBallX: [-1, 1], ParamEyeBallY: [-1, 1], ParamEyeLOpen: [0, 1], ParamEyeROpen: [0, 1],
   ParamMouthOpenY: [0, 1], ParamMouthForm: [-1, 1], ParamBrowLY: [-1, 1], ParamBrowRY: [-1, 1],
-  ParamBreath: [0, 1], ParamArmThinkL: [0, 1], ParamBodyAngleY: [-10, 10],
+  ParamBreath: [0, 1], ParamArmThinkL: [0, 1], ParamArmWaveL: [0, 1], ParamArmWaveR: [0, 1], ParamBodyAngleY: [-10, 10],
   ParamArmLA: [-1, 1], ParamArmLB: [-1, 1], ParamArmRA: [-1, 1], ParamArmRB: [-1, 1], ParamHandL: [-1, 1], ParamHandR: [-1, 1],
   ParamHandPoseL: [0, 3], ParamHandPoseR: [0, 3], ParamCheek: [0, 1], ParamBrowLAngle: [-1, 1], ParamBrowRAngle: [-1, 1],
   ParamBrowLForm: [-1, 1], ParamBrowRForm: [-1, 1], ParamEyeLSmile: [0, 1], ParamEyeRSmile: [0, 1], ParamTear: [0, 1]
@@ -464,6 +464,8 @@ export class Live2dMotion {
   private mood = 0
   private brow = 0
   private think = 0
+  private waveL = 0
+  private waveR = 0
   private readonly face = Object.fromEntries(FACE_KEYS.map((k) => [k, 0])) as Record<(typeof FACE_KEYS)[number], number>
   private poseKey = ''
   private poseT = 0
@@ -518,11 +520,12 @@ export class Live2dMotion {
   }
 
   /** The arm, blush and brow-tilt parameters of a rig that has them, from the eased face. */
-  private armParams(handPose: number): Record<string, number> {
+  // shortcut: no shoulder, elbow or hand pose output (armL.. in mood.ts and live2dPose.ts): only the painted wave arms.
+  private armParams(): Record<string, number> {
     const q = this.face
     return {
-      ParamArmLA: q.armL, ParamArmLB: q.elbowL, ParamArmRA: q.armR, ParamArmRB: q.elbowR,
-      ParamHandL: q.handL, ParamHandR: q.handR, ParamHandPoseL: handPose, ParamHandPoseR: handPose,
+      // The wrist parameter swings the painted forearm; without that arm it stays still.
+      ParamArmWaveL: this.waveL, ParamArmWaveR: this.waveR, ParamHandL: q.handL * this.waveL, ParamHandR: q.handR * this.waveR,
       ParamCheek: q.blush, ParamBrowLAngle: q.tilt, ParamBrowRAngle: q.tilt, ParamBodyAngleY: q.lean * LEAN_DEG,
       ParamEyeLSmile: q.smile, ParamEyeRSmile: q.smile, ParamBrowLForm: q.browForm, ParamBrowRForm: q.browForm, ParamTear: q.tear
     }
@@ -649,6 +652,9 @@ export class Live2dMotion {
     this.mood += (moodTo - this.mood) * km
     this.brow += (browTo - this.brow) * km
     this.think = ease(this.think, s.state === 'thinking' ? 1 : 0, THINK_RATE, dt)
+    // An arm swap, so it is on or off and crossfades fast like the thinking arm; calm mode scales it below the threshold.
+    this.waveL = ease(this.waveL, (f.face?.waveL ?? pf.waveL ?? 0) > 0.5 ? 1 : 0, THINK_RATE, dt)
+    this.waveR = ease(this.waveR, (f.face?.waveR ?? pf.waveR ?? 0) > 0.5 ? 1 : 0, THINK_RATE, dt)
     const kf = 1 - Math.exp(-dt * FACE_RATE)
     const face = this.face
     for (const key of FACE_KEYS) face[key] += ((f.face?.[key] ?? 0) + (this.micro.face[key] ?? 0) + (pf[key] ?? 0) - face[key]) * kf
@@ -694,7 +700,7 @@ export class Live2dMotion {
       ParamBrowRY: brow,
       // Volt's painted thinking arm; models without the parameter ignore it.
       ParamArmThinkL: this.think,
-      ...(this.rig.arms ? this.armParams(Math.round(f.face?.hand ?? pf.hand ?? 0)) : {})
+      ...(this.rig.arms ? this.armParams() : {})
     }
   }
 }

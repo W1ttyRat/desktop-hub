@@ -39,6 +39,9 @@ export interface MoodFace {
   handR?: number
   /** Hand pose 0 open, 1 fist, 2 relaxed, 3 pointing; not eased, both hands. */
   hand?: number
+  /** Painted waving arm per side (screen left / right), shown above 0.5; `handL`/`handR` swing its forearm. */
+  waveL?: number
+  waveR?: number
 }
 
 /** The numeric face keys that only a rig with arms uses. */
@@ -135,6 +138,10 @@ const cheer: Gesture = (u) => {
       elbowL: up * 0.8,
       elbowR: up * 0.8,
       hand: up > 0.3 ? 1 : 0,
+      waveL: up > 0.3 ? 1 : 0,
+      waveR: up > 0.3 ? 1 : 0,
+      handL: Math.sin(u * 11) * up,
+      handR: Math.sin(u * 11) * up,
       blush: track(u, [[0.2, 0], [0.7, 0.8], [3, 0.8], [3.6, 0]]),
       smile: track(u, [[0.1, 0], [0.4, 1], [3, 1], [3.6, 0]]),
       browForm: 1

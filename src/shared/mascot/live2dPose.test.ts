@@ -35,8 +35,9 @@ describe('poseShow', () => {
     expect(poseShow('leave', 0.25, true).fx).toEqual([])
   })
   it('waves with the wrist and stretches with both arms', () => {
-    const w = [0.4, 0.5, 0.6].map((e) => poseShow('wave', e, false).face.handL)
+    const w = [0.4, 0.5, 0.6].map((e) => poseShow('wave', e, false).face.handR)
     expect(new Set(w).size).toBe(3)
+    expect(poseShow('wave', 0.5, false).motion).toEqual({ dy: 0, dx: 0, rot: 0, sx: 1, sy: 1 })
     expect(poseShow('stretch', 1.5, false).face.armR).toBe(1)
     expect(poseShow('stand', 1, false)).toEqual({ face: {}, motion: null, alpha: 1, fx: [] })
   })
@@ -47,21 +48,23 @@ describe('poseShow', () => {
 })
 
 describe('Volt arms', () => {
-  it('drives the arm parameters for a wave and leaves other rigs alone', () => {
-    const volt = play('volt', 'wave', 1)
-    expect(volt.ParamArmLA).toBeGreaterThan(0.5)
-    expect(volt.ParamArmLB).toBeGreaterThan(0.7)
-    expect(play('shard', 'wave', 1).ParamArmLA).toBeUndefined()
-  })
-  it('keeps arms still in calm mode', () => {
-    expect(play('volt', 'dance', 1, true).ParamArmLA).toBe(0)
-  })
-  it('stays inside the parameter ranges', () => {
-    for (const pose of ['surprised', 'dance', 'stretch', 'arrive']) {
-      const o = play('volt', pose, 2)
-      expect(Math.abs(o.ParamArmLA)).toBeLessThanOrEqual(1)
-      expect(o.ParamHandPoseL).toBeLessThanOrEqual(3)
+  it('never bends the model shoulders, elbows or hand poses', () => {
+    for (const pose of ['wave', 'stretch', 'arrive']) {
+      const o = play('volt', pose, 1)
+      expect(Object.keys(o).filter((k) => /^Param(Arm[LR][AB]|HandPose)/.test(k))).toEqual([])
     }
+  })
+  it('waves with the painted right arm only and keeps both wrists still otherwise', () => {
+    const wave = play('volt', 'wave', 1)
+    expect(wave.ParamArmWaveR).toBeGreaterThan(0.99)
+    expect(wave.ParamArmWaveL).toBe(0)
+    expect(wave.ParamHandR).not.toBe(0)
+    const stretch = play('volt', 'stretch', 1)
+    expect([stretch.ParamArmWaveL, stretch.ParamArmWaveR, Math.abs(stretch.ParamHandL), Math.abs(stretch.ParamHandR)]).toEqual([0, 0, 0, 0])
+  })
+  it('cheers with both painted arms', () => {
+    const face = moodFrame('happy', 0, 1).face
+    expect([face.waveL, face.waveR]).toEqual([1, 1])
   })
 })
 

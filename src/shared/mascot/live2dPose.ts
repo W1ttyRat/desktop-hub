@@ -43,7 +43,9 @@ export function poseShow(pose: Pose, e: number, calm: boolean): PoseShow {
       const up = track(e, [[0, 0], [0.3, 1]])
       return {
         ...none(),
-        face: { armL: 0.7 * up, elbowL: 0.9 * up, handL: Math.sin(e * 9) * 0.5 * up, headZ: 0.3 * up, brow: 0.2 * up, blush: 0.4 * up }
+        // Only the arm waves; without this the clip's own wobble rocks the whole figure.
+        motion: body({}),
+        face: { waveR: 1, handR: Math.sin(e * 9) * up, headZ: 0.3 * up, brow: 0.2 * up, blush: 0.4 * up }
       }
     }
     case 'stretch': {
