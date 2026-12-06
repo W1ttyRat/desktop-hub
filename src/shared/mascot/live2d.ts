@@ -64,6 +64,8 @@ export interface Rig {
   halo: boolean
   /** Deforming eyelid and a mouth with a sad form (-1): eased half-open blink, negative form while down. */
   deform?: boolean
+  /** The model's own physics moves the hair, so the code writes no `ParamHair*`. */
+  physicsHair?: boolean
 }
 
 /**
@@ -91,7 +93,8 @@ const BUILTIN_RIGS: Record<BuiltinLive2d, Rig> = {
     walkModel: true,
     seat: { y: 640, height: 0.74 },
     halo: false,
-    deform: true
+    deform: true,
+    physicsHair: true
   },
   nyx: {
     walk: 0.64,
@@ -391,6 +394,7 @@ const RANGES: Record<string, readonly [number, number]> = {
   ParamMouthOpenY: [0, 1], ParamMouthForm: [-1, 1], ParamBrowLY: [-1, 1], ParamBrowRY: [-1, 1],
   ParamBreath: [0, 1], ParamArmThinkL: [0, 1]
 }
+const HAIR_PARAMS = ['ParamHairSide', 'ParamHairFront', 'ParamHairBack']
 /** Eyelid opening 0..1 over a soft blink; `left` is the time still to go. */
 export function softBlinkOpen(left: number): number {
   const p = clamp(1 - left / SOFT_BLINK_S, 0, 1)
@@ -475,6 +479,7 @@ export class Live2dMotion {
 
   step(f: Live2dFrame, dtRaw: number): Record<string, number> {
     const out = this.frame(f, dtRaw)
+    if (this.rig.physicsHair) for (const k of HAIR_PARAMS) delete out[k]
     for (const k in out) {
       const r = RANGES[k]
       if (r) out[k] = clamp(out[k], r[0], r[1])

@@ -500,6 +500,10 @@ describe('Volt deforming rig', () => {
     expect(run(new Live2dMotion('volt'), frame({ state: 'worried' }), 1).ParamMouthForm).toBeLessThan(-0.5)
     expect(run(new Live2dMotion('shard'), frame({ state: 'worried' }), 1).ParamMouthForm).toBeGreaterThanOrEqual(0)
   })
+  it('leaves the hair to the model physics, but not for Shard', () => {
+    expect(run(new Live2dMotion('volt'), frame(), 0.5)).not.toHaveProperty('ParamHairSide')
+    expect(run(new Live2dMotion('shard'), frame(), 0.5)).toHaveProperty('ParamHairSide')
+  })
   it('never leaves the documented ranges', () => {
     const m = new Live2dMotion('volt', () => 0.5)
     for (const state of ['happy', 'worried', 'talking', 'sleeping'] as const) {

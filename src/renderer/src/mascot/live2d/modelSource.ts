@@ -3,7 +3,7 @@ import { isPackId, type PackPose } from '@shared/packs/manifest'
 import type { Live2dModelId } from '@shared/mascot/live2d'
 import { packById } from '../packs'
 
-const files = import.meta.glob('../../../../../resources/live2d/*/*.{moc3,png}', { query: '?url', import: 'default' }) as Record<string, () => Promise<string>>
+const files = import.meta.glob('../../../../../resources/live2d/*/*.{moc3,png,json}', { query: '?url', import: 'default' }) as Record<string, () => Promise<string>>
 
 async function urlOf(end: string): Promise<string> {
   const key = Object.keys(files).find((k) => k.endsWith(end))
@@ -14,13 +14,16 @@ async function urlOf(end: string): Promise<string> {
 export interface ModelSource {
   moc: string
   textures: string[]
+  /** Physics file of a built-in model that has one (Volt). */
+  physics?: string
   /** Frees the URLs once the model has loaded. */
   release(): void
 }
 
 async function builtinSource(id: Live2dModelId): Promise<ModelSource> {
   const [moc, texture] = await Promise.all([urlOf(`/live2d/${id}/${id}.moc3`), urlOf(`/live2d/${id}/texture_00.png`)])
-  return { moc, textures: [texture], release: () => {} }
+  const physics = Object.keys(files).some((k) => k.endsWith(`/live2d/${id}/${id}.physics3.json`)) ? await urlOf(`/live2d/${id}/${id}.physics3.json`) : undefined
+  return { moc, textures: [texture], physics, release: () => {} }
 }
 
 /** A pack's model ids are `pack:<slug>` (standing) and `pack:<slug>#walk` / `#sit`. */

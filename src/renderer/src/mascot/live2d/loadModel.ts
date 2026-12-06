@@ -54,7 +54,7 @@ export async function loadModel(id: Live2dModelId, onLost: () => void): Promise<
   install({ ShaderSystem })
   // Settings are built here: Vite renames the files, so the relative paths of a model3.json would not resolve.
   const source = await modelSource(id)
-  const settings = new Cubism4ModelSettings({ url: document.baseURI, Version: 3, FileReferences: { Moc: source.moc, Textures: source.textures } })
+  const settings = new Cubism4ModelSettings({ url: document.baseURI, Version: 3, FileReferences: { Moc: source.moc, Textures: source.textures, Physics: source.physics } })
   // Every path is a whole URL already; the library's own resolving would mangle a pack's blob URLs.
   settings.resolveURL = (path: string) => path
   const model = await Live2DModel.from(settings, { autoInteract: false, autoUpdate: false }).finally(() => source.release())
