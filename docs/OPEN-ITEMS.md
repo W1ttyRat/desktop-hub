@@ -181,3 +181,8 @@ Verified only by code, tests or automation (or not at all); each still needs a b
 - Done: `AskUserQuestion` shows a card (`QuestionPanel`) with options, multi-select, own answer, steps, Submit and Skip, Markdown previews, keyboard (1-4, arrows, Space, Enter, Esc); `ExitPlanMode` shows the plan with Approve and Keep planning. Answers go back as `updatedInput.answers`; the tool is never always-allowed. Covered by unit tests only.
 - Not checked in a real session: single choice, multi-select, own answer and skip reaching Claude; previews beside the focused option; the answered summary in the transcript (it parses the tool result text for `"question"="answer"` pairs, format inferred, not seen live); tab dot and notification wording; a half-filled answer surviving a tab switch.
 - Not done: answering from the desktop pet (out of scope).
+
+## Volt re-rig (#48)
+- Done: painted thinking arm and face rig fixes exported to `resources/live2d/volt/`. Checked in the running dev app (scratch profile, over CDP): Volt, Volt walk and Volt sit load; thinking, happy, talking, walk and sit on an edge show; brows fine, no blush at rest.
+- Not checked: console errors, the desktop pet window, parameter limits, mouth open and close while talking (the mouth is faint and the lips may not follow), half blink and blink timing, sleepy, surprised and the other new expressions, the user's approval.
+- Not done: deforming eyelid and eased blink, new mouth, wider head and body motion, other arm gestures, other expression shapes, hair, ribbon and coat chains, extended interpolation and walk keys, SDK 4.0 export of everything before the trial ends.

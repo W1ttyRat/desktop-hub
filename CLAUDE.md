@@ -16,6 +16,7 @@ main, electron-store, Vitest.
   - `docs/ARCHITECTURE.md`: only for process, IPC, session or layout design.
   - `docs/live2d-pet-workflow.md`, `docs/mascot-ai-prompts.md`: only for mascot art and rigs.
 - Screenshots only when needed, as small as possible; don't reopen seen images.
+- Art: if you need an image and can't draw it, try the user's local AI image generator (text to image) first.
 
 ## Where to look
 IPC types are in `src/shared/ipc/` (one module per domain), the bridge in `src/preload/index.ts`. Pure logic and its tests are usually in
