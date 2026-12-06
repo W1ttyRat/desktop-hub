@@ -2,7 +2,7 @@ import { FrameLimiter } from '@shared/mascot/frameLimiter'
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { mascotController, MascotController, useFakeVisemes } from './MascotController'
 import { usePointerInteractions } from './usePointerInteractions'
-import { clearLive2dHit, drawLive2d, live2dAnchor, live2dClipReady } from './live2d/live2dPlayer'
+import { clearLive2dHit, drawLive2d, live2dAnchor, live2dFx, live2dClipReady } from './live2d/live2dPlayer'
 import { drawSprite, isPacked, spriteFigure, stripSet } from './spritePlayer'
 import { getArtStyle } from './artStyle'
 import { getCharacter } from './characters'
@@ -16,7 +16,7 @@ import { paintSignature, type FigureAnchor } from './signaturePaint'
 import { signatureOf } from './packs'
 import { DEFAULT_CHARACTER, isBuiltinCharacter } from './pictureLayout'
 import { Signature, signatureMood, stillFrame } from '@shared/mascot/signature'
-import { isMood, moodFrame, type MoodFrame } from '@shared/mascot/mood'
+import { isMood, moodFrame, zzzFx, type MoodFrame } from '@shared/mascot/mood'
 import { nowPlaying } from './mediaState'
 import { themeKeys } from '@shared/mascot/recolor'
 import { isLive2dCharacter, isSeatedModel, LIVE2D_FALLBACK, usesStrip } from '@shared/mascot/live2d'
@@ -264,6 +264,8 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
         // The cast: TypeScript does not see the assignment inside `drawPosed`.
         const shown = playing as MoodFrame | null
         if (shown) drawMoodFx(ctx, shown.fx, s.facing, width, size, colors)
+        const asleep = s.state === 'sleeping' || s.pose === 'sleep' || s.pose === 'laydown_sleep'
+        if (!calmMood) drawMoodFx(ctx, [...(asleep ? zzzFx(t) : []), ...live2dFx()], s.facing, width, size, colors)
         if (!calmMood) drawMoodFx(ctx, patFx(t - patAt, s.patLevel), s.facing, width, size, colors)
       }
       raf = requestAnimationFrame(loop)

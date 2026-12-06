@@ -20,7 +20,7 @@ import {
   type Live2dModelId
 } from '@shared/mascot/live2d'
 import type { MascotInputs } from '@shared/mascot/mascot'
-import type { MoodFace } from '@shared/mascot/mood'
+import type { FxSpot, MoodFace } from '@shared/mascot/mood'
 import { CANVAS_BLEED, GROUND, MASCOT_ASPECT } from '@shared/mascot/rig'
 import { SHARD_AXIS_FRAC, type BodyMotion, type ClipName } from '@shared/mascot/sprites'
 import { onPackRemoved, parameterMap } from '../packs'
@@ -193,6 +193,10 @@ export interface Live2dDraw {
 let lastAnchor: FigureAnchor | null = null
 export const live2dAnchor = (): FigureAnchor | null => lastAnchor
 
+/** Effects of the pose last drawn (sparkles of arriving and leaving). */
+let lastFx: FxSpot[] = []
+export const live2dFx = (): FxSpot[] => lastFx
+
 /** The last Live2D frame drawn, with the body motion it used; null when a strip was drawn instead. */
 let lastDraw: { f: Figure; d: Live2dDraw; m: BodyMotion } | null = null
 let hitCtx: CanvasRenderingContext2D | null = null
@@ -205,6 +209,7 @@ export function drawLive2d(ctx: CanvasRenderingContext2D, d: Live2dDraw): Live2d
   const base = figure(d.char, d.char)
   if (base.status === 'failed') return null
   lastDraw = null
+  lastFx = []
   if (!base.view) return 'loading'
   // Load the other models early, so the first step or sitting down does not wait for them.
   extraModels(d.char).forEach((id) => figure(id, d.char))
@@ -240,7 +245,7 @@ export function drawLive2d(ctx: CanvasRenderingContext2D, d: Live2dDraw): Live2d
     const params = map ? Object.fromEntries(Object.entries(a.params).map(([k, value]) => [map[k] ?? k, value])) : a.params
     v.render(params, { ...at, x: at.x + pad }, Math.min(50, dt * 1000))
     // A model with moving legs only bobs; the standing model keeps the clip's whole-body walk motion.
-    const upright = isSeatedModel(id) ? STILL : own && d.clip === 'walk' ? strideMotion(a.motion.stride) : addMotion(d.motion, a.motion.microBody)
+    const upright = isSeatedModel(id) ? STILL : own && d.clip === 'walk' ? strideMotion(a.motion.stride) : addMotion(a.motion.poseBody.motion ?? d.motion, a.motion.microBody)
     const fx = d.width * SHARD_AXIS_FRAC
     const fy = d.size * GROUND
     const css = (at.scale * d.size) / h
@@ -261,11 +266,13 @@ export function drawLive2d(ctx: CanvasRenderingContext2D, d: Live2dDraw): Live2d
       ctx.rotate(m.rot)
       ctx.scale(m.sx, m.sy)
       ctx.translate(-fx, -fy)
+      ctx.globalAlpha *= a.motion.poseBody.alpha
       ctx.drawImage(v.canvas, 0, 0, full, h, -d.bleed, 0, d.width + 2 * d.bleed, d.size)
     } finally {
       ctx.restore()
     }
     lastDraw = { f, d, m }
+    lastFx = a.motion.poseBody.fx
     // Model px to canvas CSS px, as the picture is drawn above.
     const cssX = (x: number): number => -d.bleed + ((at.x + pad + x * at.scale) * (d.width + 2 * d.bleed)) / full
     const cssY = (y: number): number => ((at.y + y * at.scale) * d.size) / h
@@ -288,6 +295,7 @@ export function drawLive2d(ctx: CanvasRenderingContext2D, d: Live2dDraw): Live2d
 /** A strip frame is drawn instead: the sprite hit-test answers again. */
 export function clearLive2dHit(): void {
   lastDraw = null
+  lastFx = []
 }
 
 /** Is canvas point (x, y) over the last drawn Live2D figure? Null = Live2D is not what was drawn. */
