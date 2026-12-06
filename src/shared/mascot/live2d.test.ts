@@ -467,11 +467,38 @@ describe('parameter smoothness', () => {
     step(frame({ state: 'sleeping' }), 1.5)
     expect(rec.frames).toBeGreaterThan(500)
     // Baseline limits per parameter (angles are in degrees). Lowered by the smoothing in #44.
-    const limit: Record<string, number> = { ParamAngleY: 5, ParamAngleZ: 2.5, ParamStep: 0.4, ParamLegSwing: 0.35, ParamWalk: 0.2 }
+    const limit: Record<string, number> = { ParamAngleY: 5, ParamAngleZ: 2.5, ParamStep: 0.4, ParamLegSwing: 0.35, ParamWalk: 0.2, ParamBodyAngleX: 1 }
     for (const [name, jump] of Object.entries(rec.maxJump)) {
       if (name === 'ParamEyeLOpen' || name === 'ParamEyeROpen') continue
       expect(jump, name).toBeLessThan(limit[name] ?? 0.3)
     }
+  })
+})
+
+describe('walking motion', () => {
+  const range = (f: Live2dFrame, id: string, char: 'shard' | 'volt' = 'volt'): [number, number] => {
+    const m = new Live2dMotion(char, () => 1)
+    run(m, f, 1)
+    const v = Array.from({ length: 120 }, () => m.step(f, 1 / 60)[id])
+    return [Math.min(...v), Math.max(...v)]
+  }
+  it('sways the head and body with the stride, more when running', () => {
+    const [lo, hi] = range(frame({}, 1), 'ParamBodyAngleZ')
+    expect(hi - lo).toBeGreaterThan(1.5)
+    const [rlo, rhi] = range(frame({}, 1.7), 'ParamBodyAngleZ')
+    expect(rhi - rlo).toBeGreaterThan(hi - lo)
+    expect(range(frame({}, 1), 'ParamBodyAngleX')[1]).toBeGreaterThan(1)
+    expect(range(frame({}, 1), 'ParamAngleY')[0]).toBeLessThan(-0.5)
+  })
+  it('stands still when not walking and in calm mode, and stays inside the ranges', () => {
+    expect(Math.abs(range(frame(), 'ParamBodyAngleX')[1])).toBe(0)
+    expect(Math.abs(range({ ...frame({}, 1), calm: true }, 'ParamBodyAngleX')[1])).toBe(0)
+    const [, b] = range(frame({}, 1.7), 'ParamBreath')
+    expect(b).toBeLessThanOrEqual(1)
+  })
+  it('keeps the code front hair swing on Volt, at a lower size', () => {
+    const f = frame({ lookX: 1 })
+    expect(run(new Live2dMotion('volt', () => 1), f, 0.3)).toHaveProperty('ParamHairFront')
   })
 })
 

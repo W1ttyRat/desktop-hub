@@ -389,14 +389,25 @@ const SOFT_BLINK_S = 0.2
 const SOFT_CLOSE = 0.4
 /** Hard ranges of the output ids (docs/volt-rig-guides.md); nothing leaves them whatever the moods add up to. */
 const RANGES: Record<string, readonly [number, number]> = {
-  ParamAngleX: [-30, 30], ParamAngleY: [-30, 30], ParamAngleZ: [-30, 30], ParamBodyAngleZ: [-10, 10],
+  ParamAngleX: [-30, 30], ParamAngleY: [-30, 30], ParamAngleZ: [-30, 30], ParamBodyAngleZ: [-10, 10], ParamBodyAngleX: [-10, 10],
   ParamEyeBallX: [-1, 1], ParamEyeBallY: [-1, 1], ParamEyeLOpen: [0, 1], ParamEyeROpen: [0, 1],
   ParamMouthOpenY: [0, 1], ParamMouthForm: [-1, 1], ParamBrowLY: [-1, 1], ParamBrowRY: [-1, 1],
   ParamBreath: [0, 1], ParamArmThinkL: [0, 1]
 }
 /** What a model's physics reads; it must be written before the physics runs, the rest after. */
 export const PHYSICS_INPUTS: ReadonlySet<string> = new Set(['ParamAngleX', 'ParamAngleY', 'ParamAngleZ', 'ParamBodyAngleX', 'ParamBodyAngleY', 'ParamBodyAngleZ', 'ParamBreath'])
-const HAIR_PARAMS = ['ParamHairSide', 'ParamHairFront', 'ParamHairBack']
+const HAIR_PARAMS = ['ParamHairSide', 'ParamHairBack']
+/** Output ids that are added on top of the model's physics result instead of set (see loadModel). */
+export const ADDED_AFTER_PHYSICS: ReadonlySet<string> = new Set(['ParamHairFront'])
+/** Walking: head and body motion per stride, in parameter degrees at Shard-sized gains (scaled by the rig's angles). */
+const WALK_HEAD_Z = 1.2
+const WALK_HEAD_X = 0.5
+const WALK_NOD = 1.2
+const WALK_BODY_Z = 1.2
+const WALK_BODY_X = 2
+const WALK_BOUNCE = 0.12
+/** Physics hair front: the code's own swing is added on top, this much of it. */
+const FRONT_BOB = 0.6
 /** Eyelid opening 0..1 over a soft blink; `left` is the time still to go. */
 export function softBlinkOpen(left: number): number {
   const p = clamp(1 - left / SOFT_BLINK_S, 0, 1)
@@ -617,6 +628,12 @@ export class Live2dMotion {
     const legSwing = idleSwing * this.sitW * (1 - mw) + beat * mw
     const nod = beat ** 4 * mw
 
+    // Walking and running: the head sways once and nods twice per stride, the body leans and twists, the breath bounces.
+    // Faded with the walk and off in calm mode; a run moves a bit more.
+    const wk = f.calm ? 0 : this.walkW * (1 + this.runW * 0.5) * (1 - this.lie)
+    const sa = Math.sin(this.stride)
+    const ca = Math.cos(this.stride)
+    const wScale = g.angleX / DEFAULT_GAINS.angleX
     const frontTo = this.rig.frontHair === 'nod' ? dy * 0.8 + lift + noise(t, 4) * 0.3 : push * 0.7 + noise(t, 4) * 0.2
     return {
       // Swing is -1..1 (which leg is forward); step lifts the leg on its way forward. Models without legs ignore both.
@@ -624,15 +641,16 @@ export class Live2dMotion {
       ParamStep: Math.cos(this.stride) * this.walkW,
       ParamLegSwing: legSwing,
       // A mood stays within the angles the rig was made for.
-      ParamAngleX: clamp((lx + face.headX) * g.angleX, -g.angleX, g.angleX),
-      ParamAngleY: addWithin(ly * g.angleY - nod * BEAT_NOD + this.doze * breath * SLEEP_NOD, face.headY * g.angleY, -g.dip, g.angleY),
-      ParamAngleZ: addWithin(-lx * g.angleZ + (beat * BEAT_TILT * mw + noise(t * 0.7, 5) * g.sway * (1 - mw)), face.headZ * g.angleZ, -g.angleZ - g.sway, g.angleZ + g.sway),
+      ParamAngleX: clamp((lx + face.headX) * g.angleX, -g.angleX, g.angleX) + sa * WALK_HEAD_X * wk * wScale,
+      ParamAngleY: addWithin(ly * g.angleY - nod * BEAT_NOD + this.doze * breath * SLEEP_NOD, face.headY * g.angleY, -g.dip, g.angleY) - Math.abs(Math.sin(this.stride * 2)) * WALK_NOD * wk * wScale,
+      ParamAngleZ: addWithin(-lx * g.angleZ + (beat * BEAT_TILT * mw + noise(t * 0.7, 5) * g.sway * (1 - mw)), face.headZ * g.angleZ, -g.angleZ - g.sway, g.angleZ + g.sway) + sa * WALK_HEAD_Z * wk * wScale,
       ParamEyeBallX: clamp(ex * 0.7 + face.eyeX * 0.8, -1, 1),
       ParamEyeBallY: clamp(ey * 0.7 + face.eyeY * 0.8, -1, 1),
-      ParamBreath: (breath + 1) / 2,
-      ParamBodyAngleZ: addWithin(bx * g.bodyZ + noise(t * 0.6, 6) * g.bodySway, face.bodyZ * g.bodyZ, -g.bodyZ - g.bodySway, g.bodyZ + g.bodySway),
+      ParamBreath: (breath + 1) / 2 + Math.abs(ca) * WALK_BOUNCE * wk,
+      ParamBodyAngleZ: addWithin(bx * g.bodyZ + noise(t * 0.6, 6) * g.bodySway, face.bodyZ * g.bodyZ, -g.bodyZ - g.bodySway, g.bodyZ + g.bodySway) + sa * WALK_BODY_Z * wk * wScale,
+      ParamBodyAngleX: ca * WALK_BODY_X * wk * wScale,
       ParamHairSide: this.side.step(push + noise(t, 7) * 0.3, dt),
-      ParamHairFront: this.front.step(frontTo, dt),
+      ParamHairFront: this.front.step(frontTo, dt) * (this.rig.physicsHair ? FRONT_BOB : 1),
       ParamHairBack: this.coat.step(push * 0.7 + noise(t * 0.8, 8) * 0.3, dt),
       ParamEyeLOpen: open,
       ParamEyeROpen: open,

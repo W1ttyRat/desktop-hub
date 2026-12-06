@@ -11,6 +11,7 @@ import { initialMascot, type MascotInputs } from '@shared/mascot/mascot'
 import type { Facing, Pose } from '@shared/mascot/pose'
 import { forcedPoseWins } from '@shared/pet/desktop'
 import { ZapFx } from '@shared/mascot/zap'
+import { fakeViseme } from '@shared/mascot/fakeViseme'
 import { applyTest, type TestAnim } from '@shared/mascot/testAnim'
 import { NO_BREAK, type BreakState } from '@shared/pet/breaks'
 import { petFps } from './mascot/roamSettings'
@@ -54,19 +55,33 @@ function Pet(): React.JSX.Element {
     let forced: { pose: Pose | null; facing: Facing | null } = { pose: null, facing: null }
     // Phase 60: a test animation from the Mascot page beats every other pose.
     let test: TestAnim | null = null
+    // The HUD makes the mouth shapes; hidden, its timers are throttled, so a stale shape is replaced here while talking.
+    let visemeAt = performance.now()
+    let fake: number | null = null
+    const show = (i: MascotInputs): void => petController.set(fake !== null && i.isTalking ? { ...i, visemeIndex: fake } : i)
     const render = (): void => {
       if (test) {
-        petController.set(applyTest({ ...lastIn, facing: 1 }, test))
+        show(applyTest({ ...lastIn, facing: 1 }, test))
         return
       }
       if (forced.pose && forcedPoseWins(forced.pose, walking)) {
-        petController.set({ ...lastIn, pose: forced.pose, facing: forced.facing ?? facing })
+        show({ ...lastIn, pose: forced.pose, facing: forced.facing ?? facing })
         return
       }
       const pose: Pose = walking ? 'walk' : performance.now() < waveUntil ? 'wave' : lastIn.state === 'sleeping' ? 'sleep' : 'stand'
-      petController.set({ ...lastIn, pose, facing })
+      show({ ...lastIn, pose, facing })
     }
+    const visemeTimer = window.setInterval(() => {
+      const next = fakeViseme(lastIn.isTalking, visemeAt, performance.now(), Math.random)
+      if (next === null && fake === null) return
+      fake = next
+      render()
+    }, 110)
     const offInputs = window.hub.pet.onInputs((i) => {
+      if (i.visemeIndex !== lastIn.visemeIndex || i.isTalking !== lastIn.isTalking) {
+        visemeAt = performance.now()
+        fake = null
+      }
       lastIn = i
       render()
     })
@@ -171,6 +186,7 @@ function Pet(): React.JSX.Element {
     window.addEventListener('mousedown', onDown)
     window.addEventListener('mouseup', onUp)
     return () => {
+      window.clearInterval(visemeTimer)
       offInputs()
       offRoam()
       offPose()
