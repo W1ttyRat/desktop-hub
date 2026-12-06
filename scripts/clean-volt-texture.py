@@ -22,5 +22,13 @@ for path in sys.argv[1:]:
     roi[..., :3] = cv2.inpaint(roi[..., :3].copy(), mask, 4, cv2.INPAINT_TELEA)
     repainted = int(mask.sum())
 
+    # Thinking arm (bottom-left piece, atlas px): the painted art has no dark outline, so draw one along its alpha edge.
+    ax0, ay0, ax1, ay1 = 60, 1660, 320, 1990
+    arm = img[ay0:ay1, ax0:ax1]
+    solid = (arm[..., 3] > 128).astype(np.uint8)
+    rim = (solid > 0) & (cv2.erode(solid, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))) == 0)
+    w = cv2.GaussianBlur(rim.astype(np.float32), (0, 0), 0.8)[..., None] * 0.9
+    arm[..., :3] = (arm[..., :3] * (1 - w) + arm[..., :3] * 0.28 * w).astype(np.uint8)
+
     cv2.imwrite(path, img, [cv2.IMWRITE_PNG_COMPRESSION, 9])
     print(path, repainted, "px changed")
