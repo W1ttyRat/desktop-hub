@@ -344,9 +344,11 @@ export function moodFrame(mood: Mood, variant: number, elapsed: number, calm = f
 }
 
 /** Floating "Z"s above a sleeping head, one after another. Time `t` in seconds. */
-export function zzzFx(t: number): FxSpot[] {
+export function zzzFx(t: number, lying = false): FxSpot[] {
+  // A lying head is low and to the left (see `lieMotion`).
+  const [x, y] = lying ? [0.18, 0.58] : [0.62, 0.2]
   return [0, 1, 2].map((i) => {
     const k = (t / 3 + i / 3) % 1
-    return { shape: 'zzz' as const, x: 0.62 + k * 0.14 + Math.sin(k * 6 + i) * 0.02, y: 0.2 - k * 0.15, r: 0.014 + k * 0.016, alpha: Math.sin(k * Math.PI) }
+    return { shape: 'zzz' as const, x: x + k * 0.14 + Math.sin(k * 6 + i) * 0.02, y: y - k * 0.15, r: 0.014 + k * 0.016, alpha: Math.sin(k * Math.PI) }
   })
 }

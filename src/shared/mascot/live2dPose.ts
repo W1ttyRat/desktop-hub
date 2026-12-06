@@ -98,7 +98,7 @@ export function poseShow(pose: Pose, e: number, calm: boolean): PoseShow {
       return {
         face: { ...hello, brow: 0.3, mouth: 0.2 * k, blush: 0.5 * k },
         // Beams in as a thin tall column that settles into the figure.
-        motion: body({ sx: track(e, [[0, 0.15], [0.25, 1.06], [BEAM_S, 1]]), sy: track(e, [[0, 1.25], [0.25, 0.96], [BEAM_S, 1]]), dy: calm ? 0 : -0.04 * (1 - k) ** 2 }),
+        motion: body(calm ? {} : { sx: track(e, [[0, 0.15], [0.25, 1.06], [BEAM_S, 1]]), sy: track(e, [[0, 1.25], [0.25, 0.96], [BEAM_S, 1]]), dy: -0.04 * (1 - k) ** 2 }),
         alpha: track(e, [[0, 0], [0.3, 1]]),
         fx: calm || k >= 1 ? [] : burst(k, false, fade(k))
       }
@@ -109,7 +109,7 @@ export function poseShow(pose: Pose, e: number, calm: boolean): PoseShow {
       return {
         face: { ...bye, mouth: 0.2, brow: 0.2 },
         // Squeezes into a tall thin column that rises, shrinks and fades.
-        motion: body({ sx: track(e, [[0, 1], [0.12, 1.05], [BEAM_S, 0.08]]), sy: track(e, [[0, 1], [0.12, 0.93], [BEAM_S, 1.5]]), dy: calm ? 0 : -0.12 * k * k }),
+        motion: body(calm ? {} : { sx: track(e, [[0, 1], [0.12, 1.05], [BEAM_S, 0.08]]), sy: track(e, [[0, 1], [0.12, 0.93], [BEAM_S, 1.5]]), dy: -0.12 * k * k }),
         alpha: track(e, [[0, 1], [0.1, 1], [BEAM_S, 0]]),
         fx: calm || k >= 1 ? [] : burst(k, true, fade(k))
       }

@@ -265,7 +265,7 @@ export function SpriteMascot({ controller = mascotController, size: sizeProp, pl
         const shown = playing as MoodFrame | null
         if (shown) drawMoodFx(ctx, shown.fx, s.facing, width, size, colors)
         const asleep = s.state === 'sleeping' || s.pose === 'sleep' || s.pose === 'laydown_sleep'
-        if (!calmMood) drawMoodFx(ctx, [...(asleep ? zzzFx(t) : []), ...live2dFx()], s.facing, width, size, colors)
+        if (!calmMood) drawMoodFx(ctx, [...(asleep ? zzzFx(t, s.pose.startsWith('laydown')) : []), ...live2dFx()], s.facing, width, size, colors)
         if (!calmMood) drawMoodFx(ctx, patFx(t - patAt, s.patLevel), s.facing, width, size, colors)
       }
       raf = requestAnimationFrame(loop)

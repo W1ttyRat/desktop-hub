@@ -33,6 +33,7 @@ describe('poseShow', () => {
     expect(poseShow('leave', 0.5, true).alpha).toBe(0)
     expect(poseShow('leave', 0.25, false).fx.length).toBeGreaterThan(0)
     expect(poseShow('leave', 0.25, true).fx).toEqual([])
+    for (const pose of ['arrive', 'leave'] as const) expect(poseShow(pose, 0.1, true).motion).toEqual({ dy: 0, dx: 0, rot: 0, sx: 1, sy: 1 })
   })
   it('waves with the wrist and stretches with both arms', () => {
     const w = [0.4, 0.5, 0.6].map((e) => poseShow('wave', e, false).face.handR)
@@ -87,6 +88,8 @@ describe('zzz', () => {
   it('floats up and fades in and out', () => {
     const z = zzzFx(0)
     expect(z).toHaveLength(3)
+    const low = zzzFx(0, true)
+    expect(low.every((s, i) => s.x < z[i].x && s.y > z[i].y)).toBe(true)
     expect(zzzFx(1.5).every((s) => s.alpha >= 0 && s.alpha <= 1)).toBe(true)
   })
 })
