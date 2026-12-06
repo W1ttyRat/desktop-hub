@@ -203,3 +203,5 @@ Verified only by code, tests or automation (or not at all); each still needs a b
 - Weak spots in g20: the smile arch is shallow (coarse lash meshes), the curve effects are a few pixels at pet size.
 - No code drives `ParamTear`, `ParamBrowLForm`/`RForm` or `ParamEyeLSmile`/`RSmile` yet (`live2d.ts`), so they never show in the app.
 - Walk ghosting, cause not found: Cubism Core 5.1.0 over a full stride gives no drawable of `volt-walk.moc3` a partial opacity, render order is far leg < tails < near leg, no masks, and the atlas legs are solid. Look in the app renderer next.
+- Seen in the app loader (model height 1800 px, not the pet window): tears and closed smile work, ribbon and coat respond; blink curve is only about 2 px, brow Form -1 and +1 look alike, open-eye smile is very subtle.
+- Skirt hole behind the coat swing: painted into the atlas by scripts/clean-volt-texture.py; 0 transparent pixels with coat physics. A dark patch of the old skirt art may peek out at coat +1.
