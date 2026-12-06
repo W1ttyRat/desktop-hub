@@ -1,4 +1,4 @@
-"""Phase 45: removes what the layer split left in Volt's texture atlas: marks on the forehead of the face piece.
+"""Phase 45: fixes what the layer split left in Volt's texture atlas: forehead marks, arm outline, a hole in the skirt.
 Edits the exported atlas in place, so run it again after every Cubism re-export (needs numpy and opencv-python):
 python scripts/clean-volt-texture.py <texture_00.png>..."""
 import sys
@@ -29,6 +29,15 @@ for path in sys.argv[1:]:
     rim = (solid > 0) & (cv2.erode(solid, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))) == 0)
     w = cv2.GaussianBlur(rim.astype(np.float32), (0, 0), 0.8)[..., None] * 0.9
     arm[..., :3] = (arm[..., :3] * (1 - w) + arm[..., :3] * 0.28 * w).astype(np.uint8)
+
+    # Skirt (atlas px): a rectangle was left unpainted where the coat hides it at rest. Fill it along the slant of the pleat.
+    y0, y1, k = 978, 1017, 0.18
+    for y in range(y0 + 1, y1):
+        t = (y - y0) / (y1 - y0)
+        for x in range(1296, 1313):
+            top = img[y0, round(x - k * (y - y0))].astype(float)
+            bottom = img[y1, round(x + k * (y1 - y))].astype(float)
+            img[y, x] = np.round(top * (1 - t) + bottom * t)
 
     cv2.imwrite(path, img, [cv2.IMWRITE_PNG_COMPRESSION, 9])
     print(path, repainted, "px changed")
