@@ -87,3 +87,20 @@ describe('zzz', () => {
     expect(zzzFx(1.5).every((s) => s.alpha >= 0 && s.alpha <= 1)).toBe(true)
   })
 })
+
+describe('mood face details', () => {
+  const hold = (char: 'volt' | 'shard', mood: 'happy' | 'sad', at: number): Record<string, number> => {
+    const m = new Live2dMotion(char)
+    const f = { ...frame('stand'), face: moodFrame(mood, 0, at).face }
+    let out = m.step(f, 1 / 60)
+    for (let i = 0; i < 60; i++) out = m.step(f, 1 / 60)
+    return out
+  }
+  it('smiles with the eyes when happy and cries when sad, Volt only', () => {
+    expect(hold('volt', 'happy', 1).ParamEyeLSmile).toBeGreaterThan(0.8)
+    expect(hold('volt', 'happy', 1).ParamBrowLForm).toBeGreaterThan(0.8)
+    expect(hold('volt', 'sad', 3).ParamTear).toBeGreaterThan(0.8)
+    expect(hold('volt', 'sad', 3).ParamBrowRForm).toBeLessThan(-0.5)
+    expect(hold('shard', 'sad', 3).ParamTear).toBeUndefined()
+  })
+})

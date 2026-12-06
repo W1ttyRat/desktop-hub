@@ -26,6 +26,10 @@ export interface MoodFace {
   blush?: number
   tilt?: number
   lean?: number
+  /** Eye smile 0..1, brow bend -1..1 (+1 happy arch) and tears 0..1. */
+  smile?: number
+  browForm?: number
+  tear?: number
   /** Shoulder and elbow per side, -1..1 (0 = hanging), and the wrist, -1..1. */
   armL?: number
   armR?: number
@@ -38,7 +42,7 @@ export interface MoodFace {
 }
 
 /** The numeric face keys that only a rig with arms uses. */
-export const ARM_KEYS = ['blush', 'tilt', 'lean', 'armL', 'armR', 'elbowL', 'elbowR', 'handL', 'handR'] as const
+export const ARM_KEYS = ['blush', 'tilt', 'lean', 'armL', 'armR', 'elbowL', 'elbowR', 'handL', 'handR', 'smile', 'browForm', 'tear'] as const
 
 export type FxShape = 'sparkle' | 'heart' | 'drop' | 'question' | 'dot' | 'puff' | 'zzz' | 'bang'
 
@@ -131,7 +135,9 @@ const cheer: Gesture = (u) => {
       elbowL: up * 0.8,
       elbowR: up * 0.8,
       hand: up > 0.3 ? 1 : 0,
-      blush: track(u, [[0.2, 0], [0.7, 0.8], [3, 0.8], [3.6, 0]])
+      blush: track(u, [[0.2, 0], [0.7, 0.8], [3, 0.8], [3.6, 0]]),
+      smile: track(u, [[0.1, 0], [0.4, 1], [3, 1], [3.6, 0]]),
+      browForm: 1
     },
     fx
   }
@@ -155,7 +161,9 @@ const sway: Gesture = (u) => {
       armR: 0.2 - side * 0.45,
       elbowL: 0.3,
       elbowR: 0.3,
-      blush: 0.9
+      blush: 0.9,
+      smile: track(u, [[0.2, 0], [0.55, 1], [2.4, 1], [2.9, 0]]),
+      browForm: 1
     },
     fx: rising(u, 'heart', 4, 0.5, 0.42, 1.5)
   }
@@ -187,6 +195,7 @@ const fret: Gesture = (u) => {
       hand: hold > 0.5 ? 1 : 0,
       tilt: -0.9 * hold,
       lean: 0.3 * hold,
+      browForm: -hold,
       blush: 0
     },
     fx: drop === null ? [] : [{ shape: 'drop', x: 0.76, y: 0.12 + drop * drop * 0.09, r: 0.024, alpha: fade(drop) }]
@@ -215,7 +224,7 @@ const slump: Gesture = (u) => {
   const tear = span(u, 2.4, 1.8)
   return {
     motion: { ...squash(still(), track(u, [[0, 0], [0.6, 0.012], [1.7, -0.024], [4.4, -0.02], [5.5, 0]])), rot: -down * 0.018 },
-    face: { ...rest(), headY: -down * 0.55, headZ: -down * 0.55, bodyZ: -down * 0.4, eyeY: -down * 0.6, mouth: track(u, [[0.7, 0], [1.1, 0.25], [1.8, 0]]), shut: u > 1.4 && u < 2.1, armL: -0.35 * down, armR: -0.35 * down, tilt: -0.9 * Math.max(0, down), lean: 0.8 * down },
+    face: { ...rest(), headY: -down * 0.55, headZ: -down * 0.55, bodyZ: -down * 0.4, eyeY: -down * 0.6, mouth: track(u, [[0.7, 0], [1.1, 0.25], [1.8, 0]]), shut: u > 1.4 && u < 2.1, armL: -0.35 * down, armR: -0.35 * down, tilt: -0.9 * Math.max(0, down), lean: 0.8 * down, browForm: -Math.max(0, down), tear: track(u, [[2, 0], [2.4, 1], [4.4, 1], [5.5, 0]]) },
     fx: tear === null ? [] : [{ shape: 'drop', x: 0.58, y: 0.2 + tear * tear * 0.12, r: 0.019, alpha: fade(tear) }]
   }
 }
@@ -229,7 +238,7 @@ const mope: Gesture = (u) => {
   const hug = track(u, [[0, 0], [0.7, 1], [4.4, 1], [5.5, 0]])
   return {
     motion: { ...squash(still(), -0.018 * away), dy: 0 },
-    face: { ...rest(), headX: shake - 0.15 * away, headY: -0.4 * away, headZ: -0.2 * away, eyeX: -0.5 * away, eyeY: -0.45 * away, shut: u > 1.3 && u < 3, armL: 0.15 * hug, armR: 0.15 * hug, elbowL: 0.9 * hug, elbowR: 0.9 * hug, hand: hug > 0.5 ? 2 : 0, tilt: -0.7 * hug, lean: 0.4 * hug, blush: 0.3 * hug },
+    face: { ...rest(), headX: shake - 0.15 * away, headY: -0.4 * away, headZ: -0.2 * away, eyeX: -0.5 * away, eyeY: -0.45 * away, shut: u > 1.3 && u < 3, armL: 0.15 * hug, armR: 0.15 * hug, elbowL: 0.9 * hug, elbowR: 0.9 * hug, hand: hug > 0.5 ? 2 : 0, tilt: -0.7 * hug, lean: 0.4 * hug, blush: 0.3 * hug, browForm: -hug },
     fx: puff === null ? [] : [{ shape: 'puff', x: 0.2 - puff * 0.1, y: 0.25 + puff * 0.04, r: 0.018 + puff * 0.022, alpha: fade(puff) * 0.7 }]
   }
 }
@@ -272,7 +281,7 @@ const bounce: Gesture = (u) => {
   const burst = span(u, 0.3, 1)
   return {
     motion: { ...squash(still(), track(u, [[0, 0], [0.14, -0.025], [0.45, 0.01], [0.75, -0.015], [1, 0]])), dy: -hop * 0.035 },
-    face: { ...rest(), headY: hop * 0.3, headZ: track(u, [[0.5, 0], [1.1, -0.5], [2.2, 0.3], [3, 0]]), brow: 0.25, mouth: track(u, [[0.15, 0], [0.3, 0.6], [1.4, 0.2], [1.8, 0]]), armL: hop * 0.8, armR: hop * 0.8, elbowL: hop * 0.5, elbowR: hop * 0.5, blush: track(u, [[0.1, 0], [0.5, 0.7], [2.4, 0.7], [3, 0]]) },
+    face: { ...rest(), headY: hop * 0.3, headZ: track(u, [[0.5, 0], [1.1, -0.5], [2.2, 0.3], [3, 0]]), brow: 0.25, mouth: track(u, [[0.15, 0], [0.3, 0.6], [1.4, 0.2], [1.8, 0]]), armL: hop * 0.8, armR: hop * 0.8, elbowL: hop * 0.5, elbowR: hop * 0.5, blush: track(u, [[0.1, 0], [0.5, 0.7], [2.4, 0.7], [3, 0]]), smile: track(u, [[0.1, 0], [0.4, 1], [2.4, 1], [3, 0]]), browForm: 1 },
     fx: burst === null ? [] : [0, 1, 2].map((i) => ({ shape: 'sparkle' as const, x: 0.3 + i * 0.16, y: 0.1 + (i % 2) * 0.05 - burst * 0.04, r: 0.02, alpha: fade(burst) }))
   }
 }
@@ -283,7 +292,7 @@ const droop: Gesture = (u) => {
   const shake = track(u, [[1, 0], [1.5, 0.5], [2.1, -0.5], [2.7, 0.3], [3.2, 0]])
   return {
     motion: { ...squash(still(), -0.02 * k), rot: 0 },
-    face: { ...rest(), headY: -0.6 * k, headX: shake * 0.3, headZ: 0.4 * k, bodyZ: 0.3 * k, eyeY: -0.6 * k, brow: -0.2 * k, mouth: 0, armL: -0.45 * k, armR: -0.45 * k, tilt: -1 * k, lean: k },
+    face: { ...rest(), headY: -0.6 * k, headX: shake * 0.3, headZ: 0.4 * k, bodyZ: 0.3 * k, eyeY: -0.6 * k, brow: -0.2 * k, mouth: 0, armL: -0.45 * k, armR: -0.45 * k, tilt: -1 * k, lean: k, browForm: -k, tear: track(u, [[1, 0], [1.4, 1], [3.4, 1], [4.2, 0]]) },
     fx: rising(u, 'drop', 1, 1.2, 1, 1.8)
   }
 }

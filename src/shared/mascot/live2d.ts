@@ -398,7 +398,8 @@ const RANGES: Record<string, readonly [number, number]> = {
   ParamMouthOpenY: [0, 1], ParamMouthForm: [-1, 1], ParamBrowLY: [-1, 1], ParamBrowRY: [-1, 1],
   ParamBreath: [0, 1], ParamArmThinkL: [0, 1], ParamBodyAngleY: [-10, 10],
   ParamArmLA: [-1, 1], ParamArmLB: [-1, 1], ParamArmRA: [-1, 1], ParamArmRB: [-1, 1], ParamHandL: [-1, 1], ParamHandR: [-1, 1],
-  ParamHandPoseL: [0, 3], ParamHandPoseR: [0, 3], ParamCheek: [0, 1], ParamBrowLAngle: [-1, 1], ParamBrowRAngle: [-1, 1]
+  ParamHandPoseL: [0, 3], ParamHandPoseR: [0, 3], ParamCheek: [0, 1], ParamBrowLAngle: [-1, 1], ParamBrowRAngle: [-1, 1],
+  ParamBrowLForm: [-1, 1], ParamBrowRForm: [-1, 1], ParamEyeLSmile: [0, 1], ParamEyeRSmile: [0, 1], ParamTear: [0, 1]
 }
 /** Body lean at full `lean`, parameter degrees. */
 const LEAN_DEG = 8
@@ -522,7 +523,8 @@ export class Live2dMotion {
     return {
       ParamArmLA: q.armL, ParamArmLB: q.elbowL, ParamArmRA: q.armR, ParamArmRB: q.elbowR,
       ParamHandL: q.handL, ParamHandR: q.handR, ParamHandPoseL: handPose, ParamHandPoseR: handPose,
-      ParamCheek: q.blush, ParamBrowLAngle: q.tilt, ParamBrowRAngle: q.tilt, ParamBodyAngleY: q.lean * LEAN_DEG
+      ParamCheek: q.blush, ParamBrowLAngle: q.tilt, ParamBrowRAngle: q.tilt, ParamBodyAngleY: q.lean * LEAN_DEG,
+      ParamEyeLSmile: q.smile, ParamEyeRSmile: q.smile, ParamBrowLForm: q.browForm, ParamBrowRForm: q.browForm, ParamTear: q.tear
     }
   }
 
