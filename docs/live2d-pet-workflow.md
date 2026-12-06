@@ -12,7 +12,7 @@ art-src/ai/<sheet>.jpg (flat key background)
   -> Export For Runtime, moc3 SDK 4.0 -> resources/live2d/<model>/
 ```
 Current method: Shard's standing steps (`split_shard.py`) and Nyx. Volt: `split_volt_v3.py` (painted hidden areas, see
-"Volt v3" below); the rig `volt2.cmo3` still uses the v2 layers. `split_volt.py`, `volt_front_v5.cmo3` and `shard_front.cmo3` are superseded.
+"Volt v3" below), rig `volt3_v7_g24.cmo3`; `volt2.cmo3` is the older v2 rig. `split_volt.py`, `volt_front_v5.cmo3` and `shard_front.cmo3` are superseded.
 
 ## Local-only files (back them up)
 `art-src/` is local only (gitignored), so the split scripts in `scripts/art/` can't run from a fresh clone. Run them from
@@ -22,7 +22,7 @@ the repo root: they read `art-src/ai/` and write to `art-src/<name>-layers/`.
   `volt-ai-perch.jpg` (`split_volt_sit.py`), `nyx-sheet-live2d.jpg` (`split_nyx.py`), `nyx-sheet.jpg`
   (`split_nyx_walk.py`), `nyx-ai-perch-live2d.jpg` (`split_nyx_sit.py`).
 - Cubism projects (hand rigging, can't be recreated): `shard-layers/shard_front0.cmo3`, `shard_walk.cmo3`,
-  `shard_sit.cmo3`; `volt-layers/volt2.cmo3`, `volt_walk.cmo3`, `volt_sit.cmo3`; `nyx-layers/nyx_front.cmo3`,
+  `shard_sit.cmo3`; `volt-layers/volt3_v7_g24.cmo3` (latest `g` number wins), `volt_walk.cmo3`, `volt_sit.cmo3`; `nyx-layers/nyx_front.cmo3`,
   `nyx_walk.cmo3`, `nyx_sit.cmo3`. Their `.psd` files sit next to them.
 
 ## Tools and computer control
@@ -172,6 +172,37 @@ Open `.ora`, Save As `.psd` (ctrl+shift+s). New name per iteration so an import 
 - Head Turn (Angle X/Y): move only the middle column, ctrl+4. Nyx: centre point and handles, 9 arrow presses X, 7 Y.
 - `ParamLegSwing` -1/0/1: box-select the two lower rows, arrows, then the bottom row again. Nyx: only the outer leg moves
   (image right at +1, left at -1), 12 presses each, none at 0.
+
+## Improving a mascot's motion
+Code first, then rig, then art. Only Volt has the `arms` rig flag today.
+
+| Change | Where | Who it affects |
+| --- | --- | --- |
+| Mood head, eyes, brows, mouth, body, hop, effects | `shared/mascot/mood.ts` | every character |
+| Sleep Zzz | `zzzFx` in `mood.ts` | every character |
+| Pose motion, fade, sparkles (wave, dance, arrive...) | `shared/mascot/live2dPose.ts` | `arms` rigs |
+| Blush, brow tilt and form, eye smile, tears, lean, painted wave arms | `armParams` in `shared/mascot/live2d.ts` | `arms` rigs |
+
+Giving Shard or Nyx what Volt has:
+1. `python scripts/art/audit_moc3.py <moc3>`: which parameters the model already has, and room under the caps.
+2. Rig the missing ones, with Volt's ids (list: `RANGES` in `live2d.ts`).
+3. Set `arms: true` on its rig in `BUILTIN_RIGS`. This turns on all `arms` rows at once; missing parameters are ignored.
+4. Tune amounts for that character; Volt's numbers are not a starting truth. Extend the "other rigs" test in
+   `live2dPose.test.ts`, which uses Shard.
+
+Adding a new face or body value: `MoodFace` and `ARM_KEYS` (`mood.ts`), then `RANGES` and `armParams` (`live2d.ts`).
+A parameter the physics reads also goes in `PHYSICS_INPUTS`. Calm mode must drop any new movement (`moodFrame`,
+`poseShow`).
+
+Check each change: standing and lying, both facings, calm mode, the HUD mascot and the desktop pet. Effects have fixed
+positions, so a lying figure needs its own. Restart the dev server after swapping model files.
+
+Learned on Volt (#48, #49):
+- Rotating flat arm layers at shoulder and elbow does not read as a gesture. Paint a separate arm pose and crossfade it
+  (`ParamArmWaveL/R`). Strip art mixed into the Live2D figure was rejected (style mismatch).
+- Small brow bend and eye smile are hard to see at mascot size; judge in the app, not only in the Editor.
+- Volt's rig is over the FREE caps (40 parameters), made on the PRO trial that ends about mid January 2027. Check this
+  before planning more rigging.
 
 ## Cubism editing traps
 - Opacity field stays grey until the slider is exactly on a key: type the value into the parameter field.
