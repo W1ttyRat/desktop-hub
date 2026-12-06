@@ -3,7 +3,7 @@
  * `@pixi/unsafe-eval` replaces pixi's `new Function` uniform code, so the CSP stays without `unsafe-eval`.
  */
 import type { Renderer as PixiRenderer } from '@pixi/core'
-import type { Live2dModelId } from '@shared/mascot/live2d'
+import { PHYSICS_INPUTS, type Live2dModelId } from '@shared/mascot/live2d'
 import { modelSource } from './modelSource'
 
 const coreUrls = import.meta.glob('../../../../../resources/live2d/core/*.js', { query: '?url', import: 'default' }) as Record<string, () => Promise<string>>
@@ -63,9 +63,13 @@ export async function loadModel(id: Live2dModelId, onLost: () => void): Promise<
   canvas.addEventListener('webglcontextlost', onLost)
   let params: Record<string, number> = {}
   const core = model.internalModel.coreModel as unknown as { setParameterValueById(id: string, v: number): void }
-  model.internalModel.on('beforeModelUpdate', () => {
-    for (const [id, v] of Object.entries(params)) core.setParameterValueById(id, v)
-  })
+  // Physics runs before `beforeModelUpdate` and the library restores saved values afterwards, so its inputs are written
+  // earlier, in `afterMotionUpdate`, where the saved values are taken after them.
+  const write = (inputs: boolean): void => {
+    for (const [id, v] of Object.entries(params)) if (PHYSICS_INPUTS.has(id) === inputs) core.setParameterValueById(id, v)
+  }
+  model.internalModel.on('afterMotionUpdate', () => write(true))
+  model.internalModel.on('beforeModelUpdate', () => write(false))
   const partBounds: ModelView['partBounds'] = (index) => {
     const v = model.internalModel.getDrawableVertices(index)
     const out = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity }

@@ -13,6 +13,7 @@ import {
   usesStrip,
   windowDrag,
   softLimit,
+  PHYSICS_INPUTS,
   type Live2dFrame
 } from './live2d'
 import { ParamRecorder } from './paramRecorder'
@@ -503,6 +504,10 @@ describe('Volt deforming rig', () => {
   it('leaves the hair to the model physics, but not for Shard', () => {
     expect(run(new Live2dMotion('volt'), frame(), 0.5)).not.toHaveProperty('ParamHairSide')
     expect(run(new Live2dMotion('shard'), frame(), 0.5)).toHaveProperty('ParamHairSide')
+  })
+  it('names the head and body angles as physics inputs, not the face', () => {
+    expect(PHYSICS_INPUTS.has('ParamAngleX')).toBe(true)
+    expect(PHYSICS_INPUTS.has('ParamEyeLOpen')).toBe(false)
   })
   it('never leaves the documented ranges', () => {
     const m = new Live2dMotion('volt', () => 0.5)

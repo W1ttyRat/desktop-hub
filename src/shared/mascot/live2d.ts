@@ -394,6 +394,8 @@ const RANGES: Record<string, readonly [number, number]> = {
   ParamMouthOpenY: [0, 1], ParamMouthForm: [-1, 1], ParamBrowLY: [-1, 1], ParamBrowRY: [-1, 1],
   ParamBreath: [0, 1], ParamArmThinkL: [0, 1]
 }
+/** What a model's physics reads; it must be written before the physics runs, the rest after. */
+export const PHYSICS_INPUTS: ReadonlySet<string> = new Set(['ParamAngleX', 'ParamAngleY', 'ParamAngleZ', 'ParamBodyAngleX', 'ParamBodyAngleY', 'ParamBodyAngleZ', 'ParamBreath'])
 const HAIR_PARAMS = ['ParamHairSide', 'ParamHairFront', 'ParamHairBack']
 /** Eyelid opening 0..1 over a soft blink; `left` is the time still to go. */
 export function softBlinkOpen(left: number): number {
