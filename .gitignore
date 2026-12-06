@@ -30,3 +30,5 @@ art-src/
 # local standalone rig previews
 /volt-pet/
 /shard-pet/
+
+__pycache__/

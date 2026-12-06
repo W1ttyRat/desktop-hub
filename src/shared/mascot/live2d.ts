@@ -343,6 +343,8 @@ const ease = (v: number, to: number, rate: number, dt: number): number => v + (t
 /** Mouth: opens fast and closes a little slower, in 1/s (about 35 ms and 85 ms time constants). */
 const MOUTH_ATTACK = 28
 const MOUTH_RELEASE = 12
+/** The thinking arm swaps in with a crossfade, in 1/s; fast, so both arms are seen only briefly. */
+const THINK_RATE = 10
 /** State weights (walk, sit, music) fade over about 0.2 s. */
 const FADE_RATE = 14
 /** Smile per viseme: wide vowels pull the lips (more of the mood form), rounded ones lose it. */
@@ -416,6 +418,7 @@ export class Live2dMotion {
   private dragLand = false
   private mood = 0
   private brow = 0
+  private think = 0
   private readonly face: Record<(typeof FACE_KEYS)[number], number> = { headX: 0, headY: 0, headZ: 0, bodyZ: 0, eyeX: 0, eyeY: 0, brow: 0, mouth: 0 }
   private dragX = 0
   private dragY = 0
@@ -558,6 +561,7 @@ export class Live2dMotion {
     const km = 1 - Math.exp(-dt * 8)
     this.mood += (moodTo - this.mood) * km
     this.brow += (browTo - this.brow) * km
+    this.think = ease(this.think, s.state === 'thinking' ? 1 : 0, THINK_RATE, dt)
     const kf = 1 - Math.exp(-dt * FACE_RATE)
     const face = this.face
     for (const key of FACE_KEYS) face[key] += ((f.face?.[key] ?? 0) + (this.micro.face[key] ?? 0) - face[key]) * kf
@@ -593,7 +597,9 @@ export class Live2dMotion {
       ParamMouthOpenY: Math.max(this.mouth, speak, face.mouth),
       ParamMouthForm: clamp(this.mood + this.talkForm * 0.5, -1, 1),
       ParamBrowLY: brow,
-      ParamBrowRY: brow
+      ParamBrowRY: brow,
+      // Volt's painted thinking arm; models without the parameter ignore it.
+      ParamArmThinkL: this.think
     }
   }
 }

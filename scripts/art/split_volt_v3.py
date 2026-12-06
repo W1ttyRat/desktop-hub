@@ -348,6 +348,14 @@ for pn, (r0, r1) in POSES.items():
         if hsk.sum() > 60: p_rgb = match(p_rgb, p_al > .5, rgb, hsk)
         parts[f"hand_{pn}_{s}"] = rgba(p_rgb, p_al)
 
+# ================= painted thinking arm (arm_think.jpg): swaps in for the left arm, index finger under the chin =================
+THINK_GEN = np.float64([(945, 508), (1855, 137)])    # shoulder cap centre, index fingertip (gen px)
+THINK_CV = np.float64([(170, 450), (318, 302)])      # shoulder joint, just under the chin (canvas px)
+_g0, _g1 = (complex(*p) for p in THINK_GEN); _c0, _c1 = (complex(*p) for p in THINK_CV)
+_z = (_c1 - _c0) / (_g1 - _g0); _t = _c0 - _z * _g0
+ta_, taa_ = prep("arm_think")
+parts["arm_think_L"] = rgba(*warp(ta_, taa_, np.array([[_z.real, -_z.imag, _t.real], [_z.imag, _z.real, _t.imag]])))
+
 # ================= legs: thighs under the skirt hem from legs_full.jpg (front figure, flat muted green bg), fit per leg =================
 lg = np.asarray(Image.open(GEN + "legs_full.jpg").convert("RGB")).astype(np.float32)
 bgc = np.median(lg[:40, :40].reshape(-1, 3), axis=0)
@@ -461,14 +469,53 @@ for s in "LR":
     imgs["eyewhite_" + s], imgs["iris_" + s] = img(eyes_o[s][1]), img(eyes_o[s][0])
 for (n, s), o in lids_o.items(): imgs[f"{n}_{s}"] = img(o)
 imgs.update(imgs_extra); imgs.update(imgs_exp)
-stack = ["hair_back", "hair_tail_L_end", "hair_tail_L_top", "hair_tail_R_end", "hair_tail_R_top", "leg_L", "leg_R", "skirt", "neck", "jacket",
+
+# Shoulder recut: sleeve cloth above the joint stays with the jacket, else it swings across the chest when the arm lifts.
+SHOULDER, SH_ELBOW, SH_R = (178, 440), (150, 570), 24
+for s_ in "LR":
+    mx = (lambda x: x) if s_ == "L" else (lambda x: 2 * BXC - x)
+    px, py = mx(SHOULDER[0]), SHOULDER[1]
+    dist_ = np.hypot(xx - px, yy - py)
+    along = (xx - px) * (mx(SH_ELBOW[0]) - px) + (yy - py) * (SH_ELBOW[1] - py)
+    cap_src = imgs["jacket"].copy(); cap_src.alpha_composite(imgs["upper_arm_" + s_])
+    arm_ = np.array(imgs["upper_arm_" + s_])
+    top = (along < 0) & (dist_ > SH_R)
+    give = arm_.copy(); give[~top, 3] = 0
+    imgs["jacket"].alpha_composite(Image.fromarray(give))
+    arm_[top, 3] = 0
+    cap = dist_ <= SH_R                      # round joint end, same pixels as the rest pose
+    arm_[cap] = np.array(cap_src)[cap]
+    imgs["upper_arm_" + s_] = Image.fromarray(arm_)
+
+# Jacket side under the arms: trim the hidden underlay to a torso outline and ink it. Only pixels the sleeve fully
+# covers at rest are touched, so the rest pose stays the same.
+SIDE = [(187, 450), (194, 475), (197, 510), (198, 545), (190, 590), (180, 640), (171, 690), (165, 735)]   # L side, canvas px
+from PIL import ImageDraw
+jk_ = np.array(imgs["jacket"]).astype(np.float32)
+for s_ in "LR":
+    pts = [(x if s_ == "L" else 2 * BXC - x, y) for x, y in SIDE]
+    edge = [(x * 4, y * 4) for x, y in pts]
+    far = 0 if s_ == "L" else W * 4
+    out_ = Image.new("L", (W * 4, H * 4), 0); ink_ = out_.copy()
+    ImageDraw.Draw(out_).polygon(edge + [(far, edge[-1][1]), (far, edge[0][1])], fill=255)
+    ImageDraw.Draw(ink_).line(edge, fill=255, width=10, joint="curve")
+    out_, ink_ = (np.asarray(m.resize((W, H), Image.LANCZOS), np.float32) / 255 for m in (out_, ink_))
+    hid = (np.maximum(*(np.asarray(imgs[n + s_])[..., 3] for n in ("upper_arm_", "forearm_"))) >= 250)
+    k = (ink_ * hid)[..., None]
+    jk_[..., :3] = jk_[..., :3] * (1 - k) + np.float32((48, 30, 34)) * k
+    jk_[..., 3] = np.where(hid, np.maximum(jk_[..., 3] * (1 - out_), 255 * ink_ * (jk_[..., 3] > 0)), jk_[..., 3])
+lab_ = ndi.label(jk_[..., 3] > 0)[0]                       # slivers left outside the outline, still under a sleeve edge
+under_ = np.maximum.reduce([np.asarray(imgs[n + s_])[..., 3] for n in ("upper_arm_", "forearm_") for s_ in "LR"]) > 0
+jk_[(lab_ > 0) & (lab_ != np.bincount(lab_.ravel())[1:].argmax() + 1) & under_, 3] = 0
+imgs["jacket"] = img(jk_)
+stack =["hair_back", "hair_tail_L_end", "hair_tail_L_top", "hair_tail_R_end", "hair_tail_R_top", "leg_L", "leg_R", "skirt", "neck", "jacket",
          "hand_L", "forearm_L", "upper_arm_L", "hand_R", "forearm_R", "upper_arm_R",
          "hand_fist_L", "hand_relaxed_L", "hand_point_L", "hand_fist_R", "hand_relaxed_R", "hand_point_R",
          "face", "mouth_inside", "mouth_cover_upper", "mouth_cover_lower", "mouth_lip_lower", "mouth_lip_upper", "blush_L", "blush_R"]
 for s in "LR":
     stack += [f"{k}_{s}" for k in ("eyewhite", "iris", "lid_closed", "lid_half", "lash_open", "lash_half", "lash_closed")]
-stack += ["tear_L", "tear_R", "brows_L", "brows_R", "hair_front_a", "hair_front_b", "hair_front_c", "hair_side_L", "hair_side_R", "ribbon_L", "ribbon_R"]
-ALT = ("lid_closed", "lid_half", "lash_half", "lash_closed", "hand_fist", "hand_relaxed", "hand_point", "blush", "tear")     # alternate eye states: rig-driven, off in the check composites
+stack += ["tear_L", "tear_R", "brows_L", "brows_R", "hair_front_a", "hair_front_b", "hair_front_c", "hair_side_L", "hair_side_R", "ribbon_L", "ribbon_R", "arm_think_L"]
+ALT = ("lid_closed", "lid_half", "lash_half", "lash_closed", "hand_fist", "hand_relaxed", "hand_point", "blush", "tear", "arm_think")     # alternate eye states: rig-driven, off in the check composites
 FRONT = ("hair_front", "hair_side", "ribbon", "brows", "lash", "iris", "eyewhite", "mouth_lip", "forearm", "upper_arm", "hand")
 G = {"face": "P_Face", "brows_R": "P_BrowL", "brows_L": "P_BrowR"}
 for n in stack:
@@ -573,6 +620,11 @@ def hand_swap(pn):
 sp = Image.new("RGB", (640 * 4, 380))
 for i, pn in enumerate((None, "fist", "relaxed", "point")): sp.paste(hand_swap(pn), (640 * i, 0))
 sp.save(D + "volt3_check_hands.png")
+
+# thinking check: the painted arm replaces the left arm
+th_ = composite(skip=("hand_L", "forearm_L", "upper_arm_L"), extra=("arm_think_L",))
+assert imgs["arm_think_L"].getpixel((int(THINK_CV[0][0]), int(THINK_CV[0][1])))[3] > 250, "thinking arm misses the shoulder joint"
+th_.convert("RGB").crop((0, 0, W, 800)).save(D + "volt3_check_think.png")
 
 # expression check: head with blush, tears, and both
 def head_x(extra):

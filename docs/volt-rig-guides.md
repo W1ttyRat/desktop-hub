@@ -139,6 +139,13 @@ names; the code can pose arms independently):
 | `ParamArmLB` / `ParamArmRB` (elbow) | -1 | 0 | 1 | forearm straight (-20 deg) | forearm bent up 120 deg |
 | `ParamHandL` / `ParamHandR` (wrist) | -1 | 0 | 1 | hand bent down 40 deg | hand bent up 40 deg |
 | `ParamHandPoseL` / `ParamHandPoseR` | 0 | 0 | 3 | - | see below |
+| `ParamArmThinkL` (painted thinking arm) | 0 | 0 | 1 | - | `arm_think_L` shown, left arm hidden |
+
+Thinking arm: the sheet arm cannot reach the chin, so `ParamArmThinkL` = 1 swaps in the painted `arm_think_L` (parent
+Breath, draw order 600, opacity 0 to 100). `Shoulder L` opacity goes 100 to 0 on the same parameter (at every
+`ParamArmLA` key), which also hides the forearm and hands. This replaces the `thinking` pose values below.
+The code eases `ParamArmThinkL` to 1 in the `thinking` state. The jacket side that shows then is trimmed and inked in
+`split_volt_v3.py` (`SIDE`). Current model: `volt3_v7_g8.cmo3`, export in `g8-export/`.
 
 Hand pose keys: 0 `hand_*` open (default), 1 `hand_fist_*`, 2 `hand_relaxed_*`, 3 `hand_point_*`. Opacity 100 on the
 active hand layer at its key and 0 at the neighbours; hand layers share one rotation pivot at the wrist so the swap
@@ -175,6 +182,10 @@ range is rest, arms out, forearms out, arms in. Beyond that, test in the preview
 needs SDK 4.0 export.
 
 ## After all four guides
+Shipped (2026-12-03) from `volt3_v7_g9.cmo3`. Traps met: tiny strokes (`brows_*`, `mouth_lip_*`) get empty meshes
+from auto mesh and degenerate warps. After adding manual meshes, move them to a sound warp, run Modeling > Edit Form >
+Revert to Original on each keyform, then redo the texture atlas Automatic layout (otherwise they sample other art).
+Restart the dev server after swapping model files, a reload alone can mix old and new.
 Export to a scratch folder, load in the hub test profile, then replace `resources/live2d/volt/` files, run
 `python scripts/clean-volt-texture.py` on `resources/live2d/volt/texture_00.png` (standing model only), and update
 the atlas boxes if the layout changed.

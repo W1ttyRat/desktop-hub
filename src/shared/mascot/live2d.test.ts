@@ -282,6 +282,15 @@ describe('Live2dMotion', () => {
     expect(run(new Live2dMotion('shard'), frame({ state: 'happy' }), 1).ParamMouthForm).toBeGreaterThan(0.9)
     expect(run(new Live2dMotion('shard'), frame({ state: 'worried' }), 1).ParamBrowLY).toBeLessThan(-0.4)
   })
+  it('raises the thinking arm only while thinking, eased', () => {
+    const m = new Live2dMotion('volt')
+    expect(run(m, frame(), 0.5).ParamArmThinkL).toBe(0)
+    const first = m.step(frame({ state: 'thinking' }), 1 / 60).ParamArmThinkL
+    expect(first).toBeGreaterThan(0)
+    expect(first).toBeLessThan(0.5)
+    expect(run(m, frame({ state: 'thinking' }), 1).ParamArmThinkL).toBeGreaterThan(0.99)
+    expect(run(m, frame(), 1).ParamArmThinkL).toBeLessThan(0.01)
+  })
   it('keeps every mood within the angles each rig was made for', () => {
     for (const [char, dip] of [['shard', 18], ['volt', 14], ['nyx', 5]] as const)
       for (const mood of MOODS)
