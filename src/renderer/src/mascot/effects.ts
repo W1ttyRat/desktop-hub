@@ -118,6 +118,13 @@ function paintShape(ctx: CanvasRenderingContext2D, shape: FxShape, r: number): v
       ctx.textBaseline = 'middle'
       ctx.fillText('?', 0, 0)
       return
+    case 'zzz':
+    case 'bang':
+      ctx.font = `bold ${r * 2.4}px sans-serif`
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(shape === 'zzz' ? 'Z' : '!', 0, 0)
+      return
     case 'dot':
       ctx.arc(0, 0, r, 0, Math.PI * 2)
       break

@@ -19,7 +19,8 @@ Original holographic mascots Shard, Volt and Nyx (soft-anime netrunners).
 
 ## Live2D
 - `live2d/live2dPlayer.ts` (figure, blit, hit grid, fallback), `live2d/loadModel.ts` (Core, pixi, model; loaded on
-  demand), parameters and model per clip in `src/shared/mascot/live2d.ts` (tested). Rig method: `docs/live2d-pet-workflow.md`.
+  demand), parameters and model per clip in `src/shared/mascot/live2d.ts` (tested). Rig method: `docs/live2d-pet-workflow.md`;
+  adding gestures: its "Improving a mascot's motion" (poses in `shared/mascot/live2dPose.ts`).
 - One shared offscreen WebGL canvas per window, blitted by `SpriteMascot` where a strip would be drawn.
 - Cubism Core is a plain `<script src>` from our bundle, loaded before the library (which throws without it). It is
   proprietary and tracked only while the repo is private (DECISIONS "Live2D").

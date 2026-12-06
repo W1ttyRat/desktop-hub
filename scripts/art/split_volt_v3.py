@@ -356,6 +356,48 @@ _z = (_c1 - _c0) / (_g1 - _g0); _t = _c0 - _z * _g0
 ta_, taa_ = prep("arm_think")
 parts["arm_think_L"] = rgba(*warp(ta_, taa_, np.array([[_z.real, -_z.imag, _t.real], [_z.imag, _z.real, _t.imag]])))
 
+# ================= painted wave arms (art-src/ai/gemini-wave, keyed by comp.py): hidden alternates, split at the elbow =================
+# They reach past the canvas, so each layer is cropped and carries its own offset (OFF) into the .ora and the PSD.
+WAVE_SCALE, OFF, WAVE, FADE = 0.30, {}, {}, {}
+HAND_SCALE = 0.77                              # the painted hands are drawn bigger than the model's own
+for s_, cut, pin_gen, pin_cv, end, elbow, wrist in (   # cut px. end: sleeve opening; elbow: inner crook, outer elbow; wrist: in the cuff
+        ("R", "cut_A", (70, 480), (478, 452), [(0, 285), (45, 330), (40, 500), (65, 675), (115, 705)], [(445, 570), (640, 800)], (725, 360)),
+        ("L", "cut_B", (1057, 480), (170, 452), [(1127, 250), (1085, 330), (1110, 480), (1085, 662), (1035, 700)], [(645, 575), (440, 860)], (260, 360))):
+    a_ = np.array(Image.open(f"art-src/ai/gemini-wave/{cut}.png").convert("RGBA"))
+    h_, w_ = a_.shape[:2]
+    # shrink hand and cuff about the wrist, blending back to full size down the forearm
+    pivot_ = np.float32(((elbow[0][0] + elbow[1][0]) / 2, (elbow[0][1] + elbow[1][1]) / 2))
+    axis_ = (wrist - pivot_) / np.linalg.norm(wrist - pivot_)
+    dst_ = np.dstack(np.meshgrid(np.arange(w_), np.arange(h_))).astype(np.float32) - np.float32(wrist)
+    src_ = dst_
+    for _ in range(8):                          # the factor depends on the source point, so solve by iterating
+        k_ = np.clip((-(src_ @ axis_) - 70) / 150, 0, 1)
+        src_ = dst_ / (HAND_SCALE + (1 - HAND_SCALE) * k_ * k_ * (3 - 2 * k_))[..., None]
+    src_ = (src_ + np.float32(wrist)).astype(np.float32)
+    pm_ = a_.astype(np.float32); pm_[..., :3] *= pm_[..., 3:] / 255
+    pm_ = cv2.remap(pm_, src_[..., 0], src_[..., 1], cv2.INTER_CUBIC, borderValue=(0, 0, 0, 0))
+    pm_[..., :3] /= np.maximum(pm_[..., 3:], 1) / 255
+    a_ = np.clip(pm_, 0, 255).astype(np.uint8)
+    # 0 at the sleeve opening, 1 further in: softens the shoulder seam where it lies on the jacket (applied below)
+    line_ = Image.new("L", (w_, h_), 255); ImageDraw.Draw(line_).line(end, fill=0, width=3)
+    fade_ = np.clip(ndi.distance_transform_edt(np.asarray(line_)) / 45, 0, 1)
+    # forearm = the hand side of the line from the inner crook to the outer elbow
+    (x0_, y0_), (x1_, y1_) = elbow
+    far_ = 0 if s_ == "L" else w_
+    poly_ = Image.new("L", (w_, h_), 0)
+    ImageDraw.Draw(poly_).polygon([(x0_, 0), (x0_, y0_), (x1_, y1_), (far_, y1_), (far_, 0)], fill=255)
+    fore_ = np.asarray(poly_) > 0
+    # the upper arm continues under the forearm, inside the outline, so the swing opens no gap
+    under_ = (ndi.distance_transform_edt(fore_) < 45) & ndi.binary_erosion(a_[..., 3] > 128, iterations=8)
+    for n_, al_ in ((f"arm_wave_{s_}", a_[..., 3] * (~fore_ | under_)), (f"arm_wave_fore_{s_}", a_[..., 3] * fore_)):
+        im_ = Image.fromarray(np.dstack([a_[..., :3], al_.astype(np.uint8)]), "RGBA")
+        im_ = im_.resize((round(w_ * WAVE_SCALE), round(h_ * WAVE_SCALE)), Image.LANCZOS)
+        box_ = im_.getchannel("A").getbbox()
+        WAVE[n_] = im_.crop(box_)
+        OFF[n_] = (round(pin_cv[0] - pin_gen[0] * WAVE_SCALE) + box_[0], round(pin_cv[1] - pin_gen[1] * WAVE_SCALE) + box_[1])
+        if n_ == f"arm_wave_{s_}":
+            FADE[n_] = Image.fromarray((fade_ * 255).astype(np.uint8)).resize((round(w_ * WAVE_SCALE), round(h_ * WAVE_SCALE))).crop(box_)
+
 # ================= legs: thighs under the skirt hem from legs_full.jpg (front figure, flat muted green bg), fit per leg =================
 lg = np.asarray(Image.open(GEN + "legs_full.jpg").convert("RGB")).astype(np.float32)
 bgc = np.median(lg[:40, :40].reshape(-1, 3), axis=0)
@@ -468,7 +510,7 @@ imgs.update({n: img(o) for n, o in parts.items()})
 for s in "LR":
     imgs["eyewhite_" + s], imgs["iris_" + s] = img(eyes_o[s][1]), img(eyes_o[s][0])
 for (n, s), o in lids_o.items(): imgs[f"{n}_{s}"] = img(o)
-imgs.update(imgs_extra); imgs.update(imgs_exp)
+imgs.update(imgs_extra); imgs.update(imgs_exp); imgs.update(WAVE)
 
 # Shoulder recut: sleeve cloth above the joint stays with the jacket, else it swings across the chest when the arm lifts.
 SHOULDER, SH_ELBOW, SH_R = (178, 440), (150, 570), 24
@@ -508,14 +550,29 @@ lab_ = ndi.label(jk_[..., 3] > 0)[0]                       # slivers left outsid
 under_ = np.maximum.reduce([np.asarray(imgs[n + s_])[..., 3] for n in ("upper_arm_", "forearm_") for s_ in "LR"]) > 0
 jk_[(lab_ > 0) & (lab_ != np.bincount(lab_.ravel())[1:].argmax() + 1) & under_, 3] = 0
 imgs["jacket"] = img(jk_)
+for n_, f_ in FADE.items():                                 # wave arms: soft shoulder seam, only over the jacket
+    (x_, y_), (w_, h_) = OFF[n_], f_.size
+    under_ = np.asarray(imgs["jacket"].getchannel("A").crop((x_, y_, x_ + w_, y_ + h_)), np.float32) / 255
+    a_ = np.array(imgs[n_])
+    a_[..., 3] = a_[..., 3] * (1 - under_ * (1 - np.asarray(f_, np.float32) / 255))
+    imgs[n_] = Image.fromarray(a_, "RGBA")
+# The hair fill under the hanging arms ends in flat strips that show once a wave arm replaces them: drop what the arm hides.
+arm_ = np.maximum.reduce([np.asarray(imgs[n + s_])[..., 3] for n in ("upper_arm_", "forearm_", "hand_") for s_ in "LR"])
+for n_ in [f"hair_tail_{s_}_{e_}" for s_ in "LR" for e_ in ("end", "top")]:
+    a_ = np.array(imgs[n_])
+    a_[(arm_ > 128) & (np.asarray(imgs["jacket"])[..., 3] < 250), 3] = 0
+    lab_, num_ = ndi.label(a_[..., 3] > 0)
+    a_[np.isin(lab_, np.nonzero(np.bincount(lab_.ravel()) < 60)[0]) & (lab_ > 0), 3] = 0      # specks left by the cut
+    imgs[n_] = Image.fromarray(a_, "RGBA")
 stack =["hair_back", "hair_tail_L_end", "hair_tail_L_top", "hair_tail_R_end", "hair_tail_R_top", "leg_L", "leg_R", "skirt", "neck", "jacket",
          "hand_L", "forearm_L", "upper_arm_L", "hand_R", "forearm_R", "upper_arm_R",
          "hand_fist_L", "hand_relaxed_L", "hand_point_L", "hand_fist_R", "hand_relaxed_R", "hand_point_R",
          "face", "mouth_inside", "mouth_cover_upper", "mouth_cover_lower", "mouth_lip_lower", "mouth_lip_upper", "blush_L", "blush_R"]
 for s in "LR":
     stack += [f"{k}_{s}" for k in ("eyewhite", "iris", "lid_closed", "lid_half", "lash_open", "lash_half", "lash_closed")]
-stack += ["tear_L", "tear_R", "brows_L", "brows_R", "hair_front_a", "hair_front_b", "hair_front_c", "hair_side_L", "hair_side_R", "ribbon_L", "ribbon_R", "arm_think_L"]
-ALT = ("lid_closed", "lid_half", "lash_half", "lash_closed", "hand_fist", "hand_relaxed", "hand_point", "blush", "tear", "arm_think")     # alternate eye states: rig-driven, off in the check composites
+stack += ["tear_L", "tear_R", "brows_L", "brows_R", "hair_front_a", "hair_front_b", "hair_front_c", "hair_side_L", "hair_side_R", "ribbon_L", "ribbon_R", "arm_think_L",
+          "arm_wave_L", "arm_wave_fore_L", "arm_wave_R", "arm_wave_fore_R"]
+ALT = ("lid_closed", "lid_half", "lash_half", "lash_closed", "hand_fist", "hand_relaxed", "hand_point", "blush", "tear", "arm_think", "arm_wave")     # alternate eye states: rig-driven, off in the check composites
 FRONT = ("hair_front", "hair_side", "ribbon", "brows", "lash", "iris", "eyewhite", "mouth_lip", "forearm", "upper_arm", "hand")
 G = {"face": "P_Face", "brows_R": "P_BrowL", "brows_L": "P_BrowR"}
 for n in stack:
@@ -544,7 +601,7 @@ for n in reversed(stack):
         if cur: xml.append("</stack>")
         if g: xml.append(f'<stack name="{g}" opacity="1" visibility="visible">')
         cur = g
-    xml.append(f'<layer name="{n}" src="data/{n}.png" x="0" y="0" opacity="1" visibility="visible"/>')
+    xml.append(f'<layer name="{n}" src="data/{n}.png" x="{OFF.get(n, (0, 0))[0]}" y="{OFF.get(n, (0, 0))[1]}" opacity="1" visibility="visible"/>')
 if cur: xml.append("</stack>")
 with zipfile.ZipFile(D + "volt3.ora", "w") as z:
     z.writestr("mimetype", "image/openraster", compress_type=zipfile.ZIP_STORED)

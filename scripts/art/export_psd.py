@@ -50,12 +50,14 @@ def add(node, parent):
             assert name not in seen, "duplicate layer " + name
             seen.add(name)
             im = clean(Image.open(io.BytesIO(z.read(el.get("src")))))
-            lay = PixelLayer.frompil(im, psd, name, 0, 0)
+            lay = PixelLayer.frompil(im, psd, name, int(el.get("y", 0)), int(el.get("x", 0)))
             parent.append(lay)
-            r = lay._record                                     # frompil adds an empty user mask: drop it so no mask is left
-            i = [c.id for c in r.channel_info].index(-2) if -2 in [int(c.id) for c in r.channel_info] else None
-            if i is not None:
-                del r.channel_info[i]; del lay._channels[i]
+            r = lay._record                                     # RGB documents: psd-tools may put the alpha in a user mask
+            ids = [int(c.id) for c in r.channel_info]
+            if -2 in ids:                                       # move it to the transparency channel, leaving no mask
+                m, a = ids.index(-2), ids.index(-1)
+                r.channel_info[a].length, lay._channels[a] = r.channel_info[m].length, lay._channels[m]
+                del r.channel_info[m]; del lay._channels[m]
             r.mask_data = None
 
 add(root.find("stack"), psd)
