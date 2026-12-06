@@ -140,6 +140,7 @@ names; the code can pose arms independently):
 | `ParamHandL` / `ParamHandR` (wrist) | -1 | 0 | 1 | hand bent down 40 deg | hand bent up 40 deg |
 | `ParamHandPoseL` / `ParamHandPoseR` | 0 | 0 | 3 | - | see below |
 | `ParamArmThinkL` (painted thinking arm) | 0 | 0 | 1 | - | `arm_think_L` shown, left arm hidden |
+| `ParamArmWaveL` / `ParamArmWaveR` (painted wave arm, screen left / right) | 0 | 0 | 1 | - | `arm_wave_*` shown, that arm hidden (`WaveHide` warp); `ParamHandL/R` also swings its forearm 14 deg (`WaveElbow`) |
 
 Thinking arm: the sheet arm cannot reach the chin, so `ParamArmThinkL` = 1 swaps in the painted `arm_think_L` (parent
 Breath, draw order 600, opacity 0 to 100). `Shoulder L` opacity goes 100 to 0 on the same parameter (at every
