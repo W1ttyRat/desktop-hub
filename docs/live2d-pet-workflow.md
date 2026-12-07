@@ -12,7 +12,7 @@ art-src/ai/<sheet>.jpg (flat key background)
   -> Export For Runtime, moc3 SDK 4.0 -> resources/live2d/<model>/
 ```
 Current method: Shard's standing steps (`split_shard.py`) and Nyx. Volt: `split_volt_v3.py` (painted hidden areas, see
-"Volt v3" below), rig `volt3_v7_g24.cmo3`; `volt2.cmo3` is the older v2 rig. `split_volt.py`, `volt_front_v5.cmo3` and `shard_front.cmo3` are superseded.
+"Volt v3" below), rig `volt3_v7_g28.cmo3`; `volt2.cmo3` is the older v2 rig. `split_volt.py`, `volt_front_v5.cmo3` and `shard_front.cmo3` are superseded.
 
 ## Local-only files (back them up)
 `art-src/` is local only (gitignored), so the split scripts in `scripts/art/` can't run from a fresh clone. Run them from
@@ -22,7 +22,7 @@ the repo root: they read `art-src/ai/` and write to `art-src/<name>-layers/`.
   `volt-ai-perch.jpg` (`split_volt_sit.py`), `nyx-sheet-live2d.jpg` (`split_nyx.py`), `nyx-sheet.jpg`
   (`split_nyx_walk.py`), `nyx-ai-perch-live2d.jpg` (`split_nyx_sit.py`).
 - Cubism projects (hand rigging, can't be recreated): `shard-layers/shard_front0.cmo3`, `shard_walk.cmo3`,
-  `shard_sit.cmo3`; `volt-layers/volt3_v7_g24.cmo3` (latest `g` number wins), `volt_walk.cmo3`, `volt_sit.cmo3`; `nyx-layers/nyx_front.cmo3`,
+  `shard_sit.cmo3`; `volt-layers/volt3_v7_g28.cmo3` (latest `g` number wins), `volt_walk.cmo3`, `volt_sit.cmo3`; `nyx-layers/nyx_front.cmo3`,
   `nyx_walk.cmo3`, `nyx_sit.cmo3`. Their `.psd` files sit next to them.
 
 ## Tools and computer control
@@ -183,6 +183,24 @@ Code first, then rig, then art. Only Volt has the `arms` rig flag today.
 | Pose motion, fade, sparkles (wave, dance, arrive...) | `shared/mascot/live2dPose.ts` | `arms` rigs |
 | Blush, brow tilt and form, eye smile, tears, lean, painted wave arms | `armParams` in `shared/mascot/live2d.ts` | `arms` rigs |
 
+| Shy, annoyed, proud, sleepy faces | `shared/mascot/expression.ts`; when they show: `director.ts`, `activityLayer.ts` | every Live2D character (parts it has) |
+
+Which layer writes each parameter (all through `Live2dMotion` in `live2d.ts`; layers add up, then `RANGES` clamps):
+
+| Parameters | Written by |
+| --- | --- |
+| `ParamAngle*`, `ParamEyeBall*`, `ParamBodyAngleZ` | look springs and noise, plus mood, pose, expression and idle gesture offsets; walk sway; seated beat |
+| `ParamBodyAngleX` / `Y` | walk twist / lean (`lean`, `arms` rigs) |
+| `ParamEyeLOpen` / `ROpen` | blink, sleep and `shut`; `lid` lowers them (`deform` rigs) |
+| `ParamMouthOpenY`, `ParamMouthForm` | speech, poke, mood; `form` offset (`deform` rigs) |
+| `ParamBrow*Y` | mood, expression, noise and look |
+| `ParamCheek`, `ParamBrow*Angle`, `ParamBrow*Form`, `ParamEye*Smile`, `ParamTear` | mood, pose and expression (`arms` rigs) |
+| `ParamArmWaveL` / `R`, `ParamHandL` / `R`, `ParamArmThinkL`, `ParamArmPointL`, `ParamArmStretch` | wave and cheer; thinking state; point and stretch poses |
+| `ParamWalk`, `ParamStep`, `ParamLegSwing` | walk and seated clips |
+| `ParamHair*`, `ParamBreath` | springs and breathing; the model's physics owns side and back hair when `physicsHair` |
+
+Calm mode (not Windows reduced motion, see DECISIONS) keeps only the still parts of an expression and plays no idle gestures.
+
 Giving Shard or Nyx what Volt has:
 1. `python scripts/art/audit_moc3.py <moc3>`: which parameters the model already has, and room under the caps.
 2. Rig the missing ones, with Volt's ids (list: `RANGES` in `live2d.ts`).
@@ -225,7 +243,7 @@ are copied, to `<userData>/character-packs/<name>/`.
 | `persona` | Up to 600 characters, the system prompt of fresh speech lines (bank lines are shared). |
 | `voice` | `neural` (`sid` Kokoro speaker, `speed`); optional Windows fallback `voices`, `pitch`, `rate`, `volume`; optional `wake` (`phrase`, `keywords` as the spotter's token lines, like `WAKE_KEYWORDS`). No `wake`: no wake word. |
 | `models` | `stand` (required), `walk`, `sit`, each with `moc` and `textures` in the texture order of the export. `sit` also needs `seat`: `y` (the art row on the edge, model px) and `height` (figure height, fraction of the canvas). |
-| `motion` | Optional: `walk` and `run` leg swing, `frontHair` (`nod` or `swing`), `gains` (`RigGains` in `shared/mascot/live2d.ts`). The defaults are calm. |
+| `motion` | Optional: `walk` and `run` leg swing, `frontHair` (`nod` or `swing`), `gains` (`RigGains` in `shared/mascot/live2d.ts`), `arms: true` for a model with Volt's arm, blush, brow, tear and lean parameters. The defaults are calm. |
 | `parameters` | Optional motion and expression mapping, the hub's name to the model's id, e.g. `{ "ParamMouthForm": "ParamMouthSmile" }`. Unlisted names are used as they are. |
 | `signature` | `crystals`, `arcs`, `halo` or `none`. Arcs are placed along Volt's ribbons and coat. |
 | `halo` | `true` when the highest art mesh is a halo, which the halo effect then follows. |
