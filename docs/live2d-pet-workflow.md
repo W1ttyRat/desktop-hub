@@ -182,7 +182,6 @@ Code first, then rig, then art. Only Volt has the `arms` rig flag today.
 | Sleep Zzz | `zzzFx` in `mood.ts` | every character |
 | Pose motion, fade, sparkles (wave, dance, arrive...) | `shared/mascot/live2dPose.ts` | `arms` rigs |
 | Blush, brow tilt and form, eye smile, tears, lean, painted wave arms | `armParams` in `shared/mascot/live2d.ts` | `arms` rigs |
-
 | Shy, annoyed, proud, sleepy faces | `shared/mascot/expression.ts`; when they show: `director.ts`, `activityLayer.ts` | every Live2D character (parts it has) |
 
 Which layer writes each parameter (all through `Live2dMotion` in `live2d.ts`; layers add up, then `RANGES` clamps):
