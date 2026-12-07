@@ -1,6 +1,6 @@
 /** Body poses of the roaming mascot (phase 27) and the canvas transform each one implies. Pure and tested. */
 
-export const POSES = ['stand', 'walk', 'run', 'sit', 'sleep', 'wave', 'think', 'surprised', 'stretch',
+export const POSES = ['stand', 'walk', 'run', 'sit', 'sleep', 'wave', 'point', 'think', 'surprised', 'stretch',
   // phase 34: pet-only poses; each is also the name of its sprite clip
   'perch', 'perch_music', 'dangle', 'tossed', 'land', 'laydown', 'laydown_sleep', 'dance', 'arrive', 'leave',
   // phase 63: drawn with the idle / perch clips plus an effect
@@ -34,6 +34,8 @@ export function poseTransform(pose: Pose, t: number): PoseTransform {
       return { dx: 0, dy: 0.06, rot: 0.1 + Math.sin(t * 0.7) * 0.012, sx: 1.03, sy: 0.9 + Math.sin(t * 0.7) * 0.01 }
     case 'wave':
       return { dx: 0, dy: 0, rot: Math.sin(t * 9) * 0.1, sx: 1, sy: 1 }
+    case 'point':
+      return { dx: 0, dy: 0, rot: -0.04, sx: 1, sy: 1 }
     case 'think':
       return { dx: 0, dy: 0, rot: -0.09, sx: 1, sy: 1 }
     case 'surprised': {

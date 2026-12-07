@@ -48,10 +48,15 @@ export function poseShow(pose: Pose, e: number, calm: boolean): PoseShow {
         face: { waveR: 1, handR: Math.sin(e * 9) * up, headZ: 0.3 * up, brow: 0.2 * up, blush: 0.4 * up }
       }
     }
+    case 'point': {
+      if (calm) return none()
+      const up = track(e, [[0, 0], [0.3, 1]])
+      return { ...none(), motion: body({}), face: { pointL: 1, headX: -0.4 * up, eyeX: -0.6 * up, brow: 0.3 * up } }
+    }
     case 'stretch': {
       if (calm) return none()
       const k = track(e % 4.2, [[0, 0], [1, 1], [2.8, 1], [3.8, 0]])
-      return { ...none(), face: { armL: k, armR: k, elbowL: -0.8 * k, elbowR: -0.8 * k, headY: 0.35 * k, lean: -0.5 * k, shut: k > 0.4, mouth: 0.4 * k * (e % 4.2 > 1.2 && e % 4.2 < 2.4 ? 1 : 0) } }
+      return { ...none(), face: { stretch: k > 0.5 ? 1 : 0, armL: k, armR: k, elbowL: -0.8 * k, elbowR: -0.8 * k, headY: 0.35 * k, lean: -0.5 * k, shut: k > 0.4, mouth: 0.4 * k * (e % 4.2 > 1.2 && e % 4.2 < 2.4 ? 1 : 0) } }
     }
     case 'surprised': {
       const lift = track(e, [[0, 0], [0.22, 1]])

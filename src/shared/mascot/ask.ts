@@ -64,7 +64,7 @@ export function reactTo(ev: WatchEvent): WatchReaction | null {
       if (ev.dirty < DIRTY_REMARK_AT) return null
       return {
         targets: ['git'],
-        pose: 'think',
+        pose: 'point',
         line: 'dirty',
         ask: {
           key: `git:${ev.projectPath}`,

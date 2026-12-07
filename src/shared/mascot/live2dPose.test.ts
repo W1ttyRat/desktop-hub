@@ -63,6 +63,13 @@ describe('Volt arms', () => {
     const stretch = play('volt', 'stretch', 1)
     expect([stretch.ParamArmWaveL, stretch.ParamArmWaveR, Math.abs(stretch.ParamHandL), Math.abs(stretch.ParamHandR)]).toEqual([0, 0, 0, 0])
   })
+  it('points and stretches with the painted arms, never in calm mode', () => {
+    expect(play('volt', 'point', 1).ParamArmPointL).toBeGreaterThan(0.99)
+    expect(play('volt', 'stretch', 2).ParamArmStretch).toBeGreaterThan(0.99)
+    expect(play('volt', 'point', 1, true).ParamArmPointL).toBe(0)
+    expect(play('volt', 'stretch', 2, true).ParamArmStretch).toBe(0)
+    expect(play('shard', 'point', 1).ParamArmPointL).toBeUndefined()
+  })
   it('cheers with both painted arms', () => {
     const face = moodFrame('happy', 0, 1).face
     expect([face.waveL, face.waveR]).toEqual([1, 1])

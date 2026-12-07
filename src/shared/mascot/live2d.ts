@@ -2,6 +2,7 @@
 import type { MascotInputs } from './mascot'
 import { NO_MICRO, MicroScheduler, POKE_REACTIONS, noise, skewedBreath, type MicroFrame } from './micro'
 import { ARM_KEYS, type MoodFace } from './mood'
+import { expressionFace } from './expression'
 import { lieFace, poseShow, type PoseShow } from './live2dPose'
 import { GROUND } from './rig'
 import { PERCH_SEAT_FRAC, SHARD_AXIS_FRAC, type ArtStyle, type BodyMotion, type ClipName } from './sprites'
@@ -134,9 +135,9 @@ export function unregisterRig(char: `pack:${string}`): void {
 
 export const isLive2dCharacter = (c: string): c is Live2dCharacter => rigs.has(c as Live2dCharacter)
 export const hasHalo = (c: Live2dCharacter): boolean => rigs.get(c)?.halo ?? false
-export const builtinMotion = (c: BuiltinLive2d): Pick<Rig, 'walk' | 'run' | 'frontHair' | 'gains'> => {
-  const { walk, run, frontHair, gains } = BUILTIN_RIGS[c]
-  return { walk, run, frontHair, gains: { ...gains } }
+export const builtinMotion = (c: BuiltinLive2d): Pick<Rig, 'walk' | 'run' | 'frontHair' | 'gains' | 'arms'> => {
+  const { walk, run, frontHair, gains, arms } = BUILTIN_RIGS[c]
+  return { walk, run, frontHair, gains: { ...gains }, ...(arms ? { arms } : {}) }
 }
 export const builtinSeat = (c: BuiltinLive2d): Seat => ({ ...(BUILTIN_RIGS[c].seat as Seat) })
 
@@ -279,7 +280,7 @@ const BEAT_NOD = 14
 const BEAT_TILT = 8
 
 /** The numeric parts of a mood face, eased so leaving a mood does not snap the head. */
-const FACE_KEYS = ['headX', 'headY', 'headZ', 'bodyZ', 'eyeX', 'eyeY', 'brow', 'mouth', ...ARM_KEYS] as const
+const FACE_KEYS = ['headX', 'headY', 'headZ', 'bodyZ', 'eyeX', 'eyeY', 'brow', 'mouth', 'lid', 'form', ...ARM_KEYS] as const
 const FACE_RATE = 14
 
 /** Mouth opening per viseme index (0 = closed). */
@@ -361,7 +362,7 @@ const FADE_RATE = 14
 const VISEME_FORM = [0, 0.1, 0.2, 0, -0.3, 0, 0.35, -0.2] as const
 
 export interface Live2dFrame {
-  inputs: Pick<MascotInputs, 'state' | 'emotion' | 'isTalking' | 'lookX' | 'lookY' | 'blink' | 'poke' | 'visemeIndex' | 'facing' | 'pose'>
+  inputs: Pick<MascotInputs, 'state' | 'emotion' | 'isTalking' | 'lookX' | 'lookY' | 'blink' | 'poke' | 'visemeIndex' | 'facing' | 'pose' | 'expression'>
   /** Window movement since the last frame, px. */
   dragX: number
   dragY: number
@@ -396,7 +397,7 @@ const RANGES: Record<string, readonly [number, number]> = {
   ParamAngleX: [-30, 30], ParamAngleY: [-30, 30], ParamAngleZ: [-30, 30], ParamBodyAngleZ: [-10, 10], ParamBodyAngleX: [-10, 10],
   ParamEyeBallX: [-1, 1], ParamEyeBallY: [-1, 1], ParamEyeLOpen: [0, 1], ParamEyeROpen: [0, 1],
   ParamMouthOpenY: [0, 1], ParamMouthForm: [-1, 1], ParamBrowLY: [-1, 1], ParamBrowRY: [-1, 1],
-  ParamBreath: [0, 1], ParamArmThinkL: [0, 1], ParamArmWaveL: [0, 1], ParamArmWaveR: [0, 1], ParamBodyAngleY: [-10, 10],
+  ParamBreath: [0, 1], ParamArmThinkL: [0, 1], ParamArmWaveL: [0, 1], ParamArmWaveR: [0, 1], ParamArmPointL: [0, 1], ParamArmStretch: [0, 1], ParamBodyAngleY: [-10, 10],
   ParamArmLA: [-1, 1], ParamArmLB: [-1, 1], ParamArmRA: [-1, 1], ParamArmRB: [-1, 1], ParamHandL: [-1, 1], ParamHandR: [-1, 1],
   ParamHandPoseL: [0, 3], ParamHandPoseR: [0, 3], ParamCheek: [0, 1], ParamBrowLAngle: [-1, 1], ParamBrowRAngle: [-1, 1],
   ParamBrowLForm: [-1, 1], ParamBrowRForm: [-1, 1], ParamEyeLSmile: [0, 1], ParamEyeRSmile: [0, 1], ParamTear: [0, 1]
@@ -466,6 +467,8 @@ export class Live2dMotion {
   private think = 0
   private waveL = 0
   private waveR = 0
+  private pointL = 0
+  private stretch = 0
   private readonly face = Object.fromEntries(FACE_KEYS.map((k) => [k, 0])) as Record<(typeof FACE_KEYS)[number], number>
   private poseKey = ''
   private poseT = 0
@@ -520,12 +523,16 @@ export class Live2dMotion {
   }
 
   /** The arm, blush and brow-tilt parameters of a rig that has them, from the eased face. */
-  // shortcut: no shoulder, elbow or hand pose output (armL.. in mood.ts and live2dPose.ts): only the painted wave arms.
+  // shortcut: no shoulder, elbow or hand pose output (armL.. in mood.ts and live2dPose.ts): only the painted arms.
   private armParams(): Record<string, number> {
     const q = this.face
+    // The pointing and raised arms hide the arms underneath, so a wave arm must not show on top of them.
+    const waveL = this.waveL * (1 - Math.max(this.pointL, this.stretch))
+    const waveR = this.waveR * (1 - this.stretch)
     return {
+      ParamArmPointL: this.pointL * (1 - this.stretch), ParamArmStretch: this.stretch,
       // The wrist parameter swings the painted forearm; without that arm it stays still.
-      ParamArmWaveL: this.waveL, ParamArmWaveR: this.waveR, ParamHandL: q.handL * this.waveL, ParamHandR: q.handR * this.waveR,
+      ParamArmWaveL: waveL, ParamArmWaveR: waveR, ParamHandL: q.handL * waveL, ParamHandR: q.handR * waveR,
       ParamCheek: q.blush, ParamBrowLAngle: q.tilt, ParamBrowRAngle: q.tilt, ParamBodyAngleY: q.lean * LEAN_DEG,
       ParamEyeLSmile: q.smile, ParamEyeRSmile: q.smile, ParamBrowLForm: q.browForm, ParamBrowRForm: q.browForm, ParamTear: q.tear
     }
@@ -655,9 +662,14 @@ export class Live2dMotion {
     // An arm swap, so it is on or off and crossfades fast like the thinking arm; calm mode scales it below the threshold.
     this.waveL = ease(this.waveL, (f.face?.waveL ?? pf.waveL ?? 0) > 0.5 ? 1 : 0, THINK_RATE, dt)
     this.waveR = ease(this.waveR, (f.face?.waveR ?? pf.waveR ?? 0) > 0.5 ? 1 : 0, THINK_RATE, dt)
+    this.pointL = ease(this.pointL, (pf.pointL ?? 0) > 0.5 ? 1 : 0, THINK_RATE, dt)
+    this.stretch = ease(this.stretch, (pf.stretch ?? 0) > 0.5 ? 1 : 0, THINK_RATE, dt)
+    const xf = expressionFace(asleep ? null : s.expression, !!f.calm)
     const kf = 1 - Math.exp(-dt * FACE_RATE)
     const face = this.face
-    for (const key of FACE_KEYS) face[key] += ((f.face?.[key] ?? 0) + (this.micro.face[key] ?? 0) + (pf[key] ?? 0) - face[key]) * kf
+    for (const key of FACE_KEYS) face[key] += ((f.face?.[key] ?? 0) + (this.micro.face[key] ?? 0) + (pf[key] ?? 0) + (xf[key] ?? 0) - face[key]) * kf
+    // A half-closed lid looks ghosted unless the eyelid deforms.
+    const lids = this.rig.deform ? 1 - clamp(face.lid, 0, 1) : 1
     const brow = clamp(this.brow + face.brow + noise(t * 0.6, 3) * 0.15 + ly * 0.3, -1, 1)
 
     // Front hair bobs with nods (Shard) or swings with turns (the others' front locks).
@@ -692,14 +704,14 @@ export class Live2dMotion {
       ParamHairSide: this.side.step(push + noise(t, 7) * 0.3, dt),
       ParamHairFront: this.front.step(frontTo, dt) * (this.rig.physicsHair ? FRONT_BOB : 1),
       ParamHairBack: this.coat.step(push * 0.7 + noise(t * 0.8, 8) * 0.3, dt),
-      ParamEyeLOpen: open,
-      ParamEyeROpen: open,
+      ParamEyeLOpen: open * lids,
+      ParamEyeROpen: open * lids,
       ParamMouthOpenY: Math.max(this.mouth, speak, face.mouth),
-      ParamMouthForm: clamp(this.mood + this.talkForm * 0.5, -1, 1),
+      ParamMouthForm: clamp(this.mood + this.talkForm * 0.5 + (this.rig.deform ? face.form : 0), -1, 1),
       ParamBrowLY: brow,
       ParamBrowRY: brow,
       // Volt's painted thinking arm; models without the parameter ignore it.
-      ParamArmThinkL: this.think,
+      ParamArmThinkL: this.think * (1 - Math.max(this.pointL, this.stretch)),
       ...(this.rig.arms ? this.armParams() : {})
     }
   }

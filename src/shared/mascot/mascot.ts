@@ -8,6 +8,7 @@ export type MascotEmotion = (typeof MASCOT_EMOTIONS)[number]
 
 export const VISEME_COUNT = 8
 
+import type { Expression } from './expression'
 import type { Facing, Pose } from './pose'
 import { presetSizes, sanitizeSizes, type MascotSizes } from './rig'
 
@@ -56,6 +57,8 @@ export interface MascotInputs {
   /** Phase 27: body pose and facing (Rive ignores them). */
   pose: Pose
   facing: Facing
+  /** Issue 49: a short face an app event puts on top (Live2D only). */
+  expression: Expression | null
   /** Phase 58: character height in px per place; the HUD owns it and mirrors it to the pet. */
   sizes: MascotSizes
 }
@@ -71,6 +74,7 @@ export type MascotAction =
   | { type: 'viseme'; index: number }
   | { type: 'pose'; pose: Pose; facing?: Facing }
   | { type: 'sizes'; sizes: MascotSizes }
+  | { type: 'expression'; expression: Expression | null }
 
 export const initialMascot: MascotInputs = {
   state: 'idle',
@@ -85,6 +89,7 @@ export const initialMascot: MascotInputs = {
   visemeIndex: 0,
   pose: 'stand',
   facing: 1,
+  expression: null,
   sizes: presetSizes('medium')
 }
 
@@ -137,6 +142,8 @@ export function reduceMascot(s: MascotInputs, a: MascotAction): MascotInputs {
       const same = sizes.panel === s.sizes.panel && sizes.roam === s.sizes.roam && sizes.pet === s.sizes.pet
       return same ? s : { ...s, sizes }
     }
+    case 'expression':
+      return s.expression === a.expression ? s : { ...s, expression: a.expression }
     case 'viseme':
       return { ...s, visemeIndex: Math.round(clamp(a.index, 0, VISEME_COUNT - 1)) }
   }
