@@ -19,6 +19,7 @@ for l in psd.descendants():
     if img is None or not img.any(): bad.append(f"{l.name}: empty")
     else:
         a = l.numpy()[..., -1]
+        if a.min() >= 1: bad.append(f"{l.name}: fully opaque, transparency lost")
         faint = float(((a > 0) & (a < 0.15)).sum()) / max(1, int((a > 0).sum()))
         if faint > 0.08: bad.append(f"{l.name}: {faint:.0%} faint alpha pixels (halo)")
 print(f"{len(names)} layers, {psd.width}x{psd.height}")
