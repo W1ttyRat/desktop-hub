@@ -279,3 +279,5 @@ all. Older detail: `git log -p docs/DECISIONS.md`.
   `node-gyp` 12 pipes the Node headers download into `tar.extract()`, which tar 8 no longer supports, so a native
   source rebuild that needs headers fails. Builds are unaffected (`npmRebuild: false`, `node-pty` ships prebuilds).
   Drop the override once `app-builder-lib` and `node-gyp` depend on tar 8.
+- The mascot follows only its own calm mode, not Windows reduced motion (user's choice, #49): Windows can report
+  reduced motion without the user wanting a still mascot, which hid every arm gesture.

@@ -1,4 +1,5 @@
 // The mascot director: the entry point that turns app events into mascot inputs, layer by layer.
+import type { Expression } from '@shared/mascot/expression'
 import type { SessionEvent } from '@shared/ipc'
 import type { BondGain } from '@shared/mascot/bond'
 import type { Task } from '@shared/notifications/tasks'
@@ -37,6 +38,9 @@ export class MascotDirector {
   bond: { add(gain: BondGain): void; level(): number } | null = null
   private togetherAt: number
   private interactHold: Hold | null = null
+  private pokes = 0
+  private pokedAt = -Infinity
+  private lastExpression: Expression | null = null
   private systemHold: Hold | null = null
   private lastDesired: MascotState | null = null
   private speaking = false
@@ -66,7 +70,10 @@ export class MascotDirector {
       now,
       touch: () => this.touch(),
       allow: () => this.gate.allow('break'),
-      announceOffer: () => this.speak?.('break'),
+      announceOffer: () => {
+        this.interactHold = { state: 'idle', expression: 'sleepy', until: this.now() + T.greetHold }
+        this.speak?.('break')
+      },
       announceOver: () => {
         this.c.dispatch({ type: 'poke' })
         this.interactHold = { state: 'happy', until: this.now() + T.happyHold }
@@ -97,7 +104,7 @@ export class MascotDirector {
     logInteraction('praise')
     this.touch()
     this.c.dispatch({ type: 'poke' })
-    this.interactHold = { state: 'happy', until: this.now() + T.happyHold }
+    this.interactHold = { state: 'happy', expression: 'proud', until: this.now() + T.happyHold }
     this.speak?.('praise')
     this.apply()
     return true
@@ -216,7 +223,13 @@ export class MascotDirector {
     this.touch()
     logInteraction('poke')
     this.c.dispatch({ type: 'poke' })
-    this.interactHold = { state: 'thinking', until: this.now() + T.pokeHold }
+    const t = this.now()
+    this.pokes = t - this.pokedAt < T.annoyedWithin ? this.pokes + 1 : 1
+    this.pokedAt = t
+    this.interactHold =
+      this.pokes >= T.annoyedPokes
+        ? { state: 'thinking', expression: 'annoyed', until: t + T.greetHold }
+        : { state: 'thinking', until: t + T.pokeHold }
     this.say('poke')
     this.apply()
   }
@@ -228,7 +241,7 @@ export class MascotDirector {
     this.bond?.add('pat')
     const level = this.bond?.level() ?? 0
     this.c.dispatch({ type: 'pat', level })
-    this.interactHold = { state: 'happy', until: this.now() + T.pettingHold + level * T.patBonus }
+    this.interactHold = { state: 'happy', expression: 'shy', until: this.now() + T.pettingHold + level * T.patBonus }
     this.say('petted')
     this.apply()
   }
@@ -280,7 +293,7 @@ export class MascotDirector {
   private detectPetting(x: number): void {
     const t = this.now()
     if (!this.petting.move(x, t)) return
-    this.interactHold = { state: 'happy', until: t + T.pettingHold }
+    this.interactHold = { state: 'happy', expression: 'shy', until: t + T.pettingHold }
     this.say('petted')
   }
 
@@ -359,7 +372,19 @@ export class MascotDirector {
     return null
   }
 
+  /** The face of whichever layer decides the state. */
+  private expression(): Expression | null {
+    if (this.toggles.activity && this.activity.desired(this.now())) return this.activity.expression()
+    if (this.toggles.interactions && !this.dragging) return this.interactHold?.expression ?? null
+    return null
+  }
+
   private apply(): void {
+    const x = this.expression()
+    if (x !== this.lastExpression) {
+      this.lastExpression = x
+      this.c.dispatch({ type: 'expression', expression: x })
+    }
     const d = this.desired()
     if (d === this.lastDesired) return
     const hadOpinion = this.lastDesired !== null

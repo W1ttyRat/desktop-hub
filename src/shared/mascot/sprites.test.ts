@@ -44,6 +44,7 @@ describe('clipFor', () => {
     expect(clipFor('thinking', 'happy', 'stand').clip).toBe('think')
     expect(clipFor('idle', 'sad', 'stand').clip).toBe('sad')
     expect(clipFor('idle', 'neutral', 'sit').clip).toBe('idle')
+    expect(clipFor('idle', 'neutral', 'point').clip).toBe('think')
     expect(clipFor('talking', 'neutral', 'run')).toEqual({ clip: 'walk', rate: 1.7 })
   })
 })

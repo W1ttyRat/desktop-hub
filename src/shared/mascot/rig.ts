@@ -265,6 +265,8 @@ export function rigFor(pose: Pose, t: number): Rig {
       }
     case 'wave':
       return { ...base, lean: Math.sin(t * 4.5) * 0.03, armR: limb(2.8, Math.sin(t * 9) * 0.5) }
+    case 'point':
+      return { ...base, head: -0.05, armL: limb(-1.6, 0) }
     case 'think':
       return { ...base, head: -0.09, armR: limb(-0.35, 3.8) }
     case 'surprised': {

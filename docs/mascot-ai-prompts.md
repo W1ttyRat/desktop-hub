@@ -148,3 +148,26 @@ Chat with `volt-sheet-d.jpg` attached, follow-ups in the same chat, green backgr
   with the index finger, other fingers curled. Nothing else in the frame, solid plain bright green background."
   First try, clean and consistent with `hand.jpg`. Click the text area before typing (the first `type` after the
   upload landed nowhere).
+
+## Volt point and stretch arms (#49)
+Attach `volt-sheet-d.jpg` in a new Gemini chat. Generated first try into `art-src/ai/volt49/`, split by `split_volt_v3.py`.
+`point.jpg`: clean, thumb also raised, part of the jacket at the shoulder edge to cut off. `stretch.jpg` (same chat, the
+prompt began "Now draw" and ended "No head, no body"): both arms, cut by the bottom edge just short of the shoulders.
+- `point`: "draw only the character's left arm, from the shoulder to the fingertips, raised and pointing to the side at
+  shoulder height with the index finger, the other fingers curled, in the same brown jacket sleeve with teal cuff trim,
+  same line art and shading as the sheet. Nothing else in the frame, solid plain bright green background."
+- `stretch`: "draw only the character's two arms, from the shoulders to the fingertips, raised straight up over the head
+  with relaxed open hands, as seen from the front, in the same brown jacket sleeves with teal cuff trim, same line art
+  and shading as the sheet. Nothing else in the frame, solid plain bright green background."
+
+The arms from those two images looked pasted on (slim sleeves), so the rig (`volt3_v7_g28.cmo3`) now uses `point2.jpg`
+and only the open hand of `stretch.jpg`. Both poses use the `point2` sleeve narrowed to 0.68 (as drawn it was too baggy), with the hands enlarged; the raised arms are that sleeve turned upward and mirrored. Gemini
+refused or errored four times on baggy-sleeved raised arms.
+- `point2`: "Draw only the character's left arm from this sheet, from the shoulder to the fingertips, raised and pointing
+  to the side at shoulder height with the index finger, the other fingers curled and the thumb resting on them. The sleeve
+  must be exactly the same as on the sheet: very baggy and oversized, wide and puffy at the forearm, with a large loose
+  gathered cuff with teal trim that covers part of the hand, the strap and pocket on the upper arm, same brown fabric,
+  folds, line art and shading. Same arm length as on the sheet. Nothing else in the frame, no body, no head, solid plain
+  bright green background."
+
+A thinking pose needs no new art: `arm_think_L` already works.

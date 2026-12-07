@@ -134,6 +134,7 @@ export function clipFor(state: MascotState, emotion: MascotEmotion, pose: Pose):
     case 'wave':
       return { clip: 'wave', rate: 1 }
     case 'think':
+    case 'point': // no pointing clip: thinking still reads as a reaction
       return { clip: 'think', rate: 1 }
     case 'surprised':
       return { clip: 'surprised', rate: 1 }

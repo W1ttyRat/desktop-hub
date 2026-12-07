@@ -3,6 +3,7 @@
  * micro-gestures (glance, head tilt, weight shift, brow raise, smile, sigh, stretch) plus short reactions (poke
  * variants, wake, landing, drag release). Each gesture is anticipation, action, settle built with `track()`. Pure and tested.
  */
+import { expressionFace } from './expression'
 import { track, type MoodFace } from './mood'
 import type { BodyMotion } from './sprites'
 
@@ -103,6 +104,17 @@ const IDLE: readonly Gesture[] = [
     frame: (u) => {
       const up = track(u, [[0, 0], [0.9, 1], [1.2, 1], [2.6, -0.6], [3.4, 0]])
       return { face: { headY: up * 0.18, mouth: track(u, [[1.1, 0], [1.5, 0.22], [2.5, 0]]) }, motion: squash(up * 0.01), smile: 0 }
+    }
+  },
+  {
+    id: 'drowsy',
+    weight: 0.7,
+    cooldown: 90,
+    dur: 4,
+    frame: (u) => {
+      const k = track(u, [[0, 0], [1.2, 1], [2.8, 1], [3.3, -0.1], [4, 0]])
+      const face = Object.fromEntries(Object.entries(expressionFace('sleepy')).map(([key, v]) => [key, (v as number) * k]))
+      return { face, motion: {}, smile: 0 }
     }
   },
   {

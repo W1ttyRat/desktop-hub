@@ -1,4 +1,5 @@
 // The Claude activity layer: what hub sessions, saved scripts and outside sessions are doing.
+import type { Expression } from '@shared/mascot/expression'
 import type { SessionEvent } from '@shared/ipc'
 import type { Task, TaskState } from '@shared/notifications/tasks'
 import type { MascotState } from '@shared/mascot/mascot'
@@ -64,7 +65,7 @@ export class ActivityLayer {
         tab.running = false
         this.resultHold = e.isError
           ? { state: 'sad', until: t + T.sadHold }
-          : { state: 'happy', until: t + T.happyHold }
+          : { state: 'happy', until: t + T.happyHold, expression: 'proud' }
         if (!e.isError) this.host.sessionDone()
         this.host.say(e.isError ? 'error' : 'done')
         break
@@ -99,7 +100,7 @@ export class ActivityLayer {
       if ((prev === 'running' || prev === 'waiting') && (task.state === 'done' || task.state === 'failed')) {
         this.host.touch()
         const failed = task.state === 'failed'
-        this.resultHold = { state: failed ? 'sad' : 'happy', until: t + (failed ? T.sadHold : T.happyHold) }
+        this.resultHold = { state: failed ? 'sad' : 'happy', until: t + (failed ? T.sadHold : T.happyHold), ...(failed ? {} : { expression: 'proud' as const }) }
         if (!failed && task.outside) this.host.sessionDone()
         this.host.say(failed ? 'error' : 'done')
       }
@@ -141,6 +142,11 @@ export class ActivityLayer {
   busy(): boolean {
     for (const tab of this.tabs.values()) if (tab.running || tab.pending.size) return true
     return false
+  }
+
+  /** The finished result's face; none while something still runs. */
+  expression(): Expression | null {
+    return this.busy() ? null : (this.resultHold?.expression ?? null)
   }
 
   /** Worried, talking or thinking while something runs, then the result for a while; null when quiet. */

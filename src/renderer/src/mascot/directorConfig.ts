@@ -1,4 +1,5 @@
 // Timings, reaction cooldowns and other constants of the mascot director.
+import type { Expression } from '@shared/mascot/expression'
 import type { MascotState } from '@shared/mascot/mascot'
 import type { PersonaEvent } from '@shared/mascot/persona'
 import type { ReactionSpec } from '@shared/mascot/reactions'
@@ -10,6 +11,9 @@ export const T = {
   sadHold: 4000,
   pettingHold: 2000,
   pokeHold: 1200,
+  /** This many pokes, each within `annoyedWithin` of the one before, annoy it. */
+  annoyedPokes: 3,
+  annoyedWithin: 3000,
   notifyHold: 2500,
   greetHold: 3000,
   bored: 20_000,
@@ -72,6 +76,7 @@ export const HOVER_FAR = 1.2
 export interface Hold {
   state: MascotState
   until: number
+  expression?: Expression
 }
 
 export const isNight = (hour: number): boolean => hour >= 23 || hour < 6

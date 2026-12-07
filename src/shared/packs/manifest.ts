@@ -46,6 +46,8 @@ export interface PackSeat {
 }
 
 export interface PackMotion {
+  /** The model has Volt's arm, blush, brow, tear and lean parameters (ids in `docs/live2d-pet-workflow.md`). */
+  arms?: boolean
   /** Leg swing, 0..1. */
   walk: number
   run: number
@@ -176,7 +178,8 @@ function readMotion(r: Reader, v: unknown): PackMotion {
     walk: r.num(o.walk, 'motion.walk', 0, 1, 0.6),
     run: r.num(o.run, 'motion.run', 0, 1, 0.9),
     frontHair: frontHair === 'nod' ? 'nod' : 'swing',
-    gains
+    gains,
+    ...(o.arms === true ? { arms: true } : {})
   }
 }
 
@@ -184,7 +187,7 @@ function readParameters(r: Reader, v: unknown): Record<string, string> {
   if (v === undefined) return {}
   const entries = Object.entries(r.obj(v, 'parameters'))
   const id = /^[A-Za-z0-9_]{1,64}$/
-  if (entries.length > 40 || !entries.every(([k, to]) => id.test(k) && typeof to === 'string' && id.test(to))) {
+  if (entries.length > 80 || !entries.every(([k, to]) => id.test(k) && typeof to === 'string' && id.test(to))) {
     r.fail('"parameters" must map parameter names to parameter ids')
     return {}
   }

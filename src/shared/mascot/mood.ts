@@ -30,6 +30,9 @@ export interface MoodFace {
   smile?: number
   browForm?: number
   tear?: number
+  /** Deforming rigs only: eyelids lowered 0..1 and a mouth form offset (-1 a pout). */
+  lid?: number
+  form?: number
   /** Shoulder and elbow per side, -1..1 (0 = hanging), and the wrist, -1..1. */
   armL?: number
   armR?: number
@@ -42,6 +45,9 @@ export interface MoodFace {
   /** Painted waving arm per side (screen left / right), shown above 0.5; `handL`/`handR` swing its forearm. */
   waveL?: number
   waveR?: number
+  /** Painted pointing arm (screen left) and both painted raised arms, shown above 0.5. */
+  pointL?: number
+  stretch?: number
 }
 
 /** The numeric face keys that only a rig with arms uses. */
