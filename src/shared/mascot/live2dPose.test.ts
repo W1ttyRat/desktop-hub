@@ -70,6 +70,16 @@ describe('Volt arms', () => {
     expect(play('volt', 'stretch', 2, true).ParamArmStretch).toBe(0)
     expect(play('shard', 'point', 1).ParamArmPointL).toBeUndefined()
   })
+  it('hides the thinking and wave arms behind the point and stretch arms', () => {
+    for (const [pose, s] of [['point', 1], ['stretch', 2]] as const) {
+      const m = new Live2dMotion('volt')
+      const f = { ...frame(pose), inputs: { ...initialMascot, pose, state: 'thinking' as const }, face: moodFrame('happy', 0, 1).face }
+      let out = m.step(f, 1 / 60)
+      for (let i = 1; i < s * 60; i++) out = m.step(f, 1 / 60)
+      expect(out.ParamArmThinkL).toBeLessThan(0.01)
+      expect(out.ParamArmWaveL).toBeLessThan(0.01)
+    }
+  })
   it('cheers with both painted arms', () => {
     const face = moodFrame('happy', 0, 1).face
     expect([face.waveL, face.waveR]).toEqual([1, 1])
