@@ -398,6 +398,85 @@ for s_, cut, pin_gen, pin_cv, end, elbow, wrist in (   # cut px. end: sleeve ope
         if n_ == f"arm_wave_{s_}":
             FADE[n_] = Image.fromarray((fade_ * 255).astype(np.uint8)).resize((round(w_ * WAVE_SCALE), round(h_ * WAVE_SCALE))).crop(box_)
 
+# ================= painted point and stretch arms (art-src/ai/volt49): hidden alternates, one layer each =================
+def keyed49(name):
+    a = np.asarray(Image.open(f"art-src/ai/volt49/{name}.jpg").convert("RGB")).astype(np.int32)
+    g_ = a[..., 1] - np.maximum(a[..., 0], a[..., 2])
+    a[..., 1] = np.where((g_ > 0) & (a[..., 1] > a[..., 2] + 15), np.maximum(a[..., 0], a[..., 2]) + 10, a[..., 1])
+    return np.dstack([a, np.clip((90 - g_) * 255 // 60, 0, 255)]).astype(np.uint8)
+
+def arm49(src, region, gen, to, slim=1.0):
+    """Cut `region` (gen px) from an image and move its two `gen` pins onto the `to` canvas pins, `slim` narrower
+    across the pin line; returns image, offset."""
+    a_ = keyed49(src)
+    h_, w_ = a_.shape[:2]
+    keep_ = Image.new("L", (w_, h_), 0); ImageDraw.Draw(keep_).polygon(region, fill=255)
+    a_[np.asarray(keep_) == 0, 3] = 0
+    lab_ = ndi.label(a_[..., 3] > 0)[0]
+    a_[lab_ != np.bincount(lab_.ravel())[1:].argmax() + 1, 3] = 0
+    g0_, g1_ = (complex(*p_) for p_ in gen); c0_, c1_ = (complex(*p_) for p_ in to)
+    z_ = (c1_ - c0_) / (g1_ - g0_)
+    t_ = c0_ - z_ * g0_
+    u_ = np.float64([(c1_ - c0_).real, (c1_ - c0_).imag]) / abs(c1_ - c0_)
+    S_ = slim * np.eye(2) + (1 - slim) * np.outer(u_, u_)
+    c_ = np.float64([c0_.real, c0_.imag])
+    A_ = S_ @ np.float64([[z_.real, -z_.imag], [z_.imag, z_.real]])
+    b_ = S_ @ (np.float64([t_.real, t_.imag]) - c_) + c_
+    corners_ = np.float64([(x_, y_) for x_ in (0, w_) for y_ in (0, h_)]) @ A_.T + b_
+    ox_, oy_ = (int(v) for v in np.floor(corners_.min(0)))
+    size_ = tuple(int(v) + 2 for v in corners_.max(0) - (ox_, oy_))
+    M_ = np.hstack([A_, (b_ - (ox_, oy_))[:, None]])
+    pm_ = a_.astype(np.float32); pm_[..., :3] *= pm_[..., 3:] / 255
+    pm_ = cv2.GaussianBlur(pm_, (0, 0), 0.4 / abs(z_))                    # about 4x down: blur first, or lines alias
+    pm_ = cv2.warpAffine(pm_, M_, size_, flags=cv2.INTER_LINEAR)
+    pm_[..., :3] /= np.maximum(pm_[..., 3:], 1) / 255
+    im_ = Image.fromarray(np.clip(pm_, 0, 255).astype(np.uint8), "RGBA")
+    box_ = im_.getchannel("A").getbbox()
+    return im_.crop(box_), (ox_ + box_[0], oy_ + box_[1])
+
+# Both poses: the pointing arm's sleeve (hand cut off at the cuff), slimmed to her own sleeve, with a hand tucked in.
+SLEEVE49 = [(604, 0), (2048, 0), (2048, 2048), (546, 2048), (546, 965), (575, 938), (602, 896), (620, 843), (631, 784),
+            (630, 731), (620, 684), (604, 660)]
+HAND49 = [(0, 0), (594, 0), (594, 690), (614, 721), (616, 784), (604, 846), (586, 878), (549, 884), (0, 884)]
+SLIM49 = 0.68
+
+def joined49(*parts):
+    """Stack (image, offset) parts, first one at the bottom."""
+    x0, y0 = (min(p_[1][i] for p_ in parts) for i in (0, 1))
+    x1, y1 = (max(p_[1][i] + p_[0].size[i] for p_ in parts) for i in (0, 1))
+    out = Image.new("RGBA", (x1 - x0, y1 - y0))
+    for im, (x, y) in parts:
+        out.alpha_composite(im, (x - x0, y - y0))
+    return out, (x0, y0)
+
+def toward49(a, b, d): return tuple(np.float64(a) + (np.float64(b) - a) * d / np.linalg.norm(np.float64(b) - a))
+
+# pointing: shoulder (205,466), cuff on the line of the old art; the hand keeps its own angle, drawn larger
+SH_, G0_, CUFF_G, TIP_G = np.float64((205, 466)), complex(1730, 1140), complex(600, 805), complex(191, 613)
+z_ = complex(-409, -129) / (TIP_G - G0_)
+cuff_ = np.float64((205, 466)) + ((CUFF_G - G0_) * z_).real * np.float64((1, 0)) + ((CUFF_G - G0_) * z_).imag * np.float64((0, 1))
+tip_ = cuff_ + 1.2 * np.float64((((TIP_G - CUFF_G) * z_).real, ((TIP_G - CUFF_G) * z_).imag))
+WAVE["arm_point_L"], OFF["arm_point_L"] = joined49(
+    arm49("point2", HAND49, [(600, 805), (191, 613)], [tuple(cuff_ + (7, 2)), tuple(tip_ + (7, 2))]),   # tucked into the cuff
+    arm49("point2", SLEEVE49, [(1730, 1140), (600, 805)], [tuple(SH_), tuple(cuff_)], SLIM49))
+# raised: the same sleeve turned upward, with the open hand of the stretch art
+SH49, TIP49 = (205, 464), (49, 63)
+at_ = lambda d: toward49(SH49, TIP49, d)
+up_, (x0_, y0_) = joined49(
+    arm49("stretch", [(600, 100), (950, 100), (950, 425), (905, 425), (818, 442), (730, 472), (600, 472)],
+          [(815, 440), (736, 138)], [at_(302), at_(434)]),
+    arm49("point2", SLEEVE49, [(1730, 1140), (600, 805)], [at_(0), at_(318)], SLIM49))
+WAVE["arm_stretch_L"], OFF["arm_stretch_L"] = up_, (x0_, y0_)
+WAVE["arm_stretch_R"] = up_.transpose(Image.FLIP_LEFT_RIGHT)              # mirrored between the shoulders (205 and 443)
+OFF["arm_stretch_R"] = (648 - x0_ - up_.width, y0_)
+# Over the jacket these arms end along one smooth side line; drawn on top, so they cover its shoulder rim and arm stubs.
+for n_ in ("arm_point_L", "arm_stretch_L", "arm_stretch_R"):
+    (x_, y_), (w_, h_) = OFF[n_], WAVE[n_].size
+    xs_, ys_ = np.meshgrid(x_ + np.arange(w_), y_ + np.arange(h_))
+    if n_.endswith("R"): xs_ = 640 - xs_
+    line_ = np.interp(ys_, [360, 420, 440, 480, 545], [200, 198, 204, 202, 198])
+    FADE[n_] = Image.fromarray((np.clip((line_ - xs_) / 8, 0, 1) * 255).astype(np.uint8))
+
 # ================= legs: thighs under the skirt hem from legs_full.jpg (front figure, flat muted green bg), fit per leg =================
 lg = np.asarray(Image.open(GEN + "legs_full.jpg").convert("RGB")).astype(np.float32)
 bgc = np.median(lg[:40, :40].reshape(-1, 3), axis=0)
@@ -571,8 +650,9 @@ stack =["hair_back", "hair_tail_L_end", "hair_tail_L_top", "hair_tail_R_end", "h
 for s in "LR":
     stack += [f"{k}_{s}" for k in ("eyewhite", "iris", "lid_closed", "lid_half", "lash_open", "lash_half", "lash_closed")]
 stack += ["tear_L", "tear_R", "brows_L", "brows_R", "hair_front_a", "hair_front_b", "hair_front_c", "hair_side_L", "hair_side_R", "ribbon_L", "ribbon_R", "arm_think_L",
-          "arm_wave_L", "arm_wave_fore_L", "arm_wave_R", "arm_wave_fore_R"]
-ALT = ("lid_closed", "lid_half", "lash_half", "lash_closed", "hand_fist", "hand_relaxed", "hand_point", "blush", "tear", "arm_think", "arm_wave")     # alternate eye states: rig-driven, off in the check composites
+          "arm_wave_L", "arm_wave_fore_L", "arm_wave_R", "arm_wave_fore_R",
+          "arm_point_L", "arm_stretch_L", "arm_stretch_R"]
+ALT = ("lid_closed", "lid_half", "lash_half", "lash_closed", "hand_fist", "hand_relaxed", "hand_point", "blush", "tear", "arm_think", "arm_wave", "arm_point", "arm_stretch")     # alternate eye states: rig-driven, off in the check composites
 FRONT = ("hair_front", "hair_side", "ribbon", "brows", "lash", "iris", "eyewhite", "mouth_lip", "forearm", "upper_arm", "hand")
 G = {"face": "P_Face", "brows_R": "P_BrowL", "brows_L": "P_BrowR"}
 for n in stack:
@@ -682,6 +762,18 @@ sp.save(D + "volt3_check_hands.png")
 th_ = composite(skip=("hand_L", "forearm_L", "upper_arm_L"), extra=("arm_think_L",))
 assert imgs["arm_think_L"].getpixel((int(THINK_CV[0][0]), int(THINK_CV[0][1])))[3] > 250, "thinking arm misses the shoulder joint"
 th_.convert("RGB").crop((0, 0, W, 800)).save(D + "volt3_check_think.png")
+
+# point and stretch check: each painted pose with the arms it replaces hidden
+pc_ = Image.new("RGB", (2 * 1100, 900), BG[:3])
+for i, (skip_, extra_) in enumerate(((("hand_L", "forearm_L", "upper_arm_L"), ("arm_point_L",)),
+                                     (("hand_", "forearm", "upper_arm"), ("arm_stretch_L", "arm_stretch_R")))):
+    a_ = Image.new("RGBA", (1100, 900), BG)
+    for n in stack:
+        if n.startswith(skip_) or (n.startswith(ALT) and n not in extra_): continue
+        ox_, oy_ = OFF.get(n, (0, 0))
+        a_.alpha_composite(imgs[n].crop((0, 0, min(imgs[n].width, 876 - ox_), imgs[n].height)), (226 + ox_, oy_))
+    pc_.paste(a_.convert("RGB"), (1100 * i, 0))
+pc_.save(D + "volt3_check_poses.png")
 
 # expression check: head with blush, tears, and both
 def head_x(extra):
